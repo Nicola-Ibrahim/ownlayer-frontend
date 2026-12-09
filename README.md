@@ -8,16 +8,16 @@
 
 ## What developers see
 
-| Workspace | Capability |
-| --- | --- |
-| **Projects** | Searchable directory of accessible projects at `/dashboard/projects` |
-| **Project workspace** | Overview, repositories, GitHub delivery, resources, activity, integrations and settings at `/dashboard/projects/[projectId]` |
-| **Resources** | Request databases, inspect status, extend leases, reveal connections and delete |
-| **Delivery** | Repository workflows, runs, logs and deployment status from GitHub Actions |
-| **Account** | Sign in, profile, password, sessions, tokens and security history |
-| **Sample workspace** | Five-project fictional, read-only workspace at `/preview` (also linked from `/demo`) — no backend access required |
+| Workspace             | Capability                                                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Projects**          | Searchable directory of accessible projects at `/dashboard/projects`                                                                      |
+| **Project workspace** | Overview, repositories, GitHub delivery, resources, activity availability, integrations and settings at `/dashboard/projects/[projectId]` |
+| **Resources**         | Request databases, inspect status, extend leases, reveal connections and delete                                                           |
+| **Delivery**          | Repository workflows, runs, logs and deployment status from GitHub Actions                                                                |
+| **Account**           | Sign in, profile, password, sessions, tokens and security history                                                                         |
+| **Sample workspace**  | Five-project fictional, read-only workspace at `/preview` (also linked from `/demo`) — no backend access required                         |
 
-See the [page-by-page design map](docs/design-map.md) for the mapping from every supplied ZIP screen to its application route and feature component.
+See the [page-by-page design map](docs/design-map.md) for the mapping from every supplied ZIP screen to its application route and route-local component.
 
 ## Frontend architecture
 
@@ -29,15 +29,15 @@ The browser accesses FastAPI through a **same-origin Next.js API proxy**. Next.j
 
 [Editable draw.io source](docs/diagrams/frontend-components.drawio)
 
-The current project routing and operation stream sequence is described in [project scope and SSE](docs/project-scope-and-sse.md).
+The current project routing, operation stream sequence and verified backend contract gaps are described in [project scope and SSE](docs/project-scope-and-sse.md) and [backend contract gaps](docs/backend-contract-gaps.md).
 
 ### Key UI boundaries
 
-- **Identity:** the server manages an HttpOnly session cookie; browser mutations use an in-memory CSRF token.
+- **Identity:** the server manages an HttpOnly session cookie; browser mutations use an in-memory CSRF token. Session and project contracts live in `src/lib/api/identity.ts` and `projects.ts`.
 - **Project switching:** URLs select the session project through the existing backend contract; the workspace provider rejects stale state after user/project changes.
 - **Secrets:** resource connection credentials are requested only when the user opens the connection view.
 - **Permissions:** the UI reflects allowed operations but never replaces backend authorization checks.
-- **Progress:** accepted resource operations use their returned status and event URLs. The client validates same-origin operation paths, parses SSE snapshots and terminal events, reconciles terminal state with `GET /operations/{id}`, and stops streams on unmount or project changes. Regular refresh remains available when a stream cannot connect.
+- **Progress:** provisioning and deletion use accepted operation IDs and URLs; lease renewal is synchronous and updates from its returned resource. The shared operation follower validates same-origin paths, forwards Last-Event-ID, guards status snapshots against newer stream events, and reconciles the affected resource after a terminal event. See [backend contract gaps](docs/backend-contract-gaps.md) for the current limits on operation discovery and repository editor capabilities.
 
 ### Server-side API proxy
 
@@ -51,12 +51,12 @@ The frontend can be deployed separately from the FastAPI backend. The existing D
 
 [Editable draw.io source](docs/diagrams/frontend-hosting.drawio) · [Backend hosting](../backend/README.md#aws-server-deployment)
 
-| Option | Fit for current code |
-| --- | --- |
+| Option                        | Fit for current code                                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Next.js standalone server** | Closest fit. Deploy as a separate Node.js process/container, on AWS or another host. Configure HTTPS, backend connectivity and trusted origins. |
-| **Cloudflare Workers** | Proposed. Verify Next.js adapter/runtime support, dynamic proxy, cookie forwarding, request origin and streaming behavior before adopting. |
-| **S3 + CloudFront** | Proposed static option. S3 cannot execute the dynamic Next.js proxy; requires static export compatibility and an API/authentication redesign. |
-| **Cloudflare Pages (static)** | Same constraint as static S3 hosting; requires refactoring or an appropriate separate server/edge proxy. |
+| **Cloudflare Workers**        | Proposed. Verify Next.js adapter/runtime support, dynamic proxy, cookie forwarding, request origin and streaming behavior before adopting.      |
+| **S3 + CloudFront**           | Proposed static option. S3 cannot execute the dynamic Next.js proxy; requires static export compatibility and an API/authentication redesign.   |
+| **Cloudflare Pages (static)** | Same constraint as static S3 hosting; requires refactoring or an appropriate separate server/edge proxy.                                        |
 
 Choose one frontend deployment, not all of them. No alternative is claimed to be live. Keep browser-facing authentication, CSRF and backend access boundaries under review when changing hosts. Normal proxy requests use a bounded timeout; authorized operation SSE uses a separate streaming path without the normal 30-second total timeout.
 
@@ -81,25 +81,28 @@ The demo is available without an account. Actual infrastructure actions require 
 
 ## Code map
 
-| Concern | Location |
-| --- | --- |
-| Routes, layouts and page boundaries | [`src/app/`](src/app/) |
-| Active session and project | [`src/features/workspace/session.tsx`](src/features/workspace/session.tsx) and [`src/app/dashboard/projects/[projectId]/_components/`](src/app/dashboard/projects/[projectId]/_components/) |
-| Resource lifecycle UI | [`src/app/dashboard/projects/[projectId]/resources/_components/`](src/app/dashboard/projects/[projectId]/resources/_components/) |
-| Repository, integration and delivery screens | Project route components under [`src/app/dashboard/projects/[projectId]/`](src/app/dashboard/projects/[projectId]/) |
-| Shared delivery and repository API contracts | [`src/lib/api/`](src/lib/api/) |
-| Sign-in and administration | [`src/features/identity/`](src/features/identity/) |
-| API proxy | [`src/app/api/v1/`](src/app/api/v1/) |
-| Shared styles | [`src/app/globals.css`](src/app/globals.css) |
+| Concern                                      | Location                                                                                                                                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Routes, layouts and page boundaries          | [`src/app/`](src/app/)                                                                                                                                                                          |
+| Active session and project                   | [`src/providers/workspace-provider.tsx`](src/providers/workspace-provider.tsx) and [`src/app/dashboard/projects/[projectId]/_components/`](src/app/dashboard/projects/[projectId]/_components/) |
+| Resource lifecycle UI                        | [`src/app/dashboard/projects/[projectId]/resources/_components/`](src/app/dashboard/projects/[projectId]/resources/_components/)                                                                |
+| Repository, integration and delivery screens | Project route components under [`src/app/dashboard/projects/[projectId]/`](src/app/dashboard/projects/[projectId]/)                                                                             |
+| Shared delivery and repository API contracts | [`src/lib/api/`](src/lib/api/)                                                                                                                                                                  |
+| Sign-in and administration                   | [`src/app/login/_components/`](src/app/login/_components/) and [`src/app/dashboard/account/_components/`](src/app/dashboard/account/_components/)                                               |
+| API proxy                                    | [`src/app/api/v1/`](src/app/api/v1/)                                                                                                                                                            |
+| Shared design tokens                         | [`src/styles/tokens.css`](src/styles/tokens.css) · Global reset                                                                                                                                 | [`src/app/globals.css`](src/app/globals.css) · Shared presentation and route-owned CSS Modules cover their respective styles |
 
-CI runs the same typecheck, production build and Node client tests described above for frontend changes.
+CI runs formatting checks, ESLint, TypeScript, Node API-client regressions, the Playwright preview smoke flow, and a production build.
 
 ## Verify
 
 ```bash
+npm run format:check
+npm run lint
 npm run typecheck
+npm test
+npm run test:e2e
 npm run build
-node --test tests/client.test.mjs
 ```
 
 Delivery and repository actions require the configured backend GitHub connector. The frontend does not create applications, deploy arbitrary images, or expose project creation because those capabilities are not part of the verified contract.

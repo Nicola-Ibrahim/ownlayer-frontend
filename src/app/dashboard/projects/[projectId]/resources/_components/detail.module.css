@@ -1,7 +1,14 @@
-.page { container-type: inline-size; }
-.lifecycleActions { justify-content: flex-end; }
-.connectionText { overflow-wrap: anywhere; }
+.page {
+  container-type: inline-size;
+}
+.lifecycleActions {
+  justify-content: flex-end;
+}
 @container (max-width: 720px) {
-  .lifecycleActions { justify-content: flex-start; }
-  .lifecycleActions :global(button) { flex: 1 1 120px; }
+  .lifecycleActions {
+    justify-content: flex-start;
+  }
+  .lifecycleActions :global(button) {
+    flex: 1 1 120px;
+  }
 }

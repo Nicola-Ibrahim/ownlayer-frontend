@@ -1,2 +1,4 @@
-import { AccountPage } from "@/features/identity/account-page";
-export default function Page() { return <AccountPage />; }
+import { AccountPage } from "@/app/dashboard/account/_components/account-page";
+export default function Page() {
+  return <AccountPage />;
+}

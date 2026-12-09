@@ -1,16 +1,57 @@
 /** Response shapes verified against the current Developers-Hub API. */
+export type Environment = { id: string; name: string };
+export type Project = {
+  project_id: string;
+  name: string;
+  owning_team_name?: string | null;
+  repository?: string | null;
+  configured: boolean;
+  environments: Environment[];
+};
+
+export type BrowserPrincipal = {
+  user_id: string;
+  user_name: string;
+  session_id: string;
+  project_id?: string | null;
+  project_name?: string | null;
+  role?: string | null;
+  scopes: string[];
+  csrf_token?: string;
+  memberships: { project_id: string; project_name: string; role: string }[];
+};
+export type BrowserEnvelope = {
+  csrf_token?: string;
+  principal: BrowserPrincipal;
+  absolute_expires_at?: string;
+};
+
+export type RepositoryCapabilities = {
+  role: "admin" | "editor" | "viewer" | null;
+  can_read: boolean;
+  can_dispatch_workflows: boolean;
+  can_retry_workflows: boolean;
+  can_cancel_workflows: boolean;
+};
+
 export type ProjectRepository = {
   id: string;
+  project_id: string;
+  connector_id: string;
+  provider_repository_id: string;
   slug: string;
   web_url: string;
   default_branch: string;
   provider: string;
+  capabilities?: RepositoryCapabilities;
 };
 
 export type ProjectConnector = {
   id: string;
+  project_id: string;
   provider: string;
   account: string;
+  connected_by: string;
   connected_at: string;
 };
 
@@ -25,12 +66,14 @@ export type AvailableRepository = {
 export type Workflow = {
   id: string;
   name: string;
+  path: string;
   state: string;
   html_url: string;
 };
 
 export type WorkflowRun = {
   id: string;
+  workflow_id: string;
   workflow_name: string;
   status: string;
   conclusion: string | null;
@@ -59,7 +102,13 @@ export type ResourceOption = {
   template_id: string;
   version: string;
   target_id: string;
-  size: { id: string; cpu_millis: number; memory_bytes: number; storage_bytes: number; storage_enforcement: string };
+  size: {
+    id: string;
+    cpu_millis: number;
+    memory_bytes: number;
+    storage_bytes: number;
+    storage_enforcement: string;
+  };
   max_lifetime_seconds: number;
   requestable: boolean;
   unavailable_reason?: string | null;
@@ -82,7 +131,34 @@ export type Resource = {
   failure_code?: string | null;
 };
 
-export type Operation = { id: string; resource_id: string; action: string; status: string; attempts: number; error_code?: string | null };
-export type AcceptedWork = { status_url: string; events_url?: string | null; resource_id?: string | null; operation_id?: string | null; status: string };
-export type ConnectionDetails = { connection_string: string; host: string; port: number; database: string; user: string; instructions: string };
-export type Activity = { id: string; actor_id: string | null; resource_id: string; operation_id: string; action: string; created_at: string };
+export type Operation = {
+  id: string;
+  resource_id: string;
+  action: "provision" | "delete" | "reconcile";
+  status: "pending" | "running" | "succeeded" | "failed" | "cancelled";
+  attempts: number;
+  next_attempt_at: string;
+  error_code?: string | null;
+};
+export type AcceptedWork = {
+  work_id: string;
+  work_type: string;
+  status: string;
+  status_url: string;
+  events_url: string | null;
+  resource_id: string | null;
+  operation_id: string | null;
+  application_id: string | null;
+  step_id: string | null;
+  deployment_id: string | null;
+  replayed: boolean;
+};
+export type WorkflowActionAccepted = { repository_id: string; accepted: boolean };
+export type ConnectionDetails = {
+  connection_string: string;
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  instructions: string;
+};

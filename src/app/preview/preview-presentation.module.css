@@ -1,0 +1,167 @@
+/* Fictional, read-only sample workspace used to explore every dashboard area. */
+:global(.preview-shell) :global(.preview-callout) {
+  display: grid;
+  gap: 2px;
+  margin: 0 4px 2px;
+  padding: 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--color-info) 35%, var(--color-border));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--color-info) 8%, var(--color-surface));
+}
+:global(.preview-shell) :global(.preview-callout strong) {
+  font-size: 11px;
+}
+:global(.preview-shell) :global(.preview-callout span),
+:global(.preview-shell) :global(.preview-count) {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+:global(.preview-shell) :global(.preview-shell .nav-item) {
+  width: 100%;
+  text-align: left;
+}
+:global(.preview-shell) :global(.preview-shell .nav-item > span:last-of-type) {
+  flex: 1;
+}
+:global(.preview-shell) :global(.preview-shell .switcher select) {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+:global(.preview-shell) :global(.preview-shell .sidebar-bottom) {
+  margin-top: auto;
+}
+:global(.preview-shell) :global(.preview-shell .topbar-right) {
+  gap: 10px;
+}
+:global(.preview-shell) :global(.preview-crumb),
+:global(.preview-shell) :global(.preview-text-button),
+:global(.preview-shell) :global(.preview-shell .panel-heading > button),
+:global(.preview-shell) :global(.project-card-foot button) {
+  padding: 0;
+  border: 0;
+  color: var(--color-accent);
+  background: transparent;
+  font-size: inherit;
+  text-align: left;
+}
+:global(.preview-shell) :global(.preview-banner) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 24px;
+  padding: 10px 13px;
+  border: 1px solid color-mix(in srgb, var(--color-info) 30%, var(--color-border));
+  border-radius: 7px;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-info) 6%, var(--color-surface));
+  font-size: 11px;
+}
+:global(.preview-shell) :global(.preview-banner > span) {
+  color: var(--color-info);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+:global(.preview-shell) :global(.preview-banner a) {
+  margin-left: auto;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+:global(.preview-shell) :global(.preview-project-metrics) {
+  display: flex;
+  gap: 30px;
+  margin: 15px 0;
+}
+:global(.preview-shell) :global(.preview-project-metrics span) {
+  display: grid;
+  gap: 2px;
+}
+:global(.preview-shell) :global(.preview-project-metrics strong) {
+  font-size: 14px;
+}
+:global(.preview-shell) :global(.preview-project-metrics small) {
+  font-size: 10px;
+}
+:global(.preview-shell) :global(.preview-two-col) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+:global(.preview-shell) :global(.preview-two-col .panel) {
+  min-width: 0;
+}
+:global(.preview-shell) :global(.preview-two-col .overview-list li) {
+  gap: 10px;
+}
+:global(.preview-shell) :global(.preview-tabs) {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 15px;
+  border-bottom: 1px solid var(--color-border);
+}
+:global(.preview-shell) :global(.preview-tabs button) {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  background: transparent;
+}
+:global(.preview-shell) :global(.preview-tabs button.selected) {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+}
+:global(.preview-shell) :global(.preview-good) {
+  color: var(--color-success) !important;
+}
+:global(.preview-shell) :global(.preview-bad) {
+  color: var(--color-danger) !important;
+}
+:global(.preview-shell) :global(.preview-repo-card) {
+  padding: 18px;
+}
+:global(.preview-shell) :global(.preview-person) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:global(.preview-shell) :global(.preview-person .tag) {
+  margin-left: auto;
+}
+:global(.preview-shell) :global(.preview-section-heading) {
+  margin-top: 24px;
+}
+:global(.preview-shell) :global(.preview-chip-list) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+:global(.preview-shell) :global(.preview-block) {
+  display: block;
+}
+:global(.preview-shell) :global(.preview-footer) {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 30px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+:global(.preview-shell) :global(.preview-shell hr) {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: 16px 0;
+}
+:global(.preview-shell) :global(.preview-shell .project-card) {
+  min-width: 0;
+}
+:global(.preview-shell) :global(.preview-shell .toolbar select),
+:global(.preview-shell) :global(.preview-shell td .secondary-button) {
+  min-height: 30px;
+}

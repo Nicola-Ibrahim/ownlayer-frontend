@@ -12,7 +12,7 @@ flowchart LR
   API -->|real response| Scoped
 ```
 
-Resource requests return accepted work with backend supplied `status_url`, `events_url`, `resource_id` and `operation_id` values. The client validates both URLs against the same origin and expected `/api/v1/operations/{id}` route before streaming or reconciling.
+Provision and delete requests return `AcceptedWork` with backend-supplied status/event URLs and operation IDs. Lease renewal is synchronous and returns an updated `ResourceView`; it does not create an operation. The shared resource operation follower validates same-origin operation URLs before streaming or reconciling. Operation JSON APIs live in `lib/api/operations.ts`; SSE transport lives separately in `lib/api/events.ts`.
 
 ```mermaid
 sequenceDiagram
@@ -34,4 +34,4 @@ sequenceDiagram
   API-->>UI: Current operation state
 ```
 
-The event stream is best effort and carries no durable history. The UI treats connection state separately from operation status, retries with bounded backoff, reconciles after reconnects and stops subscriptions on terminal state, logout, project change or unmount. Project/repository authorization remains enforced by the backend on every request.
+The event stream is best effort and carries no durable history. The UI treats connection state separately from operation status, forwards opaque Last-Event-ID values, retries a bounded number of times, protects newer stream events from an older in-flight snapshot, and fetches only the affected resource after a terminal event. Project changes and unmount abort streams. The backend currently lacks an active-operation discovery endpoint, so refresh recovery is limited to operation IDs returned by mutations while the resource page remains mounted. The checked out backend also has no project activity endpoint; the activity route displays an explicit unavailable state instead of issuing an unsupported request. Repository editors also lack a capability field in `RepositoryView`; see [backend contract gaps](backend-contract-gaps.md). Project/repository authorization remains enforced by the backend on every request.

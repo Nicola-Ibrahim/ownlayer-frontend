@@ -1,5 +1,12 @@
-.page { container-type: inline-size; }
-.actionsCell { width: 1%; white-space: nowrap; }
+.page {
+  container-type: inline-size;
+}
+.actionsCell {
+  width: 1%;
+  white-space: nowrap;
+}
 @container (max-width: 700px) {
-  .actionsCell { white-space: normal; }
+  .actionsCell {
+    white-space: normal;
+  }
 }

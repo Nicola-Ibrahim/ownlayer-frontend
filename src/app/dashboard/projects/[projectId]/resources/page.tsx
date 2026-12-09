@@ -1,5 +1,5 @@
-import { ResourcesPage } from "./_components/page";
+import { ResourceDashboard } from "./_components/resource-dashboard";
 
 export default function ResourcesRoute() {
-  return <ResourcesPage />;
+  return <ResourceDashboard />;
 }
