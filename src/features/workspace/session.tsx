@@ -43,19 +43,21 @@ export function WorkspaceProvider({ children }: {
         setLoading(true);
         setError("");
         try {
-            const envelope = await api<BrowserEnvelope>("me/browser");
+            await api<BrowserEnvelope>("me/browser");
             if (!current())
                 return;
+            const envelope = await api<BrowserEnvelope>("me/browser/csrf", { method: "POST", body: "{}" });
+            if (!current()) return;
             setSession(envelope);
             const who = envelope.principal;
             const list = await api<Project[]>("projects");
             if (!current())
                 return;
-            const selected = list.find(p => p.project_id === who.projectId) ?? list[0] ?? null;
+            const selected = list.find(p => p.project_id === who.project_id) ?? list[0] ?? null;
             setActiveProject(selected?.project_id ?? null);
             let nextPrincipal = who;
-            if (selected && who.projectId !== selected.project_id) {
-                const updated = await api<BrowserEnvelope>("auth/project", { method: "POST", body: JSON.stringify({ projectId: selected.project_id }) });
+            if (selected && who.project_id !== selected.project_id) {
+                const updated = await api<BrowserEnvelope>("auth/project", { method: "POST", body: JSON.stringify({ project_id: selected.project_id }) });
                 if (!current())
                     return;
                 setSession(updated);
@@ -92,7 +94,7 @@ export function WorkspaceProvider({ children }: {
         setActiveProject(id);
         setProject(null);
         try {
-            const envelope = await api<BrowserEnvelope>("auth/project", { method: "POST", body: JSON.stringify({ projectId: id }) });
+            const envelope = await api<BrowserEnvelope>("auth/project", { method: "POST", body: JSON.stringify({ project_id: id }) });
             if (!isApiGenerationCurrent(gen))
                 return;
             setSession(envelope);

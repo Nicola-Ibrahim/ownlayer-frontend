@@ -1,6 +1,6 @@
 # 🖥️ Developers-Hub Dashboard
 
-**A single workspace for developers to manage projects, applications and temporary infrastructure.**
+**A project-centric control plane for repositories, delivery and temporary infrastructure.**
 
 `Next.js 16` · `React 19` · `TypeScript` · `App Router` · `CSS`
 
@@ -10,11 +10,11 @@
 
 | Workspace | Capability |
 | --- | --- |
-| **Overview** | Active project and workspace summary |
+| **Projects** | Searchable directory of accessible projects at `/dashboard/projects` |
+| **Project workspace** | Overview, repositories, GitHub delivery, resources, activity, integrations and settings at `/dashboard/projects/[projectId]` |
 | **Resources** | Request databases, inspect status, extend leases, reveal connections and delete |
-| **Applications** | Create applications, manage previews, attach databases and deploy approved images |
-| **Account & team** | Sign in, change passwords, manage sessions and authorized project memberships |
-| **Activity** | Project-scoped operation history |
+| **Delivery** | Repository workflows, runs, logs and deployment status from GitHub Actions |
+| **Account** | Sign in, profile, password, sessions, tokens and security history |
 | **Guest demo** | Synthetic, read-only workspace at `/demo` — no backend access required |
 
 ## Frontend architecture
@@ -27,17 +27,19 @@ The browser accesses FastAPI through a **same-origin Next.js API proxy**. Next.j
 
 [Editable draw.io source](docs/diagrams/frontend-components.drawio)
 
+The current project routing and operation stream sequence is described in [project scope and SSE](docs/project-scope-and-sse.md).
+
 ### Key UI boundaries
 
 - **Identity:** the server manages an HttpOnly session cookie; browser mutations use an in-memory CSRF token.
-- **Project switching:** the workspace provider resets or rejects stale state after user/project changes.
+- **Project switching:** URLs select the session project through the existing backend contract; the workspace provider rejects stale state after user/project changes.
 - **Secrets:** resource connection credentials are requested only when the user opens the connection view.
 - **Permissions:** the UI reflects allowed operations but never replaces backend authorization checks.
-- **Progress:** current resource/application views use periodic status refreshes. **SSE-only progress is planned**, not implemented.
+- **Progress:** accepted resource operations use their returned status and event URLs. The client validates same-origin operation paths, parses SSE snapshots and terminal events, reconciles terminal state with `GET /operations/{id}`, and stops streams on unmount or project changes. Regular refresh remains available when a stream cannot connect.
 
 ### Server-side API proxy
 
-The dynamic `src/app/api/v1/[...path]/route.ts` route runs in Node.js. It uses a server-only `BACKEND_URL`, checks allowed methods, validates origins for mutations, requires a CSRF header except for login, forwards selected headers/cookies, and propagates upstream responses without caching authenticated data. The backend remains responsible for validating sessions and permissions.
+The dynamic `src/app/api/v1/[...path]/route.ts` route runs in Node.js. It uses a server-only `BACKEND_URL`, checks allowed methods, validates origins for mutations, requires a CSRF header except for login, forwards selected headers/cookies, and propagates upstream responses without caching authenticated data. Operation SSE forwards `Last-Event-ID`, preserves streaming headers, uses request cancellation and does not apply the regular 30-second timeout. The backend remains responsible for validating sessions and permissions.
 
 ## Frontend hosting
 
@@ -82,7 +84,7 @@ The demo is available without an account. Actual infrastructure actions require 
 | Routes, layouts and page boundaries | [`src/app/`](src/app/) |
 | Active session and project | [`src/features/workspace/`](src/features/workspace/) |
 | Resource lifecycle UI | [`src/features/resources/`](src/features/resources/) |
-| Application and deployment UI | [`src/features/applications/`](src/features/applications/) |
+| Project, repository and delivery UI | [`src/features/workspace/`](src/features/workspace/) |
 | Sign-in and administration | [`src/features/identity/`](src/features/identity/) |
 | API proxy | [`src/app/api/v1/`](src/app/api/v1/) |
 | Shared styles | [`src/app/globals.css`](src/app/globals.css) |
@@ -95,6 +97,6 @@ npm run build
 node --test tests/client.test.mjs
 ```
 
-**Known issue recorded in the existing README:** components import `src/lib/api/client` and `src/lib/api/pagination`, but those shared modules were missing from the reviewed tree. Restore or verify them before expecting the TypeScript check or build to pass.
+Delivery and repository actions require the configured backend GitHub connector. The frontend does not create applications, deploy arbitrary images, or expose project creation because those capabilities are not part of the verified contract.
 
 For server-side contracts, security and provisioning workflows, see the [Backend README](../backend/README.md).

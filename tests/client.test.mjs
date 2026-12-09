@@ -5,7 +5,7 @@ import ts from 'typescript';
 const source = await readFile(new URL('../src/lib/api/client.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const client = await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
-const envelope = {csrfToken:'synthetic-csrf',principal:{csrfToken:'synthetic-csrf'}};
+const envelope = {csrf_token:'synthetic-csrf',principal:{csrf_token:'synthetic-csrf'}};
 test('mutations preserve CSRF and same-origin transport; empty responses work',async()=>{
  client.beginSessionTransition();client.setSession(envelope);client.setActiveProject('one');
  globalThis.fetch=async(url,init)=>{assert.equal(url,'/api/v1/projects/one/resources');assert.equal(init.headers.get('X-CSRF-Token'),'synthetic-csrf');assert.equal(init.credentials,'same-origin');assert.equal(init.cache,'no-store');return new Response(null,{status:204})};
@@ -30,4 +30,16 @@ test('logout invalidates older requests without dropping its CSRF credential',as
  const previous=client.apiGeneration();client.beginAuthenticatedMutation();assert.equal(client.isApiGenerationCurrent(previous),false);
  globalThis.fetch=async(url,init)=>{assert.equal(url,'/api/v1/auth/logout');assert.equal(init.headers.get('X-CSRF-Token'),'synthetic-csrf');return new Response(null,{status:204})};
  await client.api('auth/logout',{method:'POST',body:'{}'});
+});
+test('operation SSE parser handles split CRLF frames, comments, multiple data lines and IDs',async()=>{
+ globalThis.window={location:{origin:'http://localhost'}};
+ client.beginSessionTransition();client.setSession(envelope);client.setActiveProject('one');
+ const chunks=['id: rev-1\r\nevent: operation.snapshot\r\ndata: {"status":\r\n', 'data: "running"}\r\n\r\n: keep-alive\r\n\r\nid: rev-2\nevent: operation.terminal\ndata: {"status":"succeeded"}\n\n'];
+ globalThis.fetch=async(url,init)=>{assert.equal(String(url),'http://localhost/api/v1/operations/123e4567-e89b-12d3-a456-426614174000/events');assert.equal(init.headers.get('Last-Event-ID'),'rev-0');return new Response(new ReadableStream({start(controller){for(const chunk of chunks)controller.enqueue(new TextEncoder().encode(chunk));controller.close()}}),{headers:{'Content-Type':'text/event-stream'}})};
+ const events=[];await client.streamOperationEvents('/api/v1/operations/123e4567-e89b-12d3-a456-426614174000/events',new AbortController().signal,event=>events.push(event),'rev-0');
+ assert.deepEqual(events,[{id:'rev-1',type:'operation.snapshot',data:'{"status":\n"running"}'},{id:'rev-2',type:'operation.terminal',data:'{"status":"succeeded"}'}]);
+});
+test('operation SSE rejects non-proxy URLs',async()=>{
+ globalThis.window={location:{origin:'http://localhost'}};let called=false;globalThis.fetch=async()=>{called=true};
+ await assert.rejects(client.streamOperationEvents('https://elsewhere.example/api/v1/operations/123/events',new AbortController().signal,()=>{}),/same-origin/);assert.equal(called,false);
 });

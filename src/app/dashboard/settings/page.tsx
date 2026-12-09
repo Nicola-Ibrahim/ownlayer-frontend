@@ -1,2 +1,2 @@
-import { AccountPage } from "@/features/identity/account-page";
-export default function Page() { return <AccountPage members/>; }
+import { redirect } from "next/navigation";
+export default function LegacyProjectSettingsRoute() { redirect("/dashboard/projects"); }

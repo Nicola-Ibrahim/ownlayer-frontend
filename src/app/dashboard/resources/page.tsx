@@ -1,2 +1,2 @@
-import { ResourcesPage } from "@/features/resources/page";
-export default function Page() { return <ResourcesPage />; }
+import { redirect } from "next/navigation";
+export default function LegacyResourcesRoute() { redirect("/dashboard/projects"); }

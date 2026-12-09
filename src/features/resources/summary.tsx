@@ -1,8 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useResources } from "./use-resources";
+import { useWorkspace } from "@/features/workspace/session";
 export function ResourceSummary() {
     const { resources, loading, resourceError, refresh } = useResources();
+    const { project } = useWorkspace();
+    const resourceHref = `/dashboard/projects/${project?.project_id ?? ""}/resources`;
     if (loading && resources.length === 0)
         return <p role="status">Loading resource summary…</p>;
     if (resourceError)
@@ -15,9 +18,9 @@ export function ResourceSummary() {
     const failed = resources.filter(resource => resource.status.includes("failed"));
     return <section aria-label="Resource summary">
     <div className="dashboard-stats">
-      <article className="panel"><strong>{resources.length}</strong><span>Loaded resources</span><Link href="/dashboard/resources">View resources →</Link></article>
-      <article className="panel"><strong>{expiring.length}</strong><span>Expire within one hour</span><Link href="/dashboard/resources">Review leases →</Link></article>
-      <article className="panel"><strong>{failed.length}</strong><span>Need attention</span><Link href="/dashboard/resources">Review failures →</Link></article>
+      <article className="panel"><strong>{resources.length}</strong><span>Loaded resources</span><Link href={resourceHref}>View resources →</Link></article>
+      <article className="panel"><strong>{expiring.length}</strong><span>Expire within one hour</span><Link href={resourceHref}>Review leases →</Link></article>
+      <article className="panel"><strong>{failed.length}</strong><span>Need attention</span><Link href={resourceHref}>Review failures →</Link></article>
     </div>
     <p className="field-hint">Summary covers the first loaded page of resources in the selected project.</p>
   </section>;

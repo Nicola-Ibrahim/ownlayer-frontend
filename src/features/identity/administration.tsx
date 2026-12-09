@@ -2,13 +2,13 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 type ApiCall = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Principal = {
-    userId: string;
-    userName: string;
-    sessionId: string;
+    user_id: string;
+    user_name: string;
+    session_id: string;
     role?: string | null;
     memberships: {
-        projectId: string;
-        projectName: string;
+        project_id: string;
+        project_name: string;
         role: string;
     }[];
 };
@@ -17,16 +17,17 @@ type Project = {
     name: string;
 } | null;
 type BrowserSession = {
-    sessionId: string;
-    createdAt: string;
-    lastSeenAt: string;
-    idleExpiresAt: string;
-    absoluteExpiresAt: string;
+    session_id: string;
+    created_at: string;
+    last_seen_at: string;
+    idle_expires_at: string;
+    absolute_expires_at: string;
     current: boolean;
 };
+type BrowserSessionPage = { items: BrowserSession[]; next_cursor: string | null };
 type ProjectMember = {
-    userId: string;
-    userName: string;
+    user_id: string;
+    user_name: string;
     role: "admin" | "developer";
     active: boolean;
 };
@@ -47,6 +48,7 @@ export default function IdentityAdministration({ api, principal, project, parent
     section?: "all" | "account" | "members";
 }) {
     const [sessions, setSessions] = useState<BrowserSession[]>([]);
+    const [sessionsCursor, setSessionsCursor] = useState<string | null>(null);
     const [members, setMembers] = useState<ProjectMember[]>([]);
     const [sessionLoading, setSessionLoading] = useState(true);
     const [membersLoading, setMembersLoading] = useState(false);
@@ -62,7 +64,7 @@ export default function IdentityAdministration({ api, principal, project, parent
     const sessionsLoad = useRef(0);
     const membersLoad = useRef(0);
     const currentRole = project
-        ? principal.memberships.find((membership) => membership.projectId === project.project_id)?.role ?? principal.role
+        ? principal.memberships.find((membership) => membership.project_id === project.project_id)?.role ?? principal.role
         : null;
     const isProjectAdmin = currentRole === "admin";
     const controlsDisabled = busy || parentBusy || mutationLock.current !== null;
@@ -90,6 +92,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         if (section === "members") {
             setSessionLoading(false);
             setSessions([]);
+            setSessionsCursor(null);
             return;
         }
         let active = true;
@@ -98,14 +101,16 @@ export default function IdentityAdministration({ api, principal, project, parent
         const sequence = ++sessionsLoad.current;
         setSessionLoading(true);
         setError("");
-        void api<BrowserSession[]>("me/sessions")
-            .then((rows) => {
+        void api<BrowserSessionPage>("me/sessions")
+            .then(({ items: rows, next_cursor }) => {
             if (!isApiGenerationCurrent(generation)) {
                 stale = true;
                 return;
             }
-            if (active && sessionsLoad.current === sequence)
+            if (active && sessionsLoad.current === sequence) {
                 setSessions(rows);
+                setSessionsCursor(next_cursor);
+            }
         })
             .catch((cause: unknown) => {
             if (isStaleRequest(cause) || !isApiGenerationCurrent(generation)) {
@@ -120,7 +125,7 @@ export default function IdentityAdministration({ api, principal, project, parent
                 setSessionLoading(false);
         });
         return () => { active = false; };
-    }, [api, principal.sessionId, getApiGeneration, isApiGenerationCurrent, isStaleRequest, section]);
+    }, [api, principal.session_id, getApiGeneration, isApiGenerationCurrent, isStaleRequest, section]);
     useEffect(() => {
         if (section === "account") {
             setMembers([]);
@@ -163,8 +168,11 @@ export default function IdentityAdministration({ api, principal, project, parent
     async function reloadSessions(): Promise<boolean> {
         const generation = getApiGeneration();
         let rows: BrowserSession[];
+        let nextCursor: string | null;
         try {
-            rows = await api<BrowserSession[]>("me/sessions");
+            const page = await api<BrowserSessionPage>("me/sessions");
+            rows = page.items;
+            nextCursor = page.next_cursor;
         }
         catch (cause) {
             if (!isApiGenerationCurrent(generation) || isStaleRequest(cause))
@@ -174,7 +182,19 @@ export default function IdentityAdministration({ api, principal, project, parent
         if (!isApiGenerationCurrent(generation))
             return false;
         setSessions(rows);
+        setSessionsCursor(nextCursor);
         return true;
+    }
+    async function loadMoreSessions() {
+        if (!sessionsCursor) return;
+        const generation = getApiGeneration();
+        try {
+            const query = new URLSearchParams({ cursor: sessionsCursor });
+            const page = await api<BrowserSessionPage>(`me/sessions?${query}`);
+            if (!isApiGenerationCurrent(generation)) return;
+            setSessions((current) => [...current, ...page.items.filter((item) => !current.some((existing) => existing.session_id === item.session_id))]);
+            setSessionsCursor(page.next_cursor);
+        } catch (cause) { if (!isStaleRequest(cause) && isApiGenerationCurrent(generation)) setError(messageOf(cause, "Could not load more sessions")); }
     }
     async function reloadMembers(): Promise<boolean> {
         if (!project)
@@ -196,7 +216,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         return true;
     }
     async function revokeSession(session: BrowserSession) {
-        const current = session.current || session.sessionId === principal.sessionId;
+        const current = session.current || session.session_id === principal.session_id;
         const accepted = window.confirm(current
             ? "End your current session? You will need to sign in again."
             : "Revoke this browser session? The device will need to sign in again.");
@@ -209,7 +229,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         setError("");
         setNotice("");
         try {
-            await api(`me/sessions/${encodeURIComponent(session.sessionId)}`, { method: "DELETE" });
+            await api(`me/sessions/${encodeURIComponent(session.session_id)}`, { method: "DELETE" });
             if (!isApiGenerationCurrent(generation))
                 return;
             if (current)
@@ -278,7 +298,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         }
         const generation = getApiGeneration();
         try {
-            await api("me/password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) });
+            await api("me/password", { method: "POST", body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) });
             if (!isApiGenerationCurrent(generation))
                 return;
             setCurrentPassword("");
@@ -307,7 +327,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         setError("");
         setNotice("");
         try {
-            await api(`projects/${project.project_id}/members/${encodeURIComponent(member.userId)}`, {
+            await api(`projects/${project.project_id}/members/${encodeURIComponent(member.user_id)}`, {
                 method: "PUT", body: JSON.stringify({ role }),
             });
             if (!isApiGenerationCurrent(generation))
@@ -321,7 +341,7 @@ export default function IdentityAdministration({ api, principal, project, parent
                 return;
             if (memberResult.status === "rejected")
                 throw memberResult.reason;
-            setNotice(`Updated ${member.userName}'s project role.`);
+            setNotice(`Updated ${member.user_name}'s project role.`);
         }
         catch (cause) {
             if (!isStaleRequest(cause) && isApiGenerationCurrent(generation))
@@ -332,7 +352,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         }
     }
     async function removeMember(member: ProjectMember) {
-        if (!project || !window.confirm(`Remove ${member.userName} from ${project.name}? Their access to this project will end.`))
+        if (!project || !window.confirm(`Remove ${member.user_name} from ${project.name}? Their access to this project will end.`))
             return;
         const owner = beginMutation();
         if (!owner)
@@ -341,7 +361,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         setError("");
         setNotice("");
         try {
-            await api(`projects/${project.project_id}/members/${encodeURIComponent(member.userId)}`, { method: "DELETE" });
+            await api(`projects/${project.project_id}/members/${encodeURIComponent(member.user_id)}`, { method: "DELETE" });
             if (!isApiGenerationCurrent(generation))
                 return;
             if (!mounted.current)
@@ -353,7 +373,7 @@ export default function IdentityAdministration({ api, principal, project, parent
                 return;
             if (memberResult.status === "rejected")
                 throw memberResult.reason;
-            setNotice(`Removed ${member.userName} from the project.`);
+            setNotice(`Removed ${member.user_name} from the project.`);
         }
         catch (cause) {
             if (!isStaleRequest(cause) && isApiGenerationCurrent(generation))
@@ -409,18 +429,18 @@ export default function IdentityAdministration({ api, principal, project, parent
     {(error || notice) && <div className={`identity-message ${error ? "identity-error" : "identity-success"}`} role={error ? "alert" : "status"}>{error || notice}</div>}
     <div className="identity-columns">
       {(section === "all" || section === "account") && <div className="identity-column">
-        <section className="identity-subheading" aria-label="Account identity"><div><h3>{principal.userName}</h3><p>Internal account · {principal.userId}</p><p>{project ? `${project.name} · ${currentRole ?? "developer"}` : "No project selected"}</p></div></section>
+        <section className="identity-subheading" aria-label="Account identity"><div><h3>{principal.user_name}</h3><p>Internal account · {principal.user_id}</p><p>{project ? `${project.name} · ${currentRole ?? "developer"}` : "No project selected"}</p></div></section>
         <div className="identity-subheading"><div><h3>Active sessions</h3><p>Review devices that can access your account.</p></div><button className="secondary-button" type="button" onClick={() => void reloadSessions().catch((cause: unknown) => {
                 if (!isStaleRequest(cause))
                     setError(messageOf(cause, "Could not refresh sessions"));
             })} disabled={parentBusy}>Refresh</button></div>
         {sessionLoading ? <p className="identity-muted">Loading sessions…</p> : sessions.length === 0 ? <p className="identity-muted">No active sessions were returned.</p> : <div className="identity-session-list">{sessions.map((session) => {
-                    const current = session.current || session.sessionId === principal.sessionId;
-                    return <article className="identity-session" key={session.sessionId}>
-            <div><strong>{current ? "This session" : `Session · ${session.sessionId.slice(0, 8)}`}</strong><span>Last used {formatDate(session.lastSeenAt)}</span><small>Idle expiry {formatDate(session.idleExpiresAt)} · Absolute expiry {formatDate(session.absoluteExpiresAt)}</small></div>
+                    const current = session.current || session.session_id === principal.session_id;
+                    return <article className="identity-session" key={session.session_id}>
+            <div><strong>{current ? "This session" : `Session · ${session.session_id.slice(0, 8)}`}</strong><span>Last used {formatDate(session.last_seen_at)}</span><small>Idle expiry {formatDate(session.idle_expires_at)} · Absolute expiry {formatDate(session.absolute_expires_at)}</small></div>
             <button className="identity-danger-button" type="button" onClick={() => void revokeSession(session)} disabled={controlsDisabled}>{current ? "End session" : "Revoke"}</button>
           </article>;
-                })}</div>}
+                })}</div>}{sessionsCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreSessions()}>Load more sessions</button>}
         <button className="identity-danger-button identity-revoke-all" type="button" onClick={() => void revokeAllSessions()} disabled={controlsDisabled || sessions.length === 0}>{busy ? "Working…" : "Sign out all sessions"}</button>
 
         <form className="identity-password-form" onSubmit={changePassword}>
@@ -435,9 +455,9 @@ export default function IdentityAdministration({ api, principal, project, parent
       {(section === "all" || section === "members") && <div className="identity-column">
         <div className="identity-subheading"><div><h3>Project members</h3><p>{project ? `Manage access to ${project.name}.` : "Select a project to manage its membership."}</p></div></div>
         {!project ? <p className="identity-muted">No project is selected.</p> : !isProjectAdmin ? <p className="identity-muted">Project administrators can view and change membership. Your project role is {currentRole ?? "developer"}.</p> : <>
-          {membersLoading ? <p className="identity-muted">Loading project members…</p> : members.length === 0 ? <p className="identity-muted">No project members were returned.</p> : <div className="identity-member-list">{members.map((member) => <article className="identity-member" key={member.userId}>
-            <div className="identity-member-name"><strong>{member.userName}</strong><small>{member.userId}</small>{!member.active && <em>Inactive</em>}</div>
-            <select aria-label={`Role for ${member.userName}`} value={member.role} disabled={controlsDisabled || !member.active} onChange={(event) => void updateMemberRole(member, event.target.value as "admin" | "developer")}><option value="developer">Developer</option><option value="admin">Admin</option></select>
+          {membersLoading ? <p className="identity-muted">Loading project members…</p> : members.length === 0 ? <p className="identity-muted">No project members were returned.</p> : <div className="identity-member-list">{members.map((member) => <article className="identity-member" key={member.user_id}>
+            <div className="identity-member-name"><strong>{member.user_name}</strong><small>{member.user_id}</small>{!member.active && <em>Inactive</em>}</div>
+            <select aria-label={`Role for ${member.user_name}`} value={member.role} disabled={controlsDisabled || !member.active} onChange={(event) => void updateMemberRole(member, event.target.value as "admin" | "developer")}><option value="developer">Developer</option><option value="admin">Admin</option></select>
             <button className="identity-danger-button" type="button" onClick={() => void removeMember(member)} disabled={controlsDisabled || !member.active}>Remove</button>
           </article>)}</div>}
           <form className="identity-add-form" onSubmit={addExistingMember}>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiGeneration, ApiError, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import type { Resource } from "@/features/resources/types";
 import { useWorkspace } from "@/features/workspace/session";
+import Link from "next/link";
 export function ResourceDetail({ id }: {
     id: string;
 }) {
@@ -34,7 +35,15 @@ export function ResourceDetail({ id }: {
         }
     }, [id, project?.project_id]);
     useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => { controller.abort(); sequence.current += 1; }; }, [load, attempt]);
-    return <div className="content-wrap detail-content"><header className="page-heading"><div><div className="eyebrow">PROJECT WORKSPACE / RESOURCE</div><h1>{data?.display_name ?? "Resource details"}</h1><p>Project access follows the currently selected workspace.</p></div></header>
-    {loading ? <p role="status">Loading resource…</p> : error ? <section className="panel"><p role="alert">{error}</p><button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Retry</button></section> : data && <section className="panel"><dl className="detail-facts">{Object.entries({ id: data.id, status: data.status, desired_state: data.desired_state, project_id: data.project_id, environment_id: data.environment_id, template_id: data.template_id, target_id: data.target_id, size_id: data.size_id, created_at: data.created_at, expires_at: data.expires_at, failure_code: data.failure_code }).filter(([, value]) => value !== undefined && value !== null).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{String(value)}</dd></div>)}</dl></section>}
+    const facts = data ? [
+        ["Resource ID", data.id], ["Owner ID", data.owner_id], ["Project", data.project_id],
+        ["Environment ID", data.environment_id ?? "Not assigned"], ["Template", data.template_id],
+        ["Target", data.target_id], ["Size", data.size_id], ["Desired state", data.desired_state],
+        ["Revision", String(data.revision)], ["Created", new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.created_at))],
+        ["Expires", new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.expires_at))],
+        ...(data.failure_code ? [["Failure code", data.failure_code]] : []),
+    ] : [];
+    return <div className="content-wrap detail-content"><p><Link href={`/dashboard/projects/${project?.project_id}/resources`}>← Project resources</Link></p><header className="page-heading"><div><div className="eyebrow">PROJECT WORKSPACE / RESOURCE</div><h1>{data?.display_name ?? "Resource details"}</h1><p>Lifecycle state and configuration for this project resource.</p></div>{data && <div className="actions"><span className={`status status-${data.status}`}>{data.status.replaceAll("_", " ")}</span><Link className="primary-button" href={`/dashboard/projects/${project?.project_id}/resources`}>Open lifecycle controls</Link></div>}</header>
+    {loading ? <p role="status">Loading resource…</p> : error ? <section className="panel"><p role="alert">{error}</p><button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Retry</button></section> : data && <section className="panel"><div className="panel-heading"><div><div className="eyebrow">RESOURCE CONFIGURATION</div><h2>{data.display_name}</h2></div></div><dl className="detail-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="field-hint" style={{ marginTop: 20 }}>Connection credentials are available only through the explicit Connect action on the project resources page.</p></section>}
   </div>;
 }

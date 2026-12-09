@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const allowedMethods = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
-const forwardedHeaders = ["accept", "content-type", "cookie", "idempotency-key", "origin", "referer", "x-csrf-token", "x-request-id", "x-project-id"];
+const forwardedHeaders = ["accept", "content-type", "cookie", "idempotency-key", "origin", "referer", "x-csrf-token", "x-request-id", "x-project-id", "last-event-id"];
 
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   if (!allowedMethods.has(request.method)) {
@@ -45,25 +45,38 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   }
   headers.set("accept", request.headers.get("accept") ?? "application/json");
 
+  let connectionTimer: ReturnType<typeof setTimeout> | null = null;
   try {
+    const isOperationStream = request.method === "GET" && /^operations\/[^/]+\/events$/.test(suffix);
+    const streamController = isOperationStream ? new AbortController() : null;
+    const cancelStream = () => streamController?.abort(request.signal.reason);
+    if (isOperationStream) request.signal.addEventListener("abort", cancelStream, { once: true });
+    connectionTimer = isOperationStream ? setTimeout(() => streamController?.abort(new Error("Operation stream connection timed out")), 10_000) : null;
     const upstream = await fetch(target, {
       method: request.method,
       headers,
       body: request.method === "GET" ? undefined : await request.arrayBuffer(),
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(30_000),
+      signal: streamController?.signal ?? AbortSignal.timeout(30_000),
     });
+    if (connectionTimer) clearTimeout(connectionTimer);
     const responseHeaders = new Headers();
     for (const name of ["content-type", "location", "retry-after", "www-authenticate", "x-request-id"]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
-    responseHeaders.set("Cache-Control", "no-store, private");
+    if (isOperationStream && upstream.headers.get("content-type")?.startsWith("text/event-stream")) {
+      for (const name of ["cache-control", "x-accel-buffering"]) { const value = upstream.headers.get(name); if (value) responseHeaders.set(name, value); }
+      responseHeaders.set("Content-Type", "text/event-stream; charset=utf-8");
+      responseHeaders.set("Cache-Control", "no-cache, no-transform");
+      responseHeaders.set("X-Accel-Buffering", upstream.headers.get("x-accel-buffering") ?? "no");
+    } else responseHeaders.set("Cache-Control", "no-store, private");
     const getSetCookie = upstream.headers.getSetCookie?.bind(upstream.headers);
     for (const cookie of getSetCookie ? getSetCookie() : []) responseHeaders.append("Set-Cookie", cookie);
     return new NextResponse(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
+    if (connectionTimer) clearTimeout(connectionTimer);
     return NextResponse.json({ detail: "The platform API is temporarily unavailable" }, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }

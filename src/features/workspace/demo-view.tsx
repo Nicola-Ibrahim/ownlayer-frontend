@@ -1,10 +1,11 @@
 "use client";
+import { ThemeToggle } from "./theme-toggle";
 export default function GuestDashboard({ onSignIn }: {
     onSignIn: () => void;
 }) {
     return <main className="shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark">D</span><span>devops<span className="brand-light">hub</span></span></div>
+      <div className="brand"><span className="brand-mark">DH</span><span>Developers <span className="brand-light">Hub</span></span></div>
       <div className="workspace-label">EXPLORE THE PLATFORM</div>
       <nav className="nav" aria-label="Guest navigation">
         <a className="nav-item active" href="#guest-resources">▦ Resources</a>
@@ -13,7 +14,7 @@ export default function GuestDashboard({ onSignIn }: {
       <div className="sidebar-bottom"><span className="avatar">G</span><div className="user-copy"><strong>Guest visitor</strong><span>Read-only preview</span></div></div>
     </aside>
     <section className="main-content">
-      <header className="topbar"><div className="breadcrumb">Explore <span>/</span> Developer platform</div><button className="secondary-button" onClick={onSignIn}>Sign in</button></header>
+      <header className="topbar"><div className="breadcrumb">Explore <span>/</span> Developer platform</div><div className="topbar-right"><ThemeToggle/><button className="secondary-button" onClick={onSignIn}>Sign in</button></div></header>
       <div className="content-wrap">
         <div className="page-heading"><div><div className="eyebrow">DEVELOPER PLATFORM</div><h1>Your development workspace.</h1><p>Explore temporary databases and the developer resource lifecycle.</p></div><span className="environment-pill">Guest preview</span></div>
         <div className="alert success" role="note"><span>◇</span><p>This preview uses illustrative data. Sign in with a company account to access projects and manage real resources.</p></div>

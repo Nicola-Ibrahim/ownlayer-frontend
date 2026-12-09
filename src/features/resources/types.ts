@@ -45,3 +45,4 @@ export type ConnectionDetails = {
     user: string;
     instructions: string;
 };
+export type AcceptedWork = { status_url: string; events_url?: string | null; resource_id?: string | null; operation_id?: string | null; status: string };

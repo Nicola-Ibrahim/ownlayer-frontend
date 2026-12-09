@@ -2,16 +2,19 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 
-type Profile = { userId: string; userName: string; displayName: string | null };
-type SecurityEvent = { id: string; action: string; outcome: string; createdAt: string };
-type Token = { id: string; name: string; projectId: string | null; scopes: string[]; expiresAt: string; revokedAt: string | null };
+type Profile = { user_id: string; user_name: string; display_name: string | null };
+type SecurityEvent = { id: string; action: string; outcome: string; created_at: string };
+type Token = { id: string; name: string; project_id: string; scopes: string[]; expires_at: string; revoked_at: string | null };
+type Page<T> = { items: T[]; next_cursor: string | null };
 type CreatedToken = Token & { secret: string };
 const TOKEN_SCOPES = ["catalog:read", "resources:read", "resources:write", "connections:read"] as const;
 
 export default function AccountCards({ userId, userName }: { userId: string; userName: string }) {
-    const [profile, setProfile] = useState<Profile>({ userId, userName, displayName: "" });
+    const [profile, setProfile] = useState<Profile>({ user_id: userId, user_name: userName, display_name: "" });
     const [history, setHistory] = useState<SecurityEvent[]>([]);
     const [tokens, setTokens] = useState<Token[]>([]);
+    const [historyCursor, setHistoryCursor] = useState<string | null>(null);
+    const [tokenCursor, setTokenCursor] = useState<string | null>(null);
     const [displayName, setDisplayName] = useState("");
     const [tokenName, setTokenName] = useState("");
     const [scopes, setScopes] = useState<string[]>(["catalog:read", "resources:read"]);
@@ -27,10 +30,10 @@ export default function AccountCards({ userId, userName }: { userId: string; use
         const load = async () => {
             try {
                 const [p, h, t] = await Promise.all([
-                    api<Profile>("me/profile"), api<SecurityEvent[]>("me/security-history"), api<Token[]>("me/tokens"),
+                    api<Profile>("me/profile"), api<Page<SecurityEvent>>("me/security-history"), api<Page<Token>>("me/tokens"),
                 ]);
                 if (!active || !isApiGenerationCurrent(generation)) return;
-                setProfile(p); setDisplayName(p.displayName ?? ""); setHistory(h); setTokens(t);
+                setProfile(p); setDisplayName(p.display_name ?? ""); setHistory(h.items); setHistoryCursor(h.next_cursor); setTokens(t.items); setTokenCursor(t.next_cursor);
             } catch (cause) {
                 if (active && !isStaleRequest(cause) && isApiGenerationCurrent(generation)) setError(messageOf(cause, "Could not load account details"));
             }
@@ -42,9 +45,9 @@ export default function AccountCards({ userId, userName }: { userId: string; use
     async function saveProfile(event: FormEvent) {
         event.preventDefault(); const generation = apiGeneration(); setBusy(true); setError(""); setNotice("");
         try {
-            const updated = await api<Profile>("me/profile", { method: "PATCH", body: JSON.stringify({ displayName: displayName.trim() || null }) });
+            const updated = await api<Profile>("me/profile", { method: "PATCH", body: JSON.stringify({ display_name: displayName.trim() || null }) });
             if (!isApiGenerationCurrent(generation)) return;
-            setProfile(updated); setDisplayName(updated.displayName ?? ""); setNotice("Profile updated.");
+            setProfile(updated); setDisplayName(updated.display_name ?? ""); setNotice("Profile updated.");
         } catch (cause) { if (!isStaleRequest(cause) && isApiGenerationCurrent(generation)) setError(messageOf(cause, "Could not update profile")); }
         finally { if (isApiGenerationCurrent(generation)) setBusy(false); }
     }
@@ -77,18 +80,41 @@ export default function AccountCards({ userId, userName }: { userId: string; use
         finally { if (isApiGenerationCurrent(generation)) setBusy(false); }
     }
 
+    async function loadMoreHistory() {
+        if (!historyCursor) return;
+        const generation = apiGeneration();
+        try {
+            const query = new URLSearchParams({ cursor: historyCursor });
+            const page = await api<Page<SecurityEvent>>(`me/security-history?${query}`);
+            if (!isApiGenerationCurrent(generation)) return;
+            setHistory((current) => [...current, ...page.items.filter((item) => !current.some((existing) => existing.id === item.id))]);
+            setHistoryCursor(page.next_cursor);
+        } catch (cause) { if (!isStaleRequest(cause) && isApiGenerationCurrent(generation)) setError(messageOf(cause, "Could not load more security history")); }
+    }
+    async function loadMoreTokens() {
+        if (!tokenCursor) return;
+        const generation = apiGeneration();
+        try {
+            const query = new URLSearchParams({ cursor: tokenCursor });
+            const page = await api<Page<Token>>(`me/tokens?${query}`);
+            if (!isApiGenerationCurrent(generation)) return;
+            setTokens((current) => [...current, ...page.items.filter((item) => !current.some((existing) => existing.id === item.id))]);
+            setTokenCursor(page.next_cursor);
+        } catch (cause) { if (!isStaleRequest(cause) && isApiGenerationCurrent(generation)) setError(messageOf(cause, "Could not load more tokens")); }
+    }
+
     return <div className="account-cards">
       {(error || notice) && <p className={`identity-message ${error ? "identity-error" : "identity-success"}`} role={error ? "alert" : "status"}>{error || notice}</p>}
       <section className="panel account-card"><div className="panel-heading"><div><div className="eyebrow">YOUR ACCOUNT</div><h2>Profile</h2></div></div>
-        <form className="account-profile-form" onSubmit={saveProfile}><label>User name<input value={profile.userName || userName} readOnly/></label><label>Display name<input value={displayName} maxLength={100} onChange={event => setDisplayName(event.target.value)} autoComplete="name"/></label><button className="primary-button" disabled={busy}>Save profile</button></form>
+        <form className="account-profile-form" onSubmit={saveProfile}><label>User name<input value={profile.user_name || userName} readOnly/></label><label>Display name<input value={displayName} maxLength={100} onChange={event => setDisplayName(event.target.value)} autoComplete="name"/></label><button className="primary-button" disabled={busy}>Save profile</button></form>
       </section>
       <section className="panel account-card"><div className="panel-heading"><div><div className="eyebrow">ACCOUNT & ACCESS</div><h2>Security history</h2></div></div>
-        {!history.length ? <p className="identity-muted">No security events were returned.</p> : <div className="identity-session-list">{history.map(item => <article className="identity-session" key={item.id}><div><strong>{item.action.replaceAll("_", " ")}</strong><span>{item.outcome}</span></div><time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></article>)}</div>}
+        {!history.length ? <p className="identity-muted">No security events were returned.</p> : <div className="identity-session-list">{history.map(item => <article className="identity-session" key={item.id}><div><strong>{item.action.replaceAll("_", " ")}</strong><span>{item.outcome}</span></div><time dateTime={item.created_at}>{formatDate(item.created_at)}</time></article>)}</div>}{historyCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreHistory()}>Load more history</button>}
       </section>
       <section className="panel account-card account-token-card"><div className="panel-heading"><div><div className="eyebrow">PERSONAL ACCESS</div><h2>Personal tokens</h2><p>Create short lived credentials for personal automation.</p></div></div>
         <form className="account-token-form" onSubmit={createToken}><label>Name<input value={tokenName} onChange={event => setTokenName(event.target.value)} required maxLength={100}/></label><fieldset className="account-scope-options"><legend>Allowed scopes</legend>{TOKEN_SCOPES.map(scope => <label key={scope}><input type="checkbox" checked={scopes.includes(scope)} onChange={event => setScopes(current => event.target.checked ? [...current, scope] : current.filter(item => item !== scope))}/>{scope}</label>)}</fieldset><label>Lifetime (hours)<input type="number" value={hours} min="1" max="720" onChange={event => setHours(event.target.value)} required/></label><button className="primary-button" disabled={busy || !tokenName.trim() || !scopes.length || !Number.isInteger(Number(hours)) || Number(hours) < 1 || Number(hours) > 720}>Create token</button></form>
         {secret && <div className="account-token-secret"><strong>Token secret</strong><code>{secret}</code><button className="secondary-button" type="button" onClick={() => setSecret("")}>Clear secret</button></div>}
-        {!tokens.length ? <p className="identity-muted">No personal tokens.</p> : <div className="identity-session-list">{tokens.map(token => <article className="identity-session" key={token.id}><div><strong>{token.name}</strong><span>Scopes: {token.scopes.join(", ") || "none"}</span><small>{token.projectId ? `Project ${token.projectId} · ` : "Personal · "}Expires {formatDate(token.expiresAt)}{token.revokedAt ? ` · Revoked ${formatDate(token.revokedAt)}` : ""}</small></div>{!token.revokedAt && <><button className="secondary-button" type="button" onClick={() => void rotateToken(token)} disabled={busy}>Rotate</button><button className="identity-danger-button" type="button" onClick={() => void revokeToken(token)} disabled={busy}>Revoke</button></>}</article>)}</div>}
+        {!tokens.length ? <p className="identity-muted">No personal tokens.</p> : <div className="identity-session-list">{tokens.map(token => <article className="identity-session" key={token.id}><div><strong>{token.name}</strong><span>Scopes: {token.scopes.join(", ") || "none"}</span><small>Project {token.project_id} · Expires {formatDate(token.expires_at)}{token.revoked_at ? ` · Revoked ${formatDate(token.revoked_at)}` : ""}</small></div>{!token.revoked_at && <><button className="secondary-button" type="button" onClick={() => void rotateToken(token)} disabled={busy}>Rotate</button><button className="identity-danger-button" type="button" onClick={() => void revokeToken(token)} disabled={busy}>Revoke</button></>}</article>)}</div>}{tokenCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreTokens()}>Load more tokens</button>}
       </section>
     </div>;
 }

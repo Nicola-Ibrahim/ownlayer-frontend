@@ -1,12 +1,20 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/features/workspace/theme-toggle";
+
+const features = [
+  { icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1 0-4h13M8 7h7"/></svg>, title: "Repositories", description: "Manage connected GitHub repositories and project access." },
+  { icon: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v9h9M15 6h6m-3-3v6"/></svg>, title: "Delivery", description: "Inspect workflows, runs, logs and deployment history." },
+  { icon: <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>, title: "Infrastructure", description: "Request approved temporary databases and track operations." },
+];
 
 export default function Home() {
-  return <main className="landing">
-    <header className="landing-nav"><Link href="/" className="brand"><span className="brand-mark">D</span><span>devops<span className="brand-light">hub</span></span></Link><nav aria-label="Main navigation"><Link href="/demo">Preview</Link><Link href="/login">Company sign in <span aria-hidden="true">↗</span></Link></nav></header>
-    <section className="landing-hero"><div className="hero-copy"><span className="landing-eyebrow"><i/> INTERNAL DEVELOPER PLATFORM</span><h1>Development resources,<br/><em>in one workspace.</em></h1><p>Request an approved temporary database, follow its status and expiry, and retrieve connection details when it is ready. Availability depends on your project catalog and configured runtime.</p><div className="hero-actions"><Link className="primary-button" href="/dashboard">Open workspace <span aria-hidden="true">↗</span></Link><Link className="landing-secondary" href="/demo">Explore sample data →</Link></div><p className="hero-note">Company accounts · Project permissions · Temporary resources</p></div>
-      <section className="workspace-preview" aria-label="Illustrative workspace example"><div className="preview-window-bar"><span><i/><i/><i/></span><small>SAMPLE WORKSPACE</small></div><div className="preview-window-body"><div className="preview-kicker">PROJECT / CHECKOUT</div><div className="preview-window-heading"><h2>Development database</h2><span className="example-badge">Example</span></div><div className="preview-summary"><div><strong>Local</strong><span>Example target</span></div><div><strong>4 hours</strong><span>Example lease</span></div></div><div className="preview-resource"><span className="db-icon">▤</span><div><strong>checkout-feature</strong><small>PostgreSQL · Illustrative data</small></div><span className="status status-ready">Ready</span></div><p className="preview-caption">Sample content only. Live options are controlled by your project catalog.</p></div></section>
-    </section>
-    <section className="landing-workflow"><div className="workflow-heading"><span className="eyebrow">HOW IT WORKS</span><h2>Request, follow, and clean up.</h2><p>Operations can take time. A queued request is not a ready resource.</p></div><div className="workflow-steps"><article><span>01</span><h3>Choose a project</h3><p>Use your team’s configured environments and permissions.</p></article><article><span>02</span><h3>Request an option</h3><p>Follow provisioning status and the lease expiry in the workspace.</p></article><article><span>03</span><h3>Connect when ready</h3><p>Reveal connection details explicitly, then remove the resource when finished.</p></article></div></section>
-    <footer className="landing-footer"><span>devopshub <span> / </span> Internal developer workspace</span><p>Need an account? Contact your platform administrator.</p><Link href="/login">Company sign in →</Link></footer>
+  return <main className="public-landing">
+    <nav className="public-nav" aria-label="Main navigation">
+      <Link href="/" className="brand"><span className="brand-mark">DH</span><span>Developers Hub</span></Link>
+      <div className="public-actions"><ThemeToggle/><Link className="secondary-button" href="/demo">Explore demo</Link><Link className="primary-button" href="/login">Sign in</Link></div>
+    </nav>
+    <section className="public-hero"><h1>One workspace for your engineering projects.</h1><p>Connect repositories, monitor delivery and provision temporary infrastructure—with project scoped access.</p><div className="public-actions"><Link className="primary-button" href="/dashboard/projects">Open workspace</Link><Link className="secondary-button" href="/demo">Explore demo →</Link></div></section>
+    <section className="public-feature-grid" aria-label="Platform capabilities">{features.map((feature) => <article className="panel public-feature" key={feature.title}><span className="public-feature-icon">{feature.icon}</span><h2>{feature.title}</h2><p>{feature.description}</p></article>)}</section>
+    <footer className="public-footer"><span>Developers Hub <span>/</span> Internal developer platform</span><span>Need an account? Contact your platform administrator.</span></footer>
   </main>;
 }

@@ -1,2 +1,2 @@
-import { ApplicationsPage } from "@/features/applications/page";
-export default function Page() { return <ApplicationsPage />; }
+import { redirect } from "next/navigation";
+export default function ObsoleteApplicationsRoute() { redirect("/dashboard/projects"); }

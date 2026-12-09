@@ -26,7 +26,7 @@ function extensionChoices(resource: Resource, options: ResourceOption[]) {
 }
 export function ResourcesPage() {
     const { project } = useWorkspace();
-    const { resources, options, operations, error, resourceError, catalogError, after, loading, refresh, loadMore, rememberOperation } = useResources();
+    const { resources, options, operations, streamStates, error, resourceError, catalogError, after, loading, refresh, loadMore, rememberOperation, retryStream } = useResources();
     const [name, setName] = useState("");
     const [environment, setEnvironment] = useState("");
     const [optionValue, setOptionValue] = useState("");
@@ -93,7 +93,7 @@ export function ResourcesPage() {
         event.preventDefault();
         if (!project || !selectedOption?.requestable || !environment || !name.trim())
             return;
-        const body = JSON.stringify({ project_id: project.project_id, environment_id: environment, display_name: name.trim(), template_id: selectedOption.template_id, version: selectedOption.version, target_id: selectedOption.target_id, size_id: selectedOption.size.id, ttl_seconds: Math.min(ttl, selectedOption.max_lifetime_seconds) });
+        const body = JSON.stringify({ environment_id: environment, display_name: name.trim(), template_id: selectedOption.template_id, version: selectedOption.version, target_id: selectedOption.target_id, size_id: selectedOption.size.id, ttl_seconds: Math.min(ttl, selectedOption.max_lifetime_seconds) });
         const pending = pendingRequest?.body === body ? pendingRequest : { body, key: crypto.randomUUID() };
         setPendingRequest(pending);
         setBusy(true);
@@ -102,13 +102,10 @@ export function ResourcesPage() {
         const generation = apiGeneration();
         const projectId = project.project_id;
         try {
-            const accepted = await api<{
-                resource_id: string;
-                operation_id: string;
-            }>("resources", { method: "POST", headers: { "Idempotency-Key": pending.key }, body });
+            const accepted = await api<import("@/features/resources/types").AcceptedWork>(`projects/${projectId}/resources`, { method: "POST", headers: { "Idempotency-Key": pending.key }, body });
             if (!mounted.current || !isApiGenerationCurrent(generation))
                 return;
-            rememberOperation(accepted.resource_id, accepted.operation_id);
+            rememberOperation(accepted);
             setPendingRequest(null);
             setName("");
             setNotice(`Request accepted. Operation ${accepted.operation_id} is being processed.`);
@@ -184,7 +181,8 @@ export function ResourcesPage() {
         setNotice("");
         setActionError("");
         try {
-            await api(`resources/${resource.id}`, { method: "DELETE" });
+            const accepted = await api<import("@/features/resources/types").AcceptedWork>(`resources/${resource.id}`, { method: "DELETE" });
+            rememberOperation(accepted);
             if (!mounted.current || !isApiGenerationCurrent(generation))
                 return;
             setNotice(`Deletion requested for ${resource.display_name}. Cleanup status remains visible here.`);
@@ -223,9 +221,9 @@ export function ResourcesPage() {
         <div className="resource-list">{resources.map(resource => {
             const choices = extensionChoices(resource, options);
             const ready = resource.status === "ready" && resource.desired_state !== "deleted";
-            return <article className="resource-card" key={resource.id}><div className="resource-card-top"><div className="db-icon">▤</div><div className="resource-title"><Link href={`/dashboard/resources/${resource.id}`}><strong>{resource.display_name}</strong></Link><span>{resource.template_id.replaceAll("_", " ")} · {resource.target_id} · {resource.size_id}</span></div><span className={`status status-${resource.status}`}><i />{resource.status.replaceAll("_", " ")}</span></div>
+            return <article className="resource-card" key={resource.id}><div className="resource-card-top"><div className="db-icon">▤</div><div className="resource-title"><Link href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}><strong>{resource.display_name}</strong></Link><span>{resource.template_id.replaceAll("_", " ")} · {resource.target_id} · {resource.size_id}</span></div><span className={`status status-${resource.status}`}><i />{resource.status.replaceAll("_", " ")}</span></div>
             <div className="resource-meta"><span><small>ENVIRONMENT</small><b>{project?.environments.find(item => item.id === resource.environment_id)?.name ?? "Environment"}</b></span><span><small>EXPIRES</small><b>{formatDate(resource.expires_at)}</b></span><span><small>RESOURCE ID</small><b className="mono">{resource.id.slice(0, 8)}</b></span></div>
-            {operations[resource.id] && <div className={`operation-line operation-${operations[resource.id].status}`}>Operation {operations[resource.id].action} · {operations[resource.id].status}{operations[resource.id].error_code ? ` · ${operations[resource.id].error_code}` : ""} · attempt {operations[resource.id].attempts}</div>}
+            {operations[resource.id] && <div className={`operation-line operation-${operations[resource.id].status}`}>Operation {operations[resource.id].action} · {operations[resource.id].status}{operations[resource.id].error_code ? ` · ${operations[resource.id].error_code}` : ""} · attempt {operations[resource.id].attempts} · stream {streamStates[operations[resource.id].id] ?? "not connected"}{["unavailable", "timed out"].includes(streamStates[operations[resource.id].id]) && <button type="button" onClick={() => retryStream(operations[resource.id].id)}>Retry stream</button>}</div>}
             {resource.failure_code && <div className="failure-line" role="status">Provisioning or cleanup needs attention · {resource.failure_code}. The resource remains tracked.</div>}
             {connection?.resourceId === resource.id && <div className="inline-connection">Connection is open in the secure dialog. <button onClick={() => void revealConnection(resource)}>Show again</button></div>}
             <div className="resource-actions"><button onClick={() => void revealConnection(resource)} disabled={!ready || busy}>⌁ <span>Connect</span></button><button onClick={() => { setRenewing(resource); setRenewSeconds(choices[0] ?? 0); }} disabled={!ready || busy || !choices.length}>◷ <span>Extend</span></button><button className="delete-action" onClick={() => void deleteResource(resource)} disabled={resource.status === "deleting" || busy}>⌫ <span>{resource.status === "deleting" ? "Deletion tracked" : resource.status === "cleanup_failed" ? "Retry cleanup" : "Delete"}</span></button></div>

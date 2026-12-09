@@ -1,20 +1,20 @@
 export type BrowserPrincipal = {
-    userId: string;
-    userName: string;
-    sessionId: string;
-    projectId?: string | null;
-    projectName?: string | null;
+    user_id: string;
+    user_name: string;
+    session_id: string;
+    project_id?: string | null;
+    project_name?: string | null;
     role?: string | null;
     scopes: string[];
-    csrfToken: string;
+    csrf_token?: string;
     memberships: {
-        projectId: string;
-        projectName: string;
+        project_id: string;
+        project_name: string;
         role: string;
     }[];
 };
 export type BrowserEnvelope = {
-    csrfToken?: string;
+    csrf_token?: string;
     principal: BrowserPrincipal;
-    absoluteExpiresAt?: string;
+    absolute_expires_at?: string;
 };
