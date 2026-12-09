@@ -15,7 +15,9 @@
 | **Resources** | Request databases, inspect status, extend leases, reveal connections and delete |
 | **Delivery** | Repository workflows, runs, logs and deployment status from GitHub Actions |
 | **Account** | Sign in, profile, password, sessions, tokens and security history |
-| **Guest demo** | Synthetic, read-only workspace at `/demo` — no backend access required |
+| **Sample workspace** | Five-project fictional, read-only workspace at `/preview` (also linked from `/demo`) — no backend access required |
+
+See the [page-by-page design map](docs/design-map.md) for the mapping from every supplied ZIP screen to its application route and feature component.
 
 ## Frontend architecture
 
@@ -56,7 +58,7 @@ The frontend can be deployed separately from the FastAPI backend. The existing D
 | **S3 + CloudFront** | Proposed static option. S3 cannot execute the dynamic Next.js proxy; requires static export compatibility and an API/authentication redesign. |
 | **Cloudflare Pages (static)** | Same constraint as static S3 hosting; requires refactoring or an appropriate separate server/edge proxy. |
 
-Choose one frontend deployment, not all of them. No alternative is claimed to be live. Keep browser-facing authentication, CSRF and backend access boundaries under review when changing hosts. The proxy currently uses a 30-second upstream timeout; future SSE would require separate streaming design and testing.
+Choose one frontend deployment, not all of them. No alternative is claimed to be live. Keep browser-facing authentication, CSRF and backend access boundaries under review when changing hosts. Normal proxy requests use a bounded timeout; authorized operation SSE uses a separate streaming path without the normal 30-second total timeout.
 
 ## Run locally
 

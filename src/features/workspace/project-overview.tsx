@@ -12,7 +12,7 @@ type ResourcePage = { items: Resource[] };
 type Run = { id: string; workflow_name: string; status: string; conclusion: string | null; branch: string; commit_sha: string; web_url: string; created_at: string };
 
 export function ProjectOverview() {
-  const { project } = useWorkspace();
+  const { project, principal } = useWorkspace();
   const [repos, setRepos] = useState<Repo[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
@@ -76,15 +76,15 @@ export function ProjectOverview() {
       {repoLoading ? <p role="status">Loading repositories…</p> : repoError ? <p role="alert" className="alert error">{repoError}</p> : repos.length ? <ul>{repos.slice(0, 5).map((repo) => <li key={repo.id}><Link href={`/dashboard/projects/${projectId}/repositories/${repo.id}`}>{repo.slug}</Link><span className="mono">{repo.default_branch}</span></li>)}</ul> : <p className="empty-state">No repositories connected.</p>}
     </section>
 
-    <section className="panel overview-list">
+    <div className="grid wide-narrow overview-middle"><section className="panel overview-list">
       <header className="panel-heading"><div><div className="eyebrow">RECENT DELIVERY</div><h2>Workflow runs</h2><p>Recent runs from up to three connected repositories.</p></div><Link href={`/dashboard/projects/${projectId}/delivery`}>View delivery →</Link></header>
       {runLoading ? <p role="status">Loading recent provider runs…</p> : runError ? <p role="status">{runError}</p> : runs.length ? <div className="table-scroll"><table><thead><tr><th>Workflow</th><th>Status</th><th>Branch</th><th>Commit</th><th>Created</th></tr></thead><tbody>{runs.map((run) => <tr key={run.id}><td>{run.workflow_name}</td><td>{run.status}{run.conclusion ? ` · ${run.conclusion}` : ""}</td><td>{run.branch}</td><td className="mono">{run.commit_sha.slice(0, 8)}</td><td>{new Date(run.created_at).toLocaleString()}</td></tr>)}</tbody></table></div> : <p className="empty-state">{repos.length ? "No recent workflow runs were returned." : "Connect a repository to see delivery runs."}</p>}
-    </section>
+    </section><ActivitySummary /></div>
 
     <section className="panel overview-list">
       <header className="panel-heading"><div><div className="eyebrow">TEMPORARY RESOURCES</div><h2>Recent resources</h2></div><Link href={`/dashboard/projects/${projectId}/resources`}>View resources →</Link></header>
       {resourceLoading ? <p role="status">Loading resources…</p> : resourceError ? <p role="status">{resourceError}</p> : resources.length ? <ul>{resources.slice(0, 5).map((resource) => <li key={resource.id}><Link href={`/dashboard/projects/${projectId}/resources/${resource.id}`}>{resource.display_name}</Link><span>{resource.status} · expires {new Date(resource.expires_at).toLocaleString()}</span></li>)}</ul> : <p className="empty-state">No temporary resources yet.</p>}
     </section>
-    <ActivitySummary />
+    <section className="panel project-context"><header className="panel-heading"><div><div className="eyebrow">PROJECT CONTEXT</div><h2>Workspace details</h2></div></header><dl className="detail-facts"><div><dt>Project</dt><dd>{project?.name}</dd></div><div><dt>Your role</dt><dd>{principal?.memberships.find((membership) => membership.project_id === project?.project_id)?.role ?? "Member"}</dd></div><div><dt>Owning team</dt><dd>{project?.owning_team_name ?? "Not specified"}</dd></div><div><dt>Environments</dt><dd>{project?.environments.map((environment) => environment.name).join(" · ") || "None configured"}</dd></div></dl></section>
   </div>;
 }

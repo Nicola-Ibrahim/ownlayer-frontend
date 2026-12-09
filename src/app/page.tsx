@@ -11,9 +11,9 @@ export default function Home() {
   return <main className="public-landing">
     <nav className="public-nav" aria-label="Main navigation">
       <Link href="/" className="brand"><span className="brand-mark">DH</span><span>Developers Hub</span></Link>
-      <div className="public-actions"><ThemeToggle/><Link className="secondary-button" href="/demo">Explore demo</Link><Link className="primary-button" href="/login">Sign in</Link></div>
+      <div className="public-actions"><ThemeToggle/><Link className="secondary-button" href="/preview">Explore demo</Link><Link className="primary-button" href="/login">Sign in</Link></div>
     </nav>
-    <section className="public-hero"><h1>One workspace for your engineering projects.</h1><p>Connect repositories, monitor delivery and provision temporary infrastructure—with project scoped access.</p><div className="public-actions"><Link className="primary-button" href="/dashboard/projects">Open workspace</Link><Link className="secondary-button" href="/demo">Explore demo →</Link></div></section>
+    <section className="public-hero"><h1>One workspace for your engineering projects.</h1><p>Connect repositories, monitor delivery and provision temporary infrastructure—with project scoped access.</p><div className="public-actions"><Link className="primary-button" href="/dashboard/projects">Open workspace</Link><Link className="secondary-button" href="/preview">Explore full preview →</Link></div></section>
     <section className="public-feature-grid" aria-label="Platform capabilities">{features.map((feature) => <article className="panel public-feature" key={feature.title}><span className="public-feature-icon">{feature.icon}</span><h2>{feature.title}</h2><p>{feature.description}</p></article>)}</section>
     <footer className="public-footer"><span>Developers Hub <span>/</span> Internal developer platform</span><span>Need an account? Contact your platform administrator.</span></footer>
   </main>;

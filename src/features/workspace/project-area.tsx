@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api/client";
 import { useWorkspace } from "./session";
 
@@ -36,6 +36,8 @@ export function ProjectArea({ section }: { section: string }) {
   const [loading, setLoading] = useState(true);
   const [deliveryLoading, setDeliveryLoading] = useState(false);
   const [deliveryTab, setDeliveryTab] = useState<DeliveryTab>("runs");
+  const [repositoryQuery, setRepositoryQuery] = useState("");
+  const filteredRepos = useMemo(() => repos.filter((repo) => `${repo.slug} ${repo.provider} ${repo.default_branch}`.toLowerCase().includes(repositoryQuery.toLowerCase())), [repos, repositoryQuery]);
 
   const refreshRepos = useCallback(async () => {
     const data = await api<Repo[]>(`projects/${id}/repositories`);
@@ -206,22 +208,23 @@ export function ProjectArea({ section }: { section: string }) {
   return <div className="content-wrap">
     <header className="page-heading">
       <div><div className="eyebrow">{project?.name}</div><h1>{heading}</h1><p>{section === "delivery" ? "GitHub Actions workflows, runs, logs and deployment status." : section === "repositories" ? "Repositories connected to this project." : section === "integrations" ? "Manage the project’s GitHub connection and repository discovery." : "Project metadata and environment configuration."}</p></div>
-      <button className="secondary-button" onClick={() => {
+      <div className="actions">{section === "repositories" && <Link className="primary-button" href={`/dashboard/projects/${id}/integrations`}>Connect repository</Link>}<button className="secondary-button" onClick={() => {
         setError("");
         if (section === "integrations") void refreshIntegrations().catch((cause) => setError(cause.message));
         else if (section === "delivery") void refreshDelivery(selectedRepo);
         else void refreshRepos().catch((cause) => setError(cause.message));
-      }}>Refresh</button>
+      }}>Refresh</button></div>
     </header>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
 
     {section === "repositories" && <section className="panel">
       <div className="panel-heading"><div><div className="eyebrow">GITHUB</div><h2>Connected repositories</h2></div></div>
-      {loading ? <p role="status">Loading repositories…</p> : repos.length ? <div className="table-scroll"><table><thead><tr><th>Repository</th><th>Provider</th><th>Default branch</th><th>Actions</th></tr></thead><tbody>{repos.map((repo) => <tr key={repo.id}>
+      <div className="toolbar"><input className="search" type="search" aria-label="Search repositories" placeholder="Search repositories…" value={repositoryQuery} onChange={(event) => setRepositoryQuery(event.target.value)} /><small>Connected source repositories</small></div>
+      {loading ? <p role="status">Loading repositories…</p> : filteredRepos.length ? <div className="table-scroll"><table><thead><tr><th>Repository</th><th>Provider</th><th>Default branch</th><th>Actions</th></tr></thead><tbody>{filteredRepos.map((repo) => <tr key={repo.id}>
         <td><Link href={`/dashboard/projects/${id}/repositories/${repo.id}`}>{repo.slug}</Link> · <a href={repo.web_url} target="_blank" rel="noreferrer">Provider ↗</a></td><td>{repo.provider}</td><td className="mono">{repo.default_branch}</td>
         <td><button className="secondary-button" disabled={busy} onClick={() => window.confirm(`Disconnect ${repo.slug} from this project?`) && void act(() => api(`projects/${id}/repositories/${repo.id}`, { method: "DELETE" }), "Repository disconnected.", async () => { await refreshRepos(); })}>Disconnect</button></td>
-      </tr>)}</tbody></table></div> : <div className="empty-state">No repositories connected. Connect GitHub in Integrations to discover repositories.</div>}
+      </tr>)}</tbody></table></div> : <div className="empty-state">{repos.length ? "No repositories match your search." : "No repositories connected. Connect GitHub in Integrations to discover repositories."}</div>}
       <p><Link href={`/dashboard/projects/${id}/integrations`}>Manage integrations →</Link></p>
     </section>}
 

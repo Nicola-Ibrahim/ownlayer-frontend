@@ -9,7 +9,7 @@ type Page<T> = { items: T[]; next_cursor: string | null };
 type CreatedToken = Token & { secret: string };
 const TOKEN_SCOPES = ["catalog:read", "resources:read", "resources:write", "connections:read"] as const;
 
-export default function AccountCards({ userId, userName }: { userId: string; userName: string }) {
+export default function AccountCards({ userId, userName, section = "all" }: { userId: string; userName: string; section?: "all" | "profile" | "tokens" | "security" }) {
     const [profile, setProfile] = useState<Profile>({ user_id: userId, user_name: userName, display_name: "" });
     const [history, setHistory] = useState<SecurityEvent[]>([]);
     const [tokens, setTokens] = useState<Token[]>([]);
@@ -105,17 +105,17 @@ export default function AccountCards({ userId, userName }: { userId: string; use
 
     return <div className="account-cards">
       {(error || notice) && <p className={`identity-message ${error ? "identity-error" : "identity-success"}`} role={error ? "alert" : "status"}>{error || notice}</p>}
-      <section className="panel account-card"><div className="panel-heading"><div><div className="eyebrow">YOUR ACCOUNT</div><h2>Profile</h2></div></div>
+      {(section === "all" || section === "profile") && <section className="panel account-card"><div className="panel-heading"><div><div className="eyebrow">YOUR ACCOUNT</div><h2>Profile</h2></div></div>
         <form className="account-profile-form" onSubmit={saveProfile}><label>User name<input value={profile.user_name || userName} readOnly/></label><label>Display name<input value={displayName} maxLength={100} onChange={event => setDisplayName(event.target.value)} autoComplete="name"/></label><button className="primary-button" disabled={busy}>Save profile</button></form>
-      </section>
-      <section className="panel account-card"><div className="panel-heading"><div><div className="eyebrow">ACCOUNT & ACCESS</div><h2>Security history</h2></div></div>
-        {!history.length ? <p className="identity-muted">No security events were returned.</p> : <div className="identity-session-list">{history.map(item => <article className="identity-session" key={item.id}><div><strong>{item.action.replaceAll("_", " ")}</strong><span>{item.outcome}</span></div><time dateTime={item.created_at}>{formatDate(item.created_at)}</time></article>)}</div>}{historyCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreHistory()}>Load more history</button>}
-      </section>
-      <section className="panel account-card account-token-card"><div className="panel-heading"><div><div className="eyebrow">PERSONAL ACCESS</div><h2>Personal tokens</h2><p>Create short lived credentials for personal automation.</p></div></div>
+      </section>}
+      {(section === "all" || section === "security") && <section className="panel account-card"><div className="panel-heading"><div><div className="eyebrow">ACCOUNT & ACCESS</div><h2>Security history</h2></div></div>
+        {!history.length ? <p className="identity-muted">No security events were returned.</p> : <div className="table-scroll"><table><thead><tr><th>Action</th><th>Outcome</th><th>Time</th></tr></thead><tbody>{history.map(item => <tr key={item.id}><td>{item.action.replaceAll("_", " ")}</td><td>{item.outcome}</td><td><time dateTime={item.created_at}>{formatDate(item.created_at)}</time></td></tr>)}</tbody></table></div>}{historyCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreHistory()}>Load more history</button>}
+      </section>}
+      {(section === "all" || section === "tokens") && <section className="panel account-card account-token-card"><div className="panel-heading"><div><div className="eyebrow">PERSONAL ACCESS</div><h2>Personal tokens</h2><p>Create short lived credentials for personal automation.</p></div></div>
         <form className="account-token-form" onSubmit={createToken}><label>Name<input value={tokenName} onChange={event => setTokenName(event.target.value)} required maxLength={100}/></label><fieldset className="account-scope-options"><legend>Allowed scopes</legend>{TOKEN_SCOPES.map(scope => <label key={scope}><input type="checkbox" checked={scopes.includes(scope)} onChange={event => setScopes(current => event.target.checked ? [...current, scope] : current.filter(item => item !== scope))}/>{scope}</label>)}</fieldset><label>Lifetime (hours)<input type="number" value={hours} min="1" max="720" onChange={event => setHours(event.target.value)} required/></label><button className="primary-button" disabled={busy || !tokenName.trim() || !scopes.length || !Number.isInteger(Number(hours)) || Number(hours) < 1 || Number(hours) > 720}>Create token</button></form>
         {secret && <div className="account-token-secret"><strong>Token secret</strong><code>{secret}</code><button className="secondary-button" type="button" onClick={() => setSecret("")}>Clear secret</button></div>}
-        {!tokens.length ? <p className="identity-muted">No personal tokens.</p> : <div className="identity-session-list">{tokens.map(token => <article className="identity-session" key={token.id}><div><strong>{token.name}</strong><span>Scopes: {token.scopes.join(", ") || "none"}</span><small>Project {token.project_id} · Expires {formatDate(token.expires_at)}{token.revoked_at ? ` · Revoked ${formatDate(token.revoked_at)}` : ""}</small></div>{!token.revoked_at && <><button className="secondary-button" type="button" onClick={() => void rotateToken(token)} disabled={busy}>Rotate</button><button className="identity-danger-button" type="button" onClick={() => void revokeToken(token)} disabled={busy}>Revoke</button></>}</article>)}</div>}{tokenCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreTokens()}>Load more tokens</button>}
-      </section>
+        {!tokens.length ? <p className="identity-muted">No personal tokens.</p> : <div className="table-scroll"><table><thead><tr><th>Name</th><th>Scopes</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead><tbody>{tokens.map(token => <tr key={token.id}><td>{token.name}</td><td>{token.scopes.join(", ") || "none"}</td><td>{formatDate(token.expires_at)}</td><td>{token.revoked_at ? "Revoked" : "Active"}</td><td>{!token.revoked_at && <div className="table-actions"><button className="secondary-button" type="button" onClick={() => void rotateToken(token)} disabled={busy}>Rotate</button><button className="identity-danger-button" type="button" onClick={() => void revokeToken(token)} disabled={busy}>Revoke</button></div>}</td></tr>)}</tbody></table></div>}{tokenCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreTokens()}>Load more tokens</button>}
+      </section>}
     </div>;
 }
 function messageOf(cause: unknown, fallback: string) { return cause instanceof Error && cause.message ? cause.message : fallback; }

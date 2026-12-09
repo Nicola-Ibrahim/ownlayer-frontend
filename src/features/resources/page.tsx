@@ -5,6 +5,7 @@ import { api, apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/li
 import type { ConnectionDetails, Resource, ResourceOption } from "@/features/resources/types";
 import { useWorkspace } from "@/features/workspace/session";
 import { useResources } from "./use-resources";
+import { Icon } from "@/features/workspace/icon";
 type PendingRequest = {
     body: string;
     key: string;
@@ -214,19 +215,19 @@ export function ResourcesPage() {
           <div className="form-footer"><span className="policy-note">Database and stored data are removed at expiry.</span><button className="primary-button" type="submit" disabled={busy || !project?.configured || !environment || !name.trim() || !selectedOption?.requestable}>{busy ? "Working…" : "Request database →"}</button></div>
         </form>
       </section>
-      <section className="panel resources-panel"><div className="panel-heading resources-heading"><div><div className="eyebrow">PROJECT ENVIRONMENTS</div><h2>Active resources <span className="count">{resources.length}</span></h2></div><button className="refresh-button" onClick={() => void refresh()} aria-label="Refresh resources">↻</button></div>
+      <section className="panel resources-panel"><div className="panel-heading resources-heading"><div><div className="eyebrow">PROJECT ENVIRONMENTS</div><h2>Active resources <span className="count">{resources.length}</span></h2></div><button className="refresh-button" onClick={() => void refresh()} aria-label="Refresh resources"><Icon name="refresh"/></button></div>
         {resourceError && <p role="alert" className="failure-line">Resources unavailable: {resourceError} <button type="button" onClick={() => void refresh()}>Retry</button></p>}
         {loading && resources.length === 0 && <p role="status">Loading resources…</p>}
         {!loading && !resourceError && resources.length === 0 && <p className="empty-state">No resources yet. Requested resources will appear with their status and expiry.</p>}
         <div className="resource-list">{resources.map(resource => {
             const choices = extensionChoices(resource, options);
             const ready = resource.status === "ready" && resource.desired_state !== "deleted";
-            return <article className="resource-card" key={resource.id}><div className="resource-card-top"><div className="db-icon">▤</div><div className="resource-title"><Link href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}><strong>{resource.display_name}</strong></Link><span>{resource.template_id.replaceAll("_", " ")} · {resource.target_id} · {resource.size_id}</span></div><span className={`status status-${resource.status}`}><i />{resource.status.replaceAll("_", " ")}</span></div>
+            return <article className="resource-card" key={resource.id}><div className="resource-card-top"><div className="db-icon"><Icon name="database" size={19}/></div><div className="resource-title"><Link href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}><strong>{resource.display_name}</strong></Link><span>{resource.template_id.replaceAll("_", " ")} · {resource.target_id} · {resource.size_id}</span></div><span className={`status status-${resource.status}`}><i />{resource.status.replaceAll("_", " ")}</span></div>
             <div className="resource-meta"><span><small>ENVIRONMENT</small><b>{project?.environments.find(item => item.id === resource.environment_id)?.name ?? "Environment"}</b></span><span><small>EXPIRES</small><b>{formatDate(resource.expires_at)}</b></span><span><small>RESOURCE ID</small><b className="mono">{resource.id.slice(0, 8)}</b></span></div>
             {operations[resource.id] && <div className={`operation-line operation-${operations[resource.id].status}`}>Operation {operations[resource.id].action} · {operations[resource.id].status}{operations[resource.id].error_code ? ` · ${operations[resource.id].error_code}` : ""} · attempt {operations[resource.id].attempts} · stream {streamStates[operations[resource.id].id] ?? "not connected"}{["unavailable", "timed out"].includes(streamStates[operations[resource.id].id]) && <button type="button" onClick={() => retryStream(operations[resource.id].id)}>Retry stream</button>}</div>}
             {resource.failure_code && <div className="failure-line" role="status">Provisioning or cleanup needs attention · {resource.failure_code}. The resource remains tracked.</div>}
             {connection?.resourceId === resource.id && <div className="inline-connection">Connection is open in the secure dialog. <button onClick={() => void revealConnection(resource)}>Show again</button></div>}
-            <div className="resource-actions"><button onClick={() => void revealConnection(resource)} disabled={!ready || busy}>⌁ <span>Connect</span></button><button onClick={() => { setRenewing(resource); setRenewSeconds(choices[0] ?? 0); }} disabled={!ready || busy || !choices.length}>◷ <span>Extend</span></button><button className="delete-action" onClick={() => void deleteResource(resource)} disabled={resource.status === "deleting" || busy}>⌫ <span>{resource.status === "deleting" ? "Deletion tracked" : resource.status === "cleanup_failed" ? "Retry cleanup" : "Delete"}</span></button></div>
+            <div className="resource-actions"><button onClick={() => void revealConnection(resource)} disabled={!ready || busy}><Icon name="connect"/> <span>Connect</span></button><button onClick={() => { setRenewing(resource); setRenewSeconds(choices[0] ?? 0); }} disabled={!ready || busy || !choices.length}><Icon name="clock"/> <span>Extend</span></button><button className="delete-action" onClick={() => void deleteResource(resource)} disabled={resource.status === "deleting" || busy}><Icon name="trash"/> <span>{resource.status === "deleting" ? "Deletion tracked" : resource.status === "cleanup_failed" ? "Retry cleanup" : "Delete"}</span></button></div>
           </article>;
         })}</div>{after && <button className="secondary-button" type="button" onClick={() => void loadMore()}>Load more resources</button>}{error && <p role="status">{error}</p>}
       </section>

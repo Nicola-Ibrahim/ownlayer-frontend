@@ -1,9 +1,5 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import GuestDashboard from "@/features/workspace/demo-view";
+import { redirect } from "next/navigation";
 
 export default function DemoPage() {
-  const router = useRouter();
-  return <GuestDashboard onSignIn={() => router.push("/login")} />;
+  redirect("/preview");
 }

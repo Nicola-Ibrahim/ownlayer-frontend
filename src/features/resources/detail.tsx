@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiGeneration, ApiError, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import type { Resource } from "@/features/resources/types";
 import { useWorkspace } from "@/features/workspace/session";
+import { useResources } from "@/features/resources/use-resources";
 import Link from "next/link";
 export function ResourceDetail({ id }: {
     id: string;
 }) {
     const { project } = useWorkspace();
+    const { operations, streamStates, retryStream, loading: operationsLoading } = useResources();
     const [data, setData] = useState<Resource | null>(null);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
@@ -43,7 +45,16 @@ export function ResourceDetail({ id }: {
         ["Expires", new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.expires_at))],
         ...(data.failure_code ? [["Failure code", data.failure_code]] : []),
     ] : [];
+    const operation = data ? operations[data.id] : undefined;
+    const streamState = operation ? streamStates[operation.id] ?? "not connected" : "not returned";
     return <div className="content-wrap detail-content"><p><Link href={`/dashboard/projects/${project?.project_id}/resources`}>← Project resources</Link></p><header className="page-heading"><div><div className="eyebrow">PROJECT WORKSPACE / RESOURCE</div><h1>{data?.display_name ?? "Resource details"}</h1><p>Lifecycle state and configuration for this project resource.</p></div>{data && <div className="actions"><span className={`status status-${data.status}`}>{data.status.replaceAll("_", " ")}</span><Link className="primary-button" href={`/dashboard/projects/${project?.project_id}/resources`}>Open lifecycle controls</Link></div>}</header>
-    {loading ? <p role="status">Loading resource…</p> : error ? <section className="panel"><p role="alert">{error}</p><button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Retry</button></section> : data && <section className="panel"><div className="panel-heading"><div><div className="eyebrow">RESOURCE CONFIGURATION</div><h2>{data.display_name}</h2></div></div><dl className="detail-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p className="field-hint" style={{ marginTop: 20 }}>Connection credentials are available only through the explicit Connect action on the project resources page.</p></section>}
+    {loading ? <p role="status">Loading resource…</p> : error ? <section className="panel"><p role="alert">{error}</p><button className="secondary-button" onClick={() => setAttempt(value => value + 1)}>Retry</button></section> : data && <div className="grid cols2 resource-detail-grid">
+      <section className="panel"><div className="panel-heading"><div><div className="eyebrow">RESOURCE CONFIGURATION</div><h2>Resource information</h2></div></div><dl className="detail-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+      <section className="panel"><div className="panel-heading"><div><div className="eyebrow">LIFECYCLE</div><h2>Operation progress</h2></div><span className={`status status-${operation?.status ?? data.status}`}>{operation?.status ?? data.status}</span></div>
+        {operation ? <><dl className="detail-facts"><div><dt>Action</dt><dd>{operation.action}</dd></div><div><dt>Latest status</dt><dd>{operation.status}</dd></div><div><dt>Attempt</dt><dd>{operation.attempts}</dd></div><div><dt>Stream connection</dt><dd>{streamState}</dd></div>{operation.error_code && <div><dt>Error code</dt><dd>{operation.error_code}</dd></div>}</dl>{["unavailable", "timed out"].includes(streamState) && <button className="secondary-button" onClick={() => retryStream(operation.id)}>Retry status stream</button>}</> : <p className="identity-muted">{operationsLoading ? "Loading the latest operation status…" : "No operation snapshot is currently available for this resource."}</p>}
+        {data.failure_code && <p className="failure-line" role="status">Resource needs attention · {data.failure_code}</p>}
+      </section>
+      <section className="panel resource-connection-panel"><div className="panel-heading"><div><div className="eyebrow">SECURE CONNECTION</div><h2>Connections</h2></div></div><p>Connection credentials are fetched only after an explicit request and are shown temporarily.</p><Link className="secondary-button" href={`/dashboard/projects/${project?.project_id}/resources`}>Open resource actions</Link></section>
+    </div>}
   </div>;
 }

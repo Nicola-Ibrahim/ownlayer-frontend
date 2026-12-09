@@ -45,7 +45,7 @@ export default function IdentityAdministration({ api, principal, project, parent
     onSessionEnded: (message?: string) => void;
     onIdentityChanged: () => Promise<void>;
     onMutationBusyChange: (busy: boolean) => void;
-    section?: "all" | "account" | "members";
+    section?: "all" | "account" | "members" | "sessions" | "password";
 }) {
     const [sessions, setSessions] = useState<BrowserSession[]>([]);
     const [sessionsCursor, setSessionsCursor] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         return () => { mounted.current = false; };
     }, []);
     useEffect(() => {
-        if (section === "members") {
+        if (section === "members" || section === "password") {
             setSessionLoading(false);
             setSessions([]);
             setSessionsCursor(null);
@@ -127,7 +127,7 @@ export default function IdentityAdministration({ api, principal, project, parent
         return () => { active = false; };
     }, [api, principal.session_id, getApiGeneration, isApiGenerationCurrent, isStaleRequest, section]);
     useEffect(() => {
-        if (section === "account") {
+        if (section === "account" || section === "members" || section === "password" || section === "sessions") {
             setMembers([]);
             setMembersLoading(false);
             return;
@@ -425,41 +425,45 @@ export default function IdentityAdministration({ api, principal, project, parent
         }
     }
     return <section className="panel identity-panel" aria-labelledby="identity-heading">
-    <div className="panel-heading"><div><div className="eyebrow">ACCOUNT & ACCESS</div><h2 id="identity-heading">Identity administration</h2></div></div>
+    <div className="panel-heading"><div><div className="eyebrow">ACCOUNT & ACCESS</div><h2 id="identity-heading">{section === "members" ? "Project members" : section === "sessions" ? "Active sessions" : section === "password" ? "Change password" : "Identity administration"}</h2></div></div>
     {(error || notice) && <div className={`identity-message ${error ? "identity-error" : "identity-success"}`} role={error ? "alert" : "status"}>{error || notice}</div>}
     <div className="identity-columns">
-      {(section === "all" || section === "account") && <div className="identity-column">
-        <section className="identity-subheading" aria-label="Account identity"><div><h3>{principal.user_name}</h3><p>Internal account · {principal.user_id}</p><p>{project ? `${project.name} · ${currentRole ?? "developer"}` : "No project selected"}</p></div></section>
+      {(section === "all" || section === "account" || section === "sessions") && <div className="identity-column">
+        {(section === "all" || section === "account") && <section className="identity-subheading" aria-label="Account identity"><div><h3>{principal.user_name}</h3><p>Internal account · {principal.user_id}</p><p>{project ? `${project.name} · ${currentRole ?? "developer"}` : "No project selected"}</p></div></section>}
         <div className="identity-subheading"><div><h3>Active sessions</h3><p>Review devices that can access your account.</p></div><button className="secondary-button" type="button" onClick={() => void reloadSessions().catch((cause: unknown) => {
                 if (!isStaleRequest(cause))
                     setError(messageOf(cause, "Could not refresh sessions"));
             })} disabled={parentBusy}>Refresh</button></div>
-        {sessionLoading ? <p className="identity-muted">Loading sessions…</p> : sessions.length === 0 ? <p className="identity-muted">No active sessions were returned.</p> : <div className="identity-session-list">{sessions.map((session) => {
+        {sessionLoading ? <p className="identity-muted">Loading sessions…</p> : sessions.length === 0 ? <p className="identity-muted">No active sessions were returned.</p> : <div className="table-scroll"><table><thead><tr><th>Session</th><th>Last active</th><th>Idle expiry</th><th>Absolute expiry</th><th>Action</th></tr></thead><tbody>{sessions.map((session) => {
                     const current = session.current || session.session_id === principal.session_id;
-                    return <article className="identity-session" key={session.session_id}>
-            <div><strong>{current ? "This session" : `Session · ${session.session_id.slice(0, 8)}`}</strong><span>Last used {formatDate(session.last_seen_at)}</span><small>Idle expiry {formatDate(session.idle_expires_at)} · Absolute expiry {formatDate(session.absolute_expires_at)}</small></div>
-            <button className="identity-danger-button" type="button" onClick={() => void revokeSession(session)} disabled={controlsDisabled}>{current ? "End session" : "Revoke"}</button>
-          </article>;
-                })}</div>}{sessionsCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreSessions()}>Load more sessions</button>}
+                    return <tr key={session.session_id}><td>{current ? "This browser" : <span className="mono">{session.session_id}</span>}</td><td>{formatDate(session.last_seen_at)}</td><td>{formatDate(session.idle_expires_at)}</td><td>{formatDate(session.absolute_expires_at)}</td><td><button className="identity-danger-button" type="button" onClick={() => void revokeSession(session)} disabled={controlsDisabled}>{current ? "End session" : "Revoke"}</button></td></tr>;
+                })}</tbody></table></div>}{sessionsCursor && <button className="secondary-button" type="button" onClick={() => void loadMoreSessions()}>Load more sessions</button>}
         <button className="identity-danger-button identity-revoke-all" type="button" onClick={() => void revokeAllSessions()} disabled={controlsDisabled || sessions.length === 0}>{busy ? "Working…" : "Sign out all sessions"}</button>
 
-        <form className="identity-password-form" onSubmit={changePassword}>
+        {section !== "sessions" && <form className="identity-password-form" onSubmit={changePassword}>
           <div className="identity-subheading"><div><h3>Change password</h3><p>Changing it signs out every active session, including this one.</p></div></div>
           <label>Current password<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required disabled={controlsDisabled}/></label>
           <label>New password<input type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required disabled={controlsDisabled}/><small>Use at least 12 characters.</small></label>
           <label>Confirm new password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required disabled={controlsDisabled}/></label>
           <button className="primary-button" type="submit" disabled={controlsDisabled || !currentPassword || !newPassword || !confirmPassword}>{busy ? "Updating…" : "Change password"}</button>
-        </form>
+        </form>}
       </div>}
+
+      {section === "password" && <div className="identity-column"><form className="identity-password-form" onSubmit={changePassword}>
+        <div className="identity-subheading"><div><h3>Change password</h3><p>Changing it signs out every active session, including this one.</p></div></div>
+        <label>Current password<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required disabled={controlsDisabled}/></label>
+        <label>New password<input type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required disabled={controlsDisabled}/><small>Use at least 12 characters.</small></label>
+        <label>Confirm new password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required disabled={controlsDisabled}/></label>
+        <button className="primary-button" type="submit" disabled={controlsDisabled || !currentPassword || !newPassword || !confirmPassword}>{busy ? "Updating…" : "Change password"}</button>
+      </form></div>}
 
       {(section === "all" || section === "members") && <div className="identity-column">
         <div className="identity-subheading"><div><h3>Project members</h3><p>{project ? `Manage access to ${project.name}.` : "Select a project to manage its membership."}</p></div></div>
         {!project ? <p className="identity-muted">No project is selected.</p> : !isProjectAdmin ? <p className="identity-muted">Project administrators can view and change membership. Your project role is {currentRole ?? "developer"}.</p> : <>
-          {membersLoading ? <p className="identity-muted">Loading project members…</p> : members.length === 0 ? <p className="identity-muted">No project members were returned.</p> : <div className="identity-member-list">{members.map((member) => <article className="identity-member" key={member.user_id}>
-            <div className="identity-member-name"><strong>{member.user_name}</strong><small>{member.user_id}</small>{!member.active && <em>Inactive</em>}</div>
-            <select aria-label={`Role for ${member.user_name}`} value={member.role} disabled={controlsDisabled || !member.active} onChange={(event) => void updateMemberRole(member, event.target.value as "admin" | "developer")}><option value="developer">Developer</option><option value="admin">Admin</option></select>
-            <button className="identity-danger-button" type="button" onClick={() => void removeMember(member)} disabled={controlsDisabled || !member.active}>Remove</button>
-          </article>)}</div>}
+          {membersLoading ? <p className="identity-muted">Loading project members…</p> : members.length === 0 ? <p className="identity-muted">No project members were returned.</p> : <div className="table-scroll"><table><thead><tr><th>User</th><th>User ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{members.map((member) => <tr key={member.user_id}>
+            <td>{member.user_name}</td><td className="mono">{member.user_id}</td><td><select aria-label={`Role for ${member.user_name}`} value={member.role} disabled={controlsDisabled || !member.active} onChange={(event) => void updateMemberRole(member, event.target.value as "admin" | "developer")}><option value="developer">Developer</option><option value="admin">Admin</option></select></td><td>{member.active ? "Active" : "Inactive"}</td>
+            <td><button className="identity-danger-button" type="button" onClick={() => void removeMember(member)} disabled={controlsDisabled || !member.active}>Remove</button></td>
+          </tr>)}</tbody></table></div>}
           <form className="identity-add-form" onSubmit={addExistingMember}>
             <h4>Add an existing internal user</h4>
             <p>Users are created by an operator. Enter an existing account UUID; this does not create an account.</p>
