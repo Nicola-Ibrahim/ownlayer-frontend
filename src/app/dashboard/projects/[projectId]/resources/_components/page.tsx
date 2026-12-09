@@ -1,11 +1,12 @@
 "use client";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { api, apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
-import type { ConnectionDetails, Resource, ResourceOption } from "@/features/resources/types";
+import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
+import type { ConnectionDetails, Resource, ResourceOption } from "@/lib/api/contracts";
 import { useWorkspace } from "@/features/workspace/session";
 import { useResources } from "./use-resources";
 import { Icon } from "@/features/workspace/icon";
+import { deleteResource as deleteResourceById, getResourceConnection, renewResource as submitRenewal, requestResource } from "@/lib/api/resources";
 type PendingRequest = {
     body: string;
     key: string;
@@ -26,7 +27,9 @@ function extensionChoices(resource: Resource, options: ResourceOption[]) {
     return [7200, 14400, 28800, 43200, 86400].filter(seconds => seconds <= max && created + seconds * 1000 > expiry && created + seconds * 1000 > Date.now());
 }
 export function ResourcesPage() {
-    const { project } = useWorkspace();
+    const { project, principal } = useWorkspace();
+    const projectRole = principal?.memberships.find((membership) => membership.project_id === project?.project_id)?.role;
+    const canRequestResources = ["admin", "developer"].includes(projectRole ?? "") && (principal?.scopes.includes("resources:write") ?? false);
     const { resources, options, operations, streamStates, error, resourceError, catalogError, after, loading, refresh, loadMore, rememberOperation, retryStream } = useResources();
     const [name, setName] = useState("");
     const [environment, setEnvironment] = useState("");
@@ -103,7 +106,7 @@ export function ResourcesPage() {
         const generation = apiGeneration();
         const projectId = project.project_id;
         try {
-            const accepted = await api<import("@/features/resources/types").AcceptedWork>(`projects/${projectId}/resources`, { method: "POST", headers: { "Idempotency-Key": pending.key }, body });
+            const accepted = await requestResource(projectId, pending.key, body);
             if (!mounted.current || !isApiGenerationCurrent(generation))
                 return;
             rememberOperation(accepted);
@@ -133,7 +136,7 @@ export function ResourcesPage() {
         setActionError("");
         setConnection(null);
         try {
-            const details = await api<ConnectionDetails>(`resources/${resource.id}/connection`, { method: "POST", body: "{}" });
+            const details = await getResourceConnection(resource.id);
             if (mounted.current && isApiGenerationCurrent(generation))
                 setConnection({ resourceId: resource.id, details });
         }
@@ -158,7 +161,7 @@ export function ResourcesPage() {
         setBusy(true);
         setNotice("");
         try {
-            await api(`resources/${resource.id}/renew`, { method: "POST", body: JSON.stringify({ expected_revision: resource.revision, expires_at: expiresAt }) });
+            await submitRenewal(resource.id, resource.revision, expiresAt);
             if (!mounted.current || !isApiGenerationCurrent(generation))
                 return;
             setRenewing(null);
@@ -182,7 +185,7 @@ export function ResourcesPage() {
         setNotice("");
         setActionError("");
         try {
-            const accepted = await api<import("@/features/resources/types").AcceptedWork>(`resources/${resource.id}`, { method: "DELETE" });
+            const accepted = await deleteResourceById(resource.id);
             rememberOperation(accepted);
             if (!mounted.current || !isApiGenerationCurrent(generation))
                 return;
@@ -206,14 +209,14 @@ export function ResourcesPage() {
         {!project?.configured && <p className="notice-box">This project is not configured for self-service resources. Contact your platform administrator.</p>}
         {options.length > 0 && options.every(item => !item.requestable) && <p className="notice-box muted">Approved options are listed, but no verified database runtime is currently available.</p>}
         {catalogError && <p role="alert" className="failure-line">Catalog unavailable: {catalogError}</p>}
-        <form className="request-form" onSubmit={createResource}>
+        {canRequestResources ? <form className="request-form" onSubmit={createResource}>
           <label>Database option<select required value={optionValue} onChange={event => setOptionValue(event.target.value)} disabled={!options.some(item => item.requestable)}><option value="">Select an approved option</option>{options.map(item => <option key={optionKey(item)} value={optionKey(item)} disabled={!item.requestable}>{item.template_id} · PostgreSQL {item.version} · {item.size.id}{item.requestable ? "" : ` — ${item.unavailable_reason ?? "Not available"}`}</option>)}</select></label>
           {selectedOption && <div className="option-specs"><span><b>{selectedOption.size.cpu_millis / 1000}</b> vCPU</span><span><b>{formatBytes(selectedOption.size.memory_bytes)}</b> memory</span><span><b>{formatBytes(selectedOption.size.storage_bytes)}</b> storage</span></div>}
           <label>Resource name<input required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. checkout-feature-test"/></label>
           <label>Environment<select required value={environment} onChange={event => setEnvironment(event.target.value)} disabled={!project?.environments.length}><option value="">Choose an environment</option>{project?.environments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           <label>Lifetime<select value={ttl} onChange={event => setTtl(Number(event.target.value))} disabled={!selectedOption}><option value="">Choose a lifetime</option>{selectedOption && [...new Set([3600, 14400, 28800, 86400].filter(seconds => seconds <= selectedOption.max_lifetime_seconds).concat(selectedOption.max_lifetime_seconds))].sort((a, b) => a - b).map(seconds => <option key={seconds} value={seconds}>{seconds < 3600 ? `${seconds / 60} minutes` : seconds % 3600 === 0 ? `${seconds / 3600} hour${seconds === 3600 ? "" : "s"}` : `${Math.floor(seconds / 3600)}h ${Math.floor(seconds % 3600 / 60)}m`}</option>)}</select><span className="field-hint">Maximum: {selectedOption ? `${Math.floor(selectedOption.max_lifetime_seconds / 3600)} hours` : "—"}</span></label>
           <div className="form-footer"><span className="policy-note">Database and stored data are removed at expiry.</span><button className="primary-button" type="submit" disabled={busy || !project?.configured || !environment || !name.trim() || !selectedOption?.requestable}>{busy ? "Working…" : "Request database →"}</button></div>
-        </form>
+        </form> : <p className="notice-box muted">Your project role does not include resource request access.</p>}
       </section>
       <section className="panel resources-panel"><div className="panel-heading resources-heading"><div><div className="eyebrow">PROJECT ENVIRONMENTS</div><h2>Active resources <span className="count">{resources.length}</span></h2></div><button className="refresh-button" onClick={() => void refresh()} aria-label="Refresh resources"><Icon name="refresh"/></button></div>
         {resourceError && <p role="alert" className="failure-line">Resources unavailable: {resourceError} <button type="button" onClick={() => void refresh()}>Retry</button></p>}
@@ -227,7 +230,7 @@ export function ResourcesPage() {
             {operations[resource.id] && <div className={`operation-line operation-${operations[resource.id].status}`}>Operation {operations[resource.id].action} · {operations[resource.id].status}{operations[resource.id].error_code ? ` · ${operations[resource.id].error_code}` : ""} · attempt {operations[resource.id].attempts} · stream {streamStates[operations[resource.id].id] ?? "not connected"}{["unavailable", "timed out"].includes(streamStates[operations[resource.id].id]) && <button type="button" onClick={() => retryStream(operations[resource.id].id)}>Retry stream</button>}</div>}
             {resource.failure_code && <div className="failure-line" role="status">Provisioning or cleanup needs attention · {resource.failure_code}. The resource remains tracked.</div>}
             {connection?.resourceId === resource.id && <div className="inline-connection">Connection is open in the secure dialog. <button onClick={() => void revealConnection(resource)}>Show again</button></div>}
-            <div className="resource-actions"><button onClick={() => void revealConnection(resource)} disabled={!ready || busy}><Icon name="connect"/> <span>Connect</span></button><button onClick={() => { setRenewing(resource); setRenewSeconds(choices[0] ?? 0); }} disabled={!ready || busy || !choices.length}><Icon name="clock"/> <span>Extend</span></button><button className="delete-action" onClick={() => void deleteResource(resource)} disabled={resource.status === "deleting" || busy}><Icon name="trash"/> <span>{resource.status === "deleting" ? "Deletion tracked" : resource.status === "cleanup_failed" ? "Retry cleanup" : "Delete"}</span></button></div>
+            {principal?.user_id === resource.owner_id || projectRole === "admin" ? <div className="resource-actions"><button onClick={() => void revealConnection(resource)} disabled={!ready || busy}><Icon name="connect"/> <span>Connect</span></button><button onClick={() => { setRenewing(resource); setRenewSeconds(choices[0] ?? 0); }} disabled={!ready || busy || !choices.length}><Icon name="clock"/> <span>Extend</span></button><button className="delete-action" onClick={() => void deleteResource(resource)} disabled={resource.status === "deleting" || busy}><Icon name="trash"/> <span>{resource.status === "deleting" ? "Deletion tracked" : resource.status === "cleanup_failed" ? "Retry cleanup" : "Delete"}</span></button></div> : <p className="field-hint">Lifecycle actions are available to the resource owner and project administrators.</p>}
           </article>;
         })}</div>{after && <button className="secondary-button" type="button" onClick={() => void loadMore()}>Load more resources</button>}{error && <p role="status">{error}</p>}
       </section>

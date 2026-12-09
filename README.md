@@ -41,7 +41,7 @@ The current project routing and operation stream sequence is described in [proje
 
 ### Server-side API proxy
 
-The dynamic `src/app/api/v1/[...path]/route.ts` route runs in Node.js. It uses a server-only `BACKEND_URL`, checks allowed methods, validates origins for mutations, requires a CSRF header except for login, forwards selected headers/cookies, and propagates upstream responses without caching authenticated data. Operation SSE forwards `Last-Event-ID`, preserves streaming headers, uses request cancellation and does not apply the regular 30-second timeout. The backend remains responsible for validating sessions and permissions.
+The dynamic `src/app/api/v1/[...path]/route.ts` route runs in Node.js. It uses a server-only `BACKEND_URL`, checks allowed methods, validates origins for mutations, and requires a CSRF header except for login and the authenticated CSRF bootstrap endpoint. The bootstrap still requires a same-origin `Origin`. The proxy forwards selected headers/cookies and propagates upstream responses without caching authenticated data. Operation SSE forwards `Last-Event-ID`, preserves streaming headers, uses request cancellation and does not apply the regular 30-second timeout. The backend remains responsible for validating sessions and permissions.
 
 ## Frontend hosting
 
@@ -84,12 +84,15 @@ The demo is available without an account. Actual infrastructure actions require 
 | Concern | Location |
 | --- | --- |
 | Routes, layouts and page boundaries | [`src/app/`](src/app/) |
-| Active session and project | [`src/features/workspace/`](src/features/workspace/) |
-| Resource lifecycle UI | [`src/features/resources/`](src/features/resources/) |
-| Project, repository and delivery UI | [`src/features/workspace/`](src/features/workspace/) |
+| Active session and project | [`src/features/workspace/session.tsx`](src/features/workspace/session.tsx) and [`src/app/dashboard/projects/[projectId]/_components/`](src/app/dashboard/projects/[projectId]/_components/) |
+| Resource lifecycle UI | [`src/app/dashboard/projects/[projectId]/resources/_components/`](src/app/dashboard/projects/[projectId]/resources/_components/) |
+| Repository, integration and delivery screens | Project route components under [`src/app/dashboard/projects/[projectId]/`](src/app/dashboard/projects/[projectId]/) |
+| Shared delivery and repository API contracts | [`src/lib/api/`](src/lib/api/) |
 | Sign-in and administration | [`src/features/identity/`](src/features/identity/) |
 | API proxy | [`src/app/api/v1/`](src/app/api/v1/) |
 | Shared styles | [`src/app/globals.css`](src/app/globals.css) |
+
+CI runs the same typecheck, production build and Node client tests described above for frontend changes.
 
 ## Verify
 

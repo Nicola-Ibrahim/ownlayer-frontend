@@ -1,0 +1,7 @@
+.page { container-type: inline-size; }
+.connections { min-width: 0; }
+.tokenForm { max-width: 560px; }
+@container (max-width: 640px) {
+  .connections :global(.integration-row) { align-items: flex-start; }
+  .connections :global(.available-repos > div) { align-items: flex-start; flex-direction: column; }
+}

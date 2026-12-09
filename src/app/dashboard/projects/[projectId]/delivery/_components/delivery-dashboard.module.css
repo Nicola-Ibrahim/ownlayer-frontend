@@ -1,0 +1,7 @@
+.page { container-type: inline-size; }
+.tabPanel { min-width: 0; }
+.workflowDispatch { max-width: 720px; }
+@container (max-width: 640px) {
+  .tabPanel :global(.table-scroll) { margin-inline: -8px; width: calc(100% + 16px); }
+  .workflowDispatch { max-width: none; }
+}

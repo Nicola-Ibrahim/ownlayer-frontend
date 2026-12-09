@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useWorkspace } from "./session";
 import { Icon } from "./icon";
+import { useTheme } from "@/providers/theme-provider";
 
 const projectLinks = [["overview", "Overview"], ["repositories", "Repositories"], ["delivery", "Delivery"], ["resources", "Resources"], ["activity", "Activity"]] as const;
 const administrationLinks = [["integrations", "Integrations"], ["settings", "Project settings"]] as const;
@@ -23,9 +24,8 @@ const NavIcon = ({ name }: { name: keyof typeof navIcons }) => <span className="
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { principal, projects, project, loading, transitioning, error, selectProject, signOut, refresh } = useWorkspace();
   const pathname = usePathname(); const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false); const [theme, setTheme] = useState("dark");
+  const [collapsed, setCollapsed] = useState(false); const { theme, toggleTheme } = useTheme();
   const [projectSearch, setProjectSearch] = useState("");
-  useEffect(() => { const saved = localStorage.getItem("dh-theme") ?? "dark"; setTheme(saved); document.documentElement.dataset.theme = saved; }, []);
   useEffect(() => { if (!loading && !principal && (!error || error.startsWith("Your session ended"))) router.replace(`/login?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`); }, [loading, principal, error, pathname, router]);
   if (loading) return <main className="center-screen"><p role="status">Checking your session…</p></main>;
   if (!principal) return <main className="center-screen"><section className="panel"><h1>{error ? "Workspace unavailable" : "Redirecting to sign in"}</h1>{error ? <><p role="alert">{error}</p><button className="primary-button" onClick={() => void refresh()}>Retry</button></> : <p role="status">Checking your session…</p>}</section></main>;
@@ -34,7 +34,6 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const active = pathname === "/dashboard/projects" ? "projects" : pathname === "/dashboard/account" ? "account" : projectPath?.split("/")[0] || "overview";
   const scoped = (part: string) => project ? `/dashboard/projects/${project.project_id}/${part === "overview" ? "" : part}` : "/dashboard/projects";
   const switchProject = (id: string) => { if (!id) return; setProjectSearch(""); if (isGlobal) void selectProject(id); else router.push(`/dashboard/projects/${id}`); };
-  const changeTheme = () => { const next = theme === "dark" ? "light" : "dark"; setTheme(next); document.documentElement.dataset.theme = next; localStorage.setItem("dh-theme", next); };
   return <><a className="skip-link" href="#workspace-content">Skip to main content</a><div className={`shell ${collapsed ? "shell-collapsed" : ""}`}>
     <aside className="sidebar"><Link className="brand" href="/dashboard/projects"><span className="brand-mark">DH</span><span className="brand-name">Developers Hub</span></Link>
       <nav className="nav" aria-label="Global"><Link className={`nav-item ${isGlobal && active === "projects" ? "active" : ""}`} aria-current={isGlobal && active === "projects" ? "page" : undefined} href="/dashboard/projects"><NavIcon name="projects"/><span>All projects</span></Link></nav>
@@ -43,7 +42,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       <div className="nav-label">ADMINISTRATION</div><nav className="nav" aria-label="Administration">{administrationLinks.map(([id, label]) => <Link key={id} className={`nav-item ${!isGlobal && active === id ? "active" : ""}`} aria-current={!isGlobal && active === id ? "page" : undefined} href={scoped(id)}><NavIcon name={id}/><span>{label}</span></Link>)}</nav>
       <div className="nav-label">ACCOUNT</div><nav className="nav" aria-label="Account"><Link className={`nav-item ${pathname === "/dashboard/account" ? "active" : ""}`} aria-current={pathname === "/dashboard/account" ? "page" : undefined} href="/dashboard/account"><NavIcon name="account"/><span>My account</span></Link></nav>
       <div className="sidebar-bottom"><span className="avatar">{principal.user_name[0]?.toUpperCase()}</span><div className="user-copy"><strong>{principal.user_name}</strong><span>{project?.name ?? "All projects"}</span></div><button className="icon-button" disabled={transitioning} onClick={() => void signOut()} aria-label="Sign out"><Icon name="logout"/></button></div>
-    </aside><main id="workspace-content" className="main-content" tabIndex={-1}><header className="topbar"><div className="breadcrumb"><button className="icon-button collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar"><Icon name="panel"/></button><Link href="/dashboard/projects">Workspace</Link><span>/</span><strong>{isGlobal ? active === "account" ? "My account" : "All projects" : project?.name ?? "Loading project"}</strong>{!isGlobal && active !== "overview" && <><span>/</span><strong>{active.replaceAll("-", " ")}</strong></>}</div><div className="topbar-right"><button className="icon-button" onClick={changeTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}><Icon name={theme === "dark" ? "sun" : "moon"}/></button>{project && !isGlobal && <span className="secure-label">{principal.memberships.find((item) => item.project_id === project.project_id)?.role ?? "Project"}</span>}</div></header>
+    </aside><main id="workspace-content" className="main-content" tabIndex={-1}><header className="topbar"><div className="breadcrumb"><button className="icon-button collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar"><Icon name="panel"/></button><Link href="/dashboard/projects">Workspace</Link><span>/</span><strong>{isGlobal ? active === "account" ? "My account" : "All projects" : project?.name ?? "Loading project"}</strong>{!isGlobal && active !== "overview" && <><span>/</span><strong>{active.replaceAll("-", " ")}</strong></>}</div><div className="topbar-right"><button className="icon-button" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}><Icon name={theme === "dark" ? "sun" : "moon"}/></button>{project && !isGlobal && <span className="secure-label">{principal.memberships.find((item) => item.project_id === project.project_id)?.role ?? "Project"}</span>}</div></header>
       {error && <div className="alert error" role="alert">{error}</div>}{transitioning ? <p role="status" className="content-wrap">Updating workspace session…</p> : <div key={`${principal.session_id}:${project?.project_id ?? "global"}`}>{children}</div>}
     </main></div></>;
 }

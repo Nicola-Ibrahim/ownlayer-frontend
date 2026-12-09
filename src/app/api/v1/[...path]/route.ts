@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requiresCsrfToken } from "@/lib/api/proxy-policy";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -32,7 +33,10 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   if (mutating && request.headers.get("origin") !== expectedOrigin) {
     return NextResponse.json({ detail: "Request origin is not allowed" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
-  if (mutating && suffix !== "auth/login" && !request.headers.get("x-csrf-token")) {
+  // This authenticated endpoint rotates and returns a fresh CSRF token. The
+  // backend intentionally exempts RotateCsrfCommand from CSRF validation;
+  // same-origin validation above still applies to prevent cross-site rotation.
+  if (requiresCsrfToken(request.method, suffix) && !request.headers.get("x-csrf-token")) {
     return NextResponse.json({ detail: "CSRF token is required" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   const target = new URL(`/api/v1/${suffix}`, backend);

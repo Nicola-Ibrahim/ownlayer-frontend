@@ -43,3 +43,14 @@ test('operation SSE rejects non-proxy URLs',async()=>{
  globalThis.window={location:{origin:'http://localhost'}};let called=false;globalThis.fetch=async()=>{called=true};
  await assert.rejects(client.streamOperationEvents('https://elsewhere.example/api/v1/operations/123/events',new AbortController().signal,()=>{}),/same-origin/);assert.equal(called,false);
 });
+
+const proxyPolicySource = await readFile(new URL('../src/lib/api/proxy-policy.ts', import.meta.url), 'utf8');
+const proxyPolicyCompiled = ts.transpileModule(proxyPolicySource, {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const proxyPolicy = await import('data:text/javascript;base64,'+Buffer.from(proxyPolicyCompiled).toString('base64'));
+test('CSRF token exemption is limited to login and authenticated CSRF bootstrap',()=>{
+ assert.equal(proxyPolicy.requiresCsrfToken('POST','me/browser/csrf'),false);
+ assert.equal(proxyPolicy.requiresCsrfToken('POST','auth/login'),false);
+ assert.equal(proxyPolicy.requiresCsrfToken('POST','auth/project'),true);
+ assert.equal(proxyPolicy.requiresCsrfToken('GET','projects'),false);
+ assert.equal(proxyPolicy.requiresCsrfToken('PUT','me/browser/csrf'),true);
+});

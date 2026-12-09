@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, apiGeneration, ApiError, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
-import type { Activity } from "@/features/activity/types";
+import { apiGeneration, ApiError, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
+import type { Activity } from "@/lib/api/contracts";
+import { listProjectActivity } from "@/lib/api/activity";
 import { useWorkspace } from "@/features/workspace/session";
 export function useActivity() {
     const { project } = useWorkspace();
@@ -38,12 +39,7 @@ export function useActivity() {
             let next: string | null = null;
             const loadedPageCount = cursors.current.length + 1;
             for (let index = 0; index < loadedPageCount; index += 1) {
-                const query = new URLSearchParams({ limit: "25" });
-                if (next) query.set("cursor", next);
-                const page = await api<{
-                items: Activity[];
-                next_cursor: string | null;
-                }>(`projects/${project.project_id}/activity?${query}`, { signal });
+                const page = await listProjectActivity(project.project_id, next, signal);
                 pages.push(page);
                 next = page.next_cursor;
                 if (!next) break;
@@ -71,14 +67,14 @@ export function useActivity() {
         void refresh();
         if (!project)
             return () => { mounted.current = false; sequence.current += 1; requestController.current?.abort(); };
-        const timer = window.setInterval(() => void refresh(), 5000);
+        const timer = window.setInterval(() => void refresh(), 30_000);
         return () => { mounted.current = false; sequence.current += 1; requestController.current?.abort(); window.clearInterval(timer); };
     }, [refresh, project]);
     const loadMore = useCallback(async () => {
         if (!project || !cursor || loadingMore) return;
         setLoadingMore(true);
         const generation = apiGeneration();
-        try { const query = new URLSearchParams({ limit: "25", cursor }); const page = await api<{ items: Activity[]; next_cursor: string | null }>(`projects/${project.project_id}/activity?${query}`); if (isApiGenerationCurrent(generation)) { cursors.current = [...cursors.current, cursor]; setItems((current) => [...current, ...page.items.filter((item) => !current.some((existing) => existing.id === item.id))]); setCursor(page.next_cursor); } }
+        try { const page = await listProjectActivity(project.project_id, cursor); if (isApiGenerationCurrent(generation)) { cursors.current = [...cursors.current, cursor]; setItems((current) => [...current, ...page.items.filter((item) => !current.some((existing) => existing.id === item.id))]); setCursor(page.next_cursor); } }
         catch (cause) { if (!isStaleRequest(cause) && isApiGenerationCurrent(generation)) setError(cause instanceof Error ? cause.message : "Unable to load more activity"); }
         finally { if (isApiGenerationCurrent(generation)) setLoadingMore(false); }
     }, [project, cursor, loadingMore]);
