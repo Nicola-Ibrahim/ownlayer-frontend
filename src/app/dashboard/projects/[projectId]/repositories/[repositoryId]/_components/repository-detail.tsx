@@ -2,7 +2,8 @@
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { apiGeneration, isApiGenerationCurrent } from "@/lib/api/client";
 import { dispatchWorkflow, listWorkflows } from "@/lib/api/delivery";
 import {
   getRepository,
@@ -26,6 +27,7 @@ export function RepositoryDetail({ id }: { id: string }) {
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [tab, setTab] = useState<Tab>("workflows");
   const [loading, setLoading] = useState(true);
+  const [loadedScope, setLoadedScope] = useState("");
   const [workflowError, setWorkflowError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -33,105 +35,144 @@ export function RepositoryDetail({ id }: { id: string }) {
   const [running, setRunning] = useState("");
   const [newUserId, setNewUserId] = useState("");
   const [newRole, setNewRole] = useState<"editor" | "viewer">("viewer");
+  const loadSequence = useRef(0);
+  const activeScope = useRef("");
+  const mutationLock = useRef(false);
 
-  const load = useCallback(async () => {
-    if (!projectId) return;
-    setLoading(true);
-    setError("");
-    setWorkflowError("");
-    const [repositoryResult, membersResult, workflowsResult] = await Promise.allSettled([
-      getRepository(projectId, id),
-      canManageAccess ? listRepositoryMembers(projectId, id) : Promise.resolve([]),
-      listWorkflows(projectId, id),
-    ]);
-    if (repositoryResult.status === "fulfilled") setRepo(repositoryResult.value);
-    else
-      setError(
-        repositoryResult.reason instanceof Error
-          ? repositoryResult.reason.message
-          : "Unable to load repository",
-      );
-    if (membersResult.status === "fulfilled") setMembers(membersResult.value);
-    else
-      setError(
-        membersResult.reason instanceof Error
-          ? membersResult.reason.message
-          : "Unable to load repository access",
-      );
-    if (workflowsResult.status === "fulfilled") setWorkflows(workflowsResult.value);
-    else
-      setWorkflowError(
-        workflowsResult.reason instanceof Error
-          ? workflowsResult.reason.message
-          : "Unable to load repository workflows",
-      );
-    setLoading(false);
-  }, [projectId, id, canManageAccess]);
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!projectId) return;
+      const sequence = ++loadSequence.current;
+      const generation = apiGeneration();
+      const scope = `${projectId}:${id}`;
+      const current = () =>
+        !signal?.aborted &&
+        sequence === loadSequence.current &&
+        activeScope.current === scope &&
+        isApiGenerationCurrent(generation);
+      setLoading(true);
+      setError("");
+      setWorkflowError("");
+      const [repositoryResult, membersResult, workflowsResult] = await Promise.allSettled([
+        getRepository(projectId, id, signal),
+        canManageAccess ? listRepositoryMembers(projectId, id, signal) : Promise.resolve([]),
+        listWorkflows(projectId, id, signal),
+      ]);
+      if (!current()) return;
+      if (repositoryResult.status === "fulfilled") setRepo(repositoryResult.value);
+      else
+        setError(
+          repositoryResult.reason instanceof Error
+            ? repositoryResult.reason.message
+            : "Unable to load repository",
+        );
+      if (membersResult.status === "fulfilled") setMembers(membersResult.value);
+      else
+        setError(
+          membersResult.reason instanceof Error
+            ? membersResult.reason.message
+            : "Unable to load repository access",
+        );
+      if (workflowsResult.status === "fulfilled") setWorkflows(workflowsResult.value);
+      else
+        setWorkflowError(
+          workflowsResult.reason instanceof Error
+            ? workflowsResult.reason.message
+            : "Unable to load repository workflows",
+        );
+      if (current()) setLoading(false);
+      if (current()) setLoadedScope(scope);
+    },
+    [projectId, id, canManageAccess],
+  );
 
   useEffect(() => {
-    let active = true;
+    activeScope.current = `${projectId}:${id}`;
+    const controller = new AbortController();
     queueMicrotask(() => {
-      if (active) void load();
+      if (!controller.signal.aborted) void load(controller.signal);
     });
     return () => {
-      active = false;
+      controller.abort();
+      loadSequence.current += 1;
     };
-  }, [load]);
+  }, [load, projectId, id]);
 
   async function changeMember(member: Member, role?: "editor" | "viewer") {
-    if (!project) return;
+    if (!project || mutationLock.current) return;
+    if (!role && !window.confirm("Remove this user’s repository access?")) return;
+    mutationLock.current = true;
+    const scope = activeScope.current;
+    const generation = apiGeneration();
     setBusy(true);
     setError("");
     setNotice("");
     try {
       if (role) await setRepositoryMember(project.project_id, id, member.user_id, role);
-      else if (window.confirm("Remove this user’s repository access?"))
-        await removeRepositoryMember(project.project_id, id, member.user_id);
-      else return;
+      else await removeRepositoryMember(project.project_id, id, member.user_id);
+      if (scope !== activeScope.current || !isApiGenerationCurrent(generation)) return;
       setNotice(role ? "Repository role updated." : "Repository access removed.");
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Repository access update failed");
+      if (scope === activeScope.current && isApiGenerationCurrent(generation))
+        setError(cause instanceof Error ? cause.message : "Repository access update failed");
     } finally {
-      setBusy(false);
+      mutationLock.current = false;
+      if (scope === activeScope.current) setBusy(false);
     }
   }
 
   async function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!project) return;
+    if (!project || mutationLock.current) return;
     const userId = newUserId.trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
       setError("Enter a valid user ID in UUID format.");
       return;
     }
+    mutationLock.current = true;
+    const scope = activeScope.current;
+    const generation = apiGeneration();
     setBusy(true);
     setError("");
     setNotice("");
     try {
       await setRepositoryMember(project.project_id, id, userId, newRole);
+      if (scope !== activeScope.current || !isApiGenerationCurrent(generation)) return;
       setNewUserId("");
       setNotice("Repository access updated.");
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not add repository access");
+      if (scope === activeScope.current && isApiGenerationCurrent(generation))
+        setError(cause instanceof Error ? cause.message : "Could not add repository access");
     } finally {
-      setBusy(false);
+      mutationLock.current = false;
+      if (scope === activeScope.current) setBusy(false);
     }
   }
 
   async function dispatch(workflow: Workflow) {
-    if (!project || !repo || !window.confirm(`Run ${workflow.name} on ${repo.default_branch}?`)) return;
+    if (
+      !project ||
+      !repo ||
+      running === workflow.id ||
+      !window.confirm(`Run ${workflow.name} on ${repo.default_branch}?`)
+    )
+      return;
+    const scope = activeScope.current;
+    const generation = apiGeneration();
     setRunning(workflow.id);
     setError("");
     setNotice("");
     try {
       await dispatchWorkflow(project.project_id, id, workflow.id, repo.default_branch, {});
-      setNotice(`Run request accepted for ${workflow.name}. Provider status will appear in Delivery.`);
+      if (scope === activeScope.current && isApiGenerationCurrent(generation))
+        setNotice(`Run request accepted for ${workflow.name}. Provider status will appear in Delivery.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Workflow dispatch failed");
+      if (scope === activeScope.current && isApiGenerationCurrent(generation))
+        setError(cause instanceof Error ? cause.message : "Workflow dispatch failed");
     } finally {
-      setRunning("");
+      if (scope === activeScope.current) setRunning("");
     }
   }
 
@@ -139,7 +180,9 @@ export function RepositoryDetail({ id }: { id: string }) {
     { id: "workflows", label: "Workflows" },
     { id: "access", label: "Repository access" },
   ];
-  const canDispatch = canManageAccess || repo?.capabilities?.can_dispatch_workflows === true;
+  const scopeLoading = loading || loadedScope !== `${projectId}:${id}`;
+  const visibleRepo = loadedScope === `${projectId}:${id}` ? repo : null;
+  const canDispatch = canManageAccess || visibleRepo?.capabilities?.can_dispatch_workflows === true;
   return (
     <div className="content-wrap">
       <p>
@@ -155,9 +198,9 @@ export function RepositoryDetail({ id }: { id: string }) {
           {notice}
         </p>
       )}
-      {!repo && loading ? (
+      {!visibleRepo && scopeLoading ? (
         <p role="status">Loading repository…</p>
-      ) : !repo ? (
+      ) : !visibleRepo ? (
         <section className="panel">
           <p role="alert">{error || "Repository unavailable."}</p>
           <button className="secondary-button" onClick={() => void load()}>
@@ -168,14 +211,15 @@ export function RepositoryDetail({ id }: { id: string }) {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">{repo.provider} / REPOSITORY</div>
-              <h1>{repo.slug}</h1>
+              <div className="eyebrow">{visibleRepo.provider} / REPOSITORY</div>
+              <h1>{visibleRepo.slug}</h1>
               <p>
-                Connected repository · default branch <span className="mono">{repo.default_branch}</span>
+                Connected repository · default branch{" "}
+                <span className="mono">{visibleRepo.default_branch}</span>
               </p>
             </div>
             <div className="actions">
-              <a className="secondary-button" href={repo.web_url} target="_blank" rel="noreferrer">
+              <a className="secondary-button" href={visibleRepo.web_url} target="_blank" rel="noreferrer">
                 Open provider ↗
               </a>
             </div>
@@ -183,11 +227,11 @@ export function RepositoryDetail({ id }: { id: string }) {
           <div className="repo-summary panel">
             <span>
               <small>PROVIDER</small>
-              <strong>{repo.provider}</strong>
+              <strong>{visibleRepo.provider}</strong>
             </span>
             <span>
               <small>DEFAULT BRANCH</small>
-              <strong className="mono">{repo.default_branch}</strong>
+              <strong className="mono">{visibleRepo.default_branch}</strong>
             </span>
             <span>
               <small>ACCESS MODEL</small>

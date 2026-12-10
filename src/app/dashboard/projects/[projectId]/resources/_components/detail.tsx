@@ -102,7 +102,24 @@ export function ResourceDetail({ id }: { id: string }) {
       controller.abort();
       requestSequence.current += 1;
     };
-  }, [load, attempt]);
+  }, [load, attempt, projectId]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setOperation(null);
+      setOperationUrls(null);
+      setOperationError("");
+      setStreamState("not connected");
+      setNotice("");
+      setRenewing(false);
+      setBusy(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [projectId, id]);
 
   useEffect(() => {
     if (!operationUrls) {

@@ -9,6 +9,8 @@ test("fictional preview works without an authenticated backend and switches them
   await expect(
     page.getByText("All names, projects, resources and events shown here are fictional."),
   ).toBeVisible();
+  await expect(page.locator(".sidebar")).toHaveCSS("width", "244px");
+  await expect(page.locator(".main-content")).toHaveCSS("min-width", "0px");
   await page.getByRole("button", { name: /All projects/ }).click();
   await expect(page.getByRole("heading", { name: "All projects" })).toBeVisible();
 

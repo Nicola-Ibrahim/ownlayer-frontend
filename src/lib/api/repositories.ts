@@ -11,8 +11,8 @@ export const getRepository = (projectId: string, repositoryId: string, signal?: 
 
 export type RepositoryMember = { user_id: string; role: "editor" | "viewer" };
 
-export const listRepositoryMembers = (projectId: string, repositoryId: string) =>
-  api<RepositoryMember[]>(`projects/${projectId}/repositories/${repositoryId}/members`);
+export const listRepositoryMembers = (projectId: string, repositoryId: string, signal?: AbortSignal) =>
+  api<RepositoryMember[]>(`projects/${projectId}/repositories/${repositoryId}/members`, { signal });
 
 export const setRepositoryMember = (
   projectId: string,

@@ -28,6 +28,14 @@ const envelope = {
   },
 };
 
+test("landing to sign-in keeps the dark form styling", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.locator(".login-card")).toHaveCSS("background-color", "rgb(21, 24, 29)");
+  await expect(page.locator(".brand-mark")).toHaveCSS("width", "30px");
+});
+
 test("login remains usable during backend outage and reports rejected credentials", async ({ page }) => {
   await page.route("**/api/v1/me/browser", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: '{"detail":"Not signed in"}' }),

@@ -171,20 +171,6 @@
   color: var(--color-text-muted);
   font-size: 10px;
 }
-:global(.resource-route) :global(.connection-facts) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-bottom: 14px;
-}
-:global(.resource-route) :global(.connection-facts > span) {
-  display: grid;
-  min-width: 0;
-  gap: 5px;
-}
-:global(.resource-route) :global(.connection-facts b) {
-  overflow-wrap: anywhere;
-  font-size: 11px;
-}
 :global(.resource-route) :global(.detail-content) {
   max-width: 1050px;
 }
@@ -226,47 +212,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-:global(.resource-route) :global(.modal-backdrop) {
-  position: fixed;
-  inset: 0;
-  background: #071e30a6;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-:global(.resource-route) :global(.modal) {
-  background: white;
-  border-radius: 12px;
-  padding: 30px;
-  max-width: 570px;
-  width: 100%;
-  position: relative;
-  max-height: 90vh;
-  overflow: auto;
-  box-shadow: 0 20px 80px #0003;
-}
-:global(.resource-route) :global(.modal-close) {
-  position: absolute;
-  right: 15px;
-  top: 13px;
-  width: 34px;
-  height: 34px;
-  font-size: 22px;
-  background: var(--color-background);
-  color: var(--color-text-muted);
-  border-radius: 6px;
-}
 :global(.resource-route) :global(.modal-icon) {
   display: block;
   font-size: 25px;
   color: var(--color-success);
   margin-bottom: 15px;
-}
-:global(.resource-route) :global(.modal h2) {
-  font-size: 25px;
-  font-weight: 500;
 }
 :global(.resource-route) :global(.modal p) {
   color: var(--color-text-muted);
@@ -283,19 +233,6 @@
   font-size: 11px;
   color: var(--color-text);
   resize: vertical;
-}
-:global(.resource-route) :global(.modal-footer) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  margin-top: 20px;
-}
-:global(.resource-route) :global(.modal-footer > span) {
-  font-size: 9px;
-  color: var(--color-text-muted);
-  margin-right: auto;
 }
 :global(.resource-route) :global(.modal form label) {
   display: grid;
@@ -333,7 +270,7 @@
   margin-bottom: 24px;
 }
 :global(.resource-route) :global(.stat-card) {
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 22px;
@@ -364,8 +301,8 @@
 :global(.resource-route) :global(.modal select) {
   height: 42px;
   min-width: 0;
-  border: 1px solid #cbd7df;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   border-radius: 6px;
   padding: 0 11px;
   color: var(--color-text);
@@ -412,8 +349,8 @@
   height: 35px;
   display: grid;
   place-items: center;
-  background: #edf4f4;
-  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  color: var(--color-accent);
   border-radius: 7px;
   flex-shrink: 0;
   font-size: 18px;
