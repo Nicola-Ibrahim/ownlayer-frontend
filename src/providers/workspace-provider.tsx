@@ -1,4 +1,5 @@
 "use client";
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   apiGeneration,
@@ -7,27 +8,42 @@ import {
   beginAuthenticatedMutation,
   beginSessionTransition,
   isApiGenerationCurrent,
+  isStaleRequest,
   setActiveProject,
   setAuthenticationExpiryHandler,
   setSession,
 } from "@/lib/api/client";
-import type { BrowserPrincipal, Project } from "@/lib/api/contracts";
-import { bootstrapCsrf, getBrowserSession, logout } from "@/lib/api/identity";
-import { listProjects, selectProject as selectProjectApi } from "@/lib/api/projects";
+import type { BrowserPrincipal, CreatedOrganization, Organization, Project } from "@/lib/api/contracts";
+import {
+  bootstrapCsrf,
+  getBrowserSession,
+  getProfile,
+  listOrganizations,
+  listProjectMembers,
+  logout,
+} from "@/lib/api/identity";
+import type { ProjectMember } from "@/lib/api/identity";
+import { listProjects } from "@/lib/api/projects";
+
 type Workspace = {
   principal: BrowserPrincipal | null;
+  organizations: Organization[];
   projects: Project[];
   project: Project | null;
   loading: boolean;
   transitioning: boolean;
   error: string;
   refresh: () => Promise<void>;
+  rememberOrganization: (organization: CreatedOrganization) => void;
   selectProject: (id: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
+
 const Context = createContext<Workspace | null>(null);
+
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [principal, setPrincipal] = useState<BrowserPrincipal | null>(null);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,14 +52,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const transitionLock = useRef(false);
   const mounted = useRef(false);
   const refreshSequence = useRef(0);
+
   const clear = useCallback((message?: string) => {
     beginSessionTransition();
     setPrincipal(null);
+    setOrganizations([]);
     setProjects([]);
     setProject(null);
     setLoading(false);
     if (message) setError(message);
   }, []);
+
   const refresh = useCallback(async () => {
     const sequence = ++refreshSequence.current;
     const gen = apiGeneration();
@@ -57,40 +76,47 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       const envelope = await bootstrapCsrf();
       if (!current()) return;
       setSession(envelope);
-      const who = envelope.principal;
-      const list = await listProjects();
+      const [profile, projectRows, organizationRows] = await Promise.all([
+        getProfile(),
+        listProjects(),
+        listOrganizations(),
+      ]);
       if (!current()) return;
-      const selected = list.find((p) => p.project_id === who.project_id) ?? list[0] ?? null;
-      setActiveProject(selected?.project_id ?? null);
-      let nextPrincipal = who;
-      if (selected && who.project_id !== selected.project_id) {
-        const updated = await selectProjectApi(selected.project_id);
-        if (!current()) return;
-        setSession(updated);
-        nextPrincipal = updated.principal;
-      }
+      const nextPrincipal: BrowserPrincipal = {
+        ...envelope.principal,
+        user_name: profile.username,
+        display_name: profile.display_name,
+        role: null,
+        scopes: [],
+        memberships: [],
+      };
       setPrincipal(nextPrincipal);
-      setProjects(list);
-      setProject(selected);
+      setOrganizations(organizationRows);
+      setProjects(projectRows);
+      setProject(null);
+      setActiveProject(null);
     } catch (cause) {
       if (current()) {
         beginSessionTransition();
         setPrincipal(null);
+        setOrganizations([]);
         setProjects([]);
         setProject(null);
         if (!(cause instanceof ApiError && cause.status === 401))
-          setError(cause instanceof Error ? cause.message : "Workspace unavailable");
+          setError(cause instanceof Error ? cause.message : "Ownlayer is unavailable");
       }
     } finally {
       if (mounted.current && sequence === refreshSequence.current) setLoading(false);
     }
   }, []);
+
   useEffect(() => {
     mounted.current = true;
     setAuthenticationExpiryHandler(() => {
       refreshSequence.current += 1;
       beginSessionTransition();
       setPrincipal(null);
+      setOrganizations([]);
       setProjects([]);
       setProject(null);
       setLoading(false);
@@ -105,36 +131,48 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setAuthenticationExpiryHandler(null);
     };
   }, [refresh]);
+
   const selectProject = useCallback(
     async (id: string) => {
-      const next = projects.find((p) => p.project_id === id);
+      const next = projects.find((item) => item.project_id === id);
       if (transitionLock.current || !next || id === project?.project_id) return;
       transitionLock.current = true;
       setTransitioning(true);
-      const previous = project?.project_id ?? null;
       const gen = advanceApiGeneration();
       setActiveProject(id);
-      setProject(null);
+      setProject(next);
+      setPrincipal((current) => (current ? { ...current, memberships: [] } : current));
+      setError("");
       try {
-        const envelope = await selectProjectApi(id);
+        const members: ProjectMember[] = await listProjectMembers(id);
         if (!isApiGenerationCurrent(gen)) return;
-        setSession(envelope);
-        setPrincipal(envelope.principal);
-        setProject(next);
-        setError("");
+        const membership = members.find(
+          (member) => member.user_id === principal?.user_id && member.is_active,
+        );
+        setPrincipal((current) =>
+          current
+            ? {
+                ...current,
+                memberships: membership
+                  ? [{ project_id: id, project_name: next.name, role: membership.role }]
+                  : [],
+              }
+            : current,
+        );
       } catch (cause) {
-        if (isApiGenerationCurrent(gen)) {
-          setActiveProject(previous);
-          setProject(project);
-          setError(cause instanceof Error ? cause.message : "Project switch failed");
-        }
+        if (!isApiGenerationCurrent(gen) || isStaleRequest(cause)) return;
+        // The backend only exposes project member lists to administrators.
+        // A forbidden response leaves management controls unavailable.
+        if (!(cause instanceof ApiError && cause.status === 403))
+          setError(cause instanceof Error ? cause.message : "Project role could not be loaded");
       } finally {
         transitionLock.current = false;
         if (mounted.current) setTransitioning(false);
       }
     },
-    [projects, project],
+    [projects, project?.project_id, principal?.user_id],
   );
+
   const signOut = useCallback(async () => {
     if (transitionLock.current) return;
     transitionLock.current = true;
@@ -150,12 +188,51 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       if (mounted.current) setTransitioning(false);
     }
   }, [clear]);
+
+  const rememberOrganization = useCallback((created: CreatedOrganization) => {
+    setOrganizations((current) => {
+      const organization: Organization = {
+        ...created,
+        max_projects: null,
+        max_members: null,
+      };
+      return current.some((item) => item.organization_id === created.organization_id)
+        ? current.map((item) => (item.organization_id === created.organization_id ? organization : item))
+        : [...current, organization];
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ principal, projects, project, loading, transitioning, error, refresh, selectProject, signOut }),
-    [principal, projects, project, loading, transitioning, error, refresh, selectProject, signOut],
+    () => ({
+      principal,
+      organizations,
+      projects,
+      project,
+      loading,
+      transitioning,
+      error,
+      refresh,
+      rememberOrganization,
+      selectProject,
+      signOut,
+    }),
+    [
+      principal,
+      organizations,
+      projects,
+      project,
+      loading,
+      transitioning,
+      error,
+      refresh,
+      rememberOrganization,
+      selectProject,
+      signOut,
+    ],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
+
 export function useWorkspace() {
   const value = useContext(Context);
   if (!value) throw new Error("WorkspaceProvider is missing");

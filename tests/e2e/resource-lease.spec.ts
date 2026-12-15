@@ -4,19 +4,22 @@ const projectId = "8f99a1ef-514b-4e16-9fbe-55bb7339a5d1";
 const resourceId = "d02f6b72-591b-4fd7-8fd1-1b693d22d25f";
 const project = {
   project_id: projectId,
+  organization_id: "3ba52ee4-60c4-48b0-98bb-b8ac9fe6d0f0",
   name: "Resource Fixture Project",
-  configured: true,
-  environments: [{ id: "local", name: "Local" }],
+  environments: [
+    {
+      id: "local",
+      name: "Local",
+      lifetime: "ephemeral",
+      maximum_lifetime_seconds: 86400,
+      customer_server_id: null,
+      domain: null,
+    },
+  ],
 };
 const principal = {
   user_id: "7bdd578f-a1c8-4ed2-83d1-3a4b62219bde",
-  user_name: "resource-admin",
   session_id: "e6a979c5-398c-41d4-8e36-9a9fc91ca7d1",
-  project_id: projectId,
-  project_name: project.name,
-  role: "admin",
-  scopes: ["projects:read", "resources:write"],
-  memberships: [{ project_id: projectId, project_name: project.name, role: "admin" }],
 };
 const template = {
   template_id: "postgres",
@@ -60,7 +63,21 @@ test("resource lease renewal updates the resource from the synchronous response"
     const pathname = url.pathname;
     let body: unknown;
     if (pathname === "/api/v1/me/browser" || pathname === "/api/v1/me/browser/csrf") body = envelope;
+    else if (pathname === "/api/v1/me/profile")
+      body = { user_id: principal.user_id, username: "resource-admin", display_name: null };
+    else if (pathname === "/api/v1/organizations")
+      body = [
+        {
+          organization_id: project.organization_id,
+          name: "Test Org",
+          role: "owner",
+          max_projects: null,
+          max_members: null,
+        },
+      ];
     else if (pathname === "/api/v1/projects") body = [project];
+    else if (pathname === `/api/v1/projects/${projectId}/members`)
+      body = [{ user_id: principal.user_id, username: "resource-admin", role: "admin", is_active: true }];
     else if (pathname === `/api/v1/projects/${projectId}`) body = project;
     else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = { templates: [template] };
     else if (pathname === `/api/v1/projects/${projectId}/resources` && url.searchParams.get("limit") === "25")
@@ -82,6 +99,14 @@ test("resource lease renewal updates the resource from the synchronous response"
   });
 
   await page.goto(`/dashboard/projects/${projectId}/resources`);
+  const readyState = page.locator(".status-ready").first();
+  await expect(readyState).toHaveCSS("color", "rgb(87, 201, 155)");
+  await expect(readyState).toHaveCSS("background-color", "rgb(32, 52, 49)");
+  await expect(readyState.locator(".status-icon")).toHaveText("✓");
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(readyState).toHaveCSS("color", "rgb(8, 121, 82)");
+  await expect(readyState).toHaveCSS("background-color", "rgb(215, 234, 227)");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await page.getByRole("button", { name: /Extend/ }).click();
   await page.getByRole("button", { name: "Update lease" }).click();
 
@@ -95,4 +120,89 @@ test("resource lease renewal updates the resource from the synchronous response"
       ),
     ),
   ).toBeVisible();
+});
+
+test("resource requests poll the supported operation status route when the backend omits an event URL", async ({
+  page,
+}) => {
+  const envelope = { csrf_token: "fixture-token", principal };
+  const operationId = "82df02cb-8d66-4a43-92a6-8a22a8d7f56a";
+  let currentResource: typeof resource | null = null;
+  let operationReads = 0;
+  let eventRouteRequests = 0;
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const pathname = url.pathname;
+    let body: unknown;
+    let status = 200;
+    if (pathname === "/api/v1/me/browser" || pathname === "/api/v1/me/browser/csrf") body = envelope;
+    else if (pathname === "/api/v1/me/profile")
+      body = { user_id: principal.user_id, username: "resource-admin", display_name: null };
+    else if (pathname === "/api/v1/organizations")
+      body = [
+        {
+          organization_id: project.organization_id,
+          name: "Test Org",
+          role: "owner",
+          max_projects: null,
+          max_members: null,
+        },
+      ];
+    else if (pathname === "/api/v1/projects") body = [project];
+    else if (pathname === `/api/v1/projects/${projectId}/members`)
+      body = [{ user_id: principal.user_id, username: "resource-admin", role: "admin", is_active: true }];
+    else if (pathname === `/api/v1/projects/${projectId}`) body = project;
+    else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = { templates: [template] };
+    else if (pathname === `/api/v1/projects/${projectId}/resources` && request.method() === "GET")
+      body = { items: currentResource ? [currentResource] : [], next_cursor: null };
+    else if (pathname === `/api/v1/projects/${projectId}/resources` && request.method() === "POST") {
+      currentResource = { ...resource, status: "pending", desired_state: "ready" };
+      status = 202;
+      body = {
+        work_id: operationId,
+        work_type: "resource.provision",
+        status: "accepted",
+        status_url: `/api/v1/operations/${operationId}`,
+        events_url: null,
+        resource_id: resourceId,
+        operation_id: operationId,
+        application_id: null,
+        step_id: null,
+        deployment_id: null,
+        replayed: false,
+      };
+    } else if (pathname === `/api/v1/operations/${operationId}`) {
+      operationReads += 1;
+      body = {
+        id: operationId,
+        resource_id: resourceId,
+        action: "provision",
+        status: "pending",
+        attempts: 1,
+        next_attempt_at: new Date().toISOString(),
+      };
+    } else if (pathname === `/api/v1/operations/${operationId}/events`) {
+      eventRouteRequests += 1;
+      status = 404;
+      body = { detail: "Not found" };
+    } else {
+      status = 404;
+      body = { detail: "Not found" };
+    }
+    await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  });
+
+  await page.goto(`/dashboard/projects/${projectId}/resources`);
+  await expect(page.getByRole("heading", { name: "Request a database" })).toBeVisible();
+  await page.getByLabel("Resource name").fill("API test database");
+  await page.getByRole("button", { name: "Request database" }).click();
+  await expect(page.getByText(/Operation provision · pending/)).toBeVisible();
+  const pendingState = page.locator(".status-pending").first();
+  await expect(pendingState).toHaveCSS("color", "rgb(162, 170, 184)");
+  expect(await pendingState.evaluate((badge) => getComputedStyle(badge, "::before").backgroundColor)).toBe(
+    "rgb(162, 170, 184)",
+  );
+  expect(operationReads).toBeGreaterThan(0);
+  expect(eventRouteRequests).toBe(0);
 });

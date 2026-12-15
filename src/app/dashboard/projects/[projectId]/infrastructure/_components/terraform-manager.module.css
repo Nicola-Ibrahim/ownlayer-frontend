@@ -1,0 +1,248 @@
+.panel {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+  padding: 18px;
+}
+
+.unavailable {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 18px;
+  border-style: dashed;
+}
+
+.unavailable h2,
+.heading h2 {
+  margin: 4px 0 6px;
+  font-size: 17px;
+}
+
+.unavailable p,
+.heading p,
+.form p,
+.stack p,
+.run p {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.heading,
+.stackHeading,
+.runHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.heading > div {
+  max-width: 700px;
+}
+
+.setupGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px;
+  background: var(--color-surface-subtle);
+}
+
+.form h3,
+.stackList > h3 {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.form label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.form label small {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.form input,
+.form select,
+.form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.form textarea {
+  resize: vertical;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+}
+
+.form button {
+  justify-self: start;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.verifiedConnection {
+  padding: 9px;
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, var(--color-border));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface));
+}
+
+.verifiedConnection code,
+.digest code {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  font-family: var(--font-geist-mono);
+}
+
+.stackList {
+  display: grid;
+  gap: 12px;
+  padding-top: 15px;
+  border-top: 1px solid var(--color-border);
+}
+
+.stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-subtle);
+}
+
+.stack h4 {
+  margin: 0 0 5px;
+  font-size: 13px;
+}
+
+.stack p {
+  margin: 3px 0;
+}
+
+.status {
+  color: var(--color-info);
+  font-family: var(--font-geist-mono);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.runs {
+  display: grid;
+  gap: 9px;
+}
+
+.run {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.runHeading strong {
+  font-size: 11px;
+}
+
+.runHeading time {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.planSummary {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-text-muted);
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.digest {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.approval {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.approval label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--color-warning);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.approval input {
+  margin: 2px 0 0;
+  accent-color: var(--color-accent);
+}
+
+.approval button {
+  justify-self: start;
+}
+
+@media (max-width: 850px) {
+  .setupGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .panel {
+    padding: 13px;
+  }
+
+  .heading,
+  .stackHeading {
+    flex-direction: column;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,17 +1,13 @@
 import { api } from "@/lib/api/client";
-import type { BrowserEnvelope } from "@/lib/api/contracts";
+import type {
+  BrowserEnvelope,
+  BrowserIdentity,
+  CreatedOrganization,
+  CreatedProject,
+  Organization,
+} from "@/lib/api/contracts";
 
-export type Profile = { user_id: string; user_name: string; display_name: string | null };
-export type SecurityEvent = { id: string; action: string; outcome: string; created_at: string };
-export type ApiToken = {
-  id: string;
-  name: string;
-  project_id: string;
-  scopes: string[];
-  expires_at: string;
-  revoked_at: string | null;
-};
-export type CreatedApiToken = ApiToken & { secret: string };
+export type Profile = { user_id: string; username: string; display_name: string | null };
 export type BrowserSession = {
   session_id: string;
   current: boolean;
@@ -22,9 +18,9 @@ export type BrowserSession = {
 };
 export type ProjectMember = {
   user_id: string;
-  user_name: string;
+  username: string;
   role: "admin" | "developer";
-  active: boolean;
+  is_active: boolean;
 };
 type IdentityPage<T> = { items: T[]; next_cursor: string | null };
 
@@ -34,13 +30,20 @@ const cursorQuery = (cursor?: string | null) => {
   return query.size ? `?${query}` : "";
 };
 
-export const getBrowserSession = (signal?: AbortSignal) => api<BrowserEnvelope>("me/browser", { signal });
+export const getBrowserSession = (signal?: AbortSignal) =>
+  api<{ principal: BrowserIdentity }>("me/browser", { signal });
 export const bootstrapCsrf = (signal?: AbortSignal) =>
   api<BrowserEnvelope>("me/browser/csrf", { method: "POST", body: "{}", signal });
 export const login = (userName: string, password: string, signal?: AbortSignal) =>
   api<BrowserEnvelope>("auth/login", {
     method: "POST",
-    body: JSON.stringify({ user_name: userName, password }),
+    body: JSON.stringify({ username: userName, password }),
+    signal,
+  });
+export const acceptBetaInvitation = (secret: string, password: string, signal?: AbortSignal) =>
+  api<{ user_id: string; username: string }>("auth/beta-invitations/accept", {
+    method: "POST",
+    body: JSON.stringify({ secret, password }),
     signal,
   });
 export const logout = (signal?: AbortSignal) =>
@@ -52,18 +55,6 @@ export const updateProfile = (displayName: string | null, signal?: AbortSignal) 
     body: JSON.stringify({ display_name: displayName }),
     signal,
   });
-export const listSecurityHistory = (cursor?: string | null, signal?: AbortSignal) =>
-  api<IdentityPage<SecurityEvent>>(`me/security-history${cursorQuery(cursor)}`, { signal });
-export const listApiTokens = (cursor?: string | null, signal?: AbortSignal) =>
-  api<IdentityPage<ApiToken>>(`me/tokens${cursorQuery(cursor)}`, { signal });
-export const createApiToken = (
-  body: { name: string; scopes: string[]; hours: number },
-  signal?: AbortSignal,
-) => api<CreatedApiToken>("me/tokens", { method: "POST", body: JSON.stringify(body), signal });
-export const rotateApiToken = (id: string, signal?: AbortSignal) =>
-  api<CreatedApiToken>(`me/tokens/${encodeURIComponent(id)}/rotate`, { method: "POST", body: "{}", signal });
-export const revokeApiToken = (id: string, signal?: AbortSignal) =>
-  api<void>(`me/tokens/${encodeURIComponent(id)}`, { method: "DELETE", signal });
 export const listBrowserSessions = (cursor?: string | null, signal?: AbortSignal) =>
   api<IdentityPage<BrowserSession>>(`me/sessions${cursorQuery(cursor)}`, { signal });
 export const revokeBrowserSession = (id: string, signal?: AbortSignal) =>
@@ -78,6 +69,22 @@ export const changePassword = (currentPassword: string, newPassword: string, sig
   });
 export const listProjectMembers = (projectId: string, signal?: AbortSignal) =>
   api<ProjectMember[]>(`projects/${encodeURIComponent(projectId)}/members`, { signal });
+
+export const listOrganizations = (signal?: AbortSignal) => api<Organization[]>("organizations", { signal });
+
+export const createOrganization = (name: string, signal?: AbortSignal) =>
+  api<CreatedOrganization>("organizations", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+    signal,
+  });
+
+export const createOrganizationProject = (organizationId: string, name: string, signal?: AbortSignal) =>
+  api<CreatedProject>(`organizations/${encodeURIComponent(organizationId)}/projects`, {
+    method: "POST",
+    body: JSON.stringify({ name }),
+    signal,
+  });
 export const setProjectMemberRole = (
   projectId: string,
   userId: string,

@@ -87,7 +87,7 @@ export function ProjectAccess({ children }: { children: React.ReactNode }) {
       <div className="content-wrap">
         <section className="panel">
           <h1>Project selection failed</h1>
-          <p role="alert">{error || "The workspace session could not be changed to this project."}</p>
+          <p role="alert">{error || "Could not switch to this project."}</p>
           <button className="secondary-button" onClick={() => router.replace("/dashboard/projects")}>
             Back to projects
           </button>

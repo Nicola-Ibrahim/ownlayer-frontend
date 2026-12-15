@@ -4,17 +4,22 @@ import type { AvailableRepository, ProjectConnector } from "@/lib/api/contracts"
 export const listConnectors = (projectId: string, signal?: AbortSignal) =>
   api<ProjectConnector[]>(`projects/${projectId}/connectors`, { signal });
 
-export const connectGithub = (projectId: string, accessToken: string) =>
-  api(`projects/${projectId}/connectors/github`, {
-    method: "POST",
-    body: JSON.stringify({ access_token: accessToken }),
-  });
+export const startGithubAuthorization = (projectId: string, signal?: AbortSignal) =>
+  api<{ authorization_url: string }>(
+    `projects/${encodeURIComponent(projectId)}/connectors/github/authorization`,
+    {
+      method: "POST",
+      signal,
+    },
+  );
 
 export const disconnectConnector = (projectId: string, connectorId: string) =>
   api(`projects/${projectId}/connectors/${connectorId}`, { method: "DELETE" });
 
 export const listAvailableRepositories = (projectId: string, connectorId: string) =>
-  api<AvailableRepository[]>(`projects/${projectId}/connectors/${connectorId}/repositories/available`);
+  api<AvailableRepository[]>(
+    `projects/${encodeURIComponent(projectId)}/connectors/${encodeURIComponent(connectorId)}/repositories/available`,
+  );
 
 export const connectProjectRepository = (
   projectId: string,

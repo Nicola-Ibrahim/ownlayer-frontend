@@ -118,7 +118,7 @@
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
-  color: var(--color-accent);
+  color: var(--color-brand);
   font-size: 12px;
   font-weight: 600;
 }
@@ -143,7 +143,7 @@
 :global(.project-stats a),
 :global(.dashboard-stats a),
 :global(.panel-heading > a) {
-  color: var(--color-info);
+  color: var(--color-brand);
   font-size: 12px;
 }
 :global(.dashboard-stats span) {
@@ -218,7 +218,7 @@
 }
 :global(.tabs [aria-selected="true"]),
 :global(.tabs .active) {
-  border-bottom-color: var(--color-accent);
+  border-bottom-color: var(--color-brand);
   color: var(--color-text);
 }
 :global(.tabs [role="tab"]:focus-visible),
@@ -333,41 +333,100 @@
   text-transform: capitalize;
   white-space: nowrap;
 }
-:global(.status i),
-:global(.status:before) {
+:global(.status::before) {
+  display: inline-grid;
+  flex: 0 0 7px;
+  place-items: center;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: currentColor;
   content: "";
 }
-:global(.status i + *),
-:global(.status:before) {
-  display: none;
+:global(.status-icon) {
+  display: inline-grid;
+  flex: 0 0 10px;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+:global(.status-icon)::before {
+  content: none !important;
+}
+:global(.status:has(.status-icon))::before {
+  content: none !important;
 }
 :global(.status-ready),
 :global(.status-succeeded),
 :global(.status-green) {
-  color: #48c58e;
-  background: color-mix(in srgb, #39a775 16%, var(--color-surface));
+  color: var(--color-success);
+  background: var(--color-success-subtle);
+}
+:global(.status-ready::before),
+:global(.status-succeeded::before),
+:global(.status-green::before) {
+  flex-basis: auto;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  content: "✓" !important;
+  font-size: 10px;
+  line-height: 1;
+}
+:global(.status-ready)::before,
+:global(.status-succeeded)::before,
+:global(.status-green)::before,
+:global(.status-failed)::before,
+:global(.status-cleanup_failed)::before,
+:global(.status-red)::before {
+  content: none !important;
 }
 :global(.status-failed),
 :global(.status-cleanup_failed),
 :global(.status-red) {
   color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 15%, var(--color-surface));
+  background: var(--color-danger-subtle);
+}
+:global(.status-failed::before),
+:global(.status-cleanup_failed::before),
+:global(.status-red::before) {
+  flex-basis: auto;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  content: "!" !important;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 :global(.status-provisioning),
-:global(.status-requested),
-:global(.status-pending),
-:global(.status-queued),
-:global(.status-amber) {
-  color: var(--color-warning);
-  background: color-mix(in srgb, var(--color-warning) 15%, var(--color-surface));
-}
+:global(.status-deleting),
+:global(.status-running),
+:global(.status-in_progress),
 :global(.status-blue) {
   color: var(--color-info);
-  background: color-mix(in srgb, var(--color-info) 14%, var(--color-surface));
+  background: var(--color-info-subtle);
+}
+:global(.status-provisioning::before),
+:global(.status-deleting::before),
+:global(.status-running::before),
+:global(.status-in_progress::before),
+:global(.status-blue::before) {
+  border: 1px solid currentColor;
+  border-right-color: transparent;
+  background: transparent;
+  animation: spin 900ms linear infinite;
+}
+:global(.status-approval_required),
+:global(.status-awaiting_approval),
+:global(.status-amber) {
+  color: var(--color-warning);
+  background: var(--color-warning-subtle);
 }
 :global(.primary-button),
 :global(.secondary-button) {
@@ -385,13 +444,19 @@
   white-space: nowrap;
 }
 :global(.primary-button) {
-  border-color: var(--color-text);
-  color: var(--color-background);
-  background: var(--color-text);
+  border-color: var(--color-brand);
+  color: var(--color-brand-on);
+  background: var(--color-brand);
 }
 :global(.primary-button:hover:not(:disabled)) {
-  border-color: var(--color-text-muted);
-  background: var(--color-text-muted);
+  border-color: var(--color-brand-hover);
+  background: var(--color-brand-hover);
+}
+:global(.primary-button:disabled) {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  opacity: 1;
 }
 :global(.secondary-button) {
   color: var(--color-text);
@@ -411,6 +476,40 @@
   border-radius: 6px;
   color: var(--color-text);
   background: var(--color-surface);
+}
+:global(input:focus-visible),
+:global(select:focus-visible),
+:global(textarea:focus-visible) {
+  border-color: var(--color-brand);
+  outline: 1px solid var(--color-brand);
+  outline-offset: 0;
+}
+:global(input[aria-invalid="true"]),
+:global(select[aria-invalid="true"]),
+:global(textarea[aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+:global(input[aria-invalid="true"]:focus-visible),
+:global(select[aria-invalid="true"]:focus-visible),
+:global(textarea[aria-invalid="true"]:focus-visible) {
+  outline-color: var(--color-danger);
+}
+:global(input:user-invalid),
+:global(select:user-invalid),
+:global(textarea:user-invalid) {
+  border-color: var(--color-danger);
+}
+:global(input:user-invalid:focus-visible),
+:global(select:user-invalid:focus-visible),
+:global(textarea:user-invalid:focus-visible) {
+  outline-color: var(--color-danger);
+}
+:global(input:disabled),
+:global(select:disabled),
+:global(textarea:disabled) {
+  color: var(--color-text-muted);
+  background: var(--color-surface-subtle);
+  cursor: not-allowed;
 }
 :global(input::placeholder),
 :global(textarea::placeholder) {
@@ -460,13 +559,13 @@
   margin: 0;
 }
 :global(.alert.error) {
-  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+  border-color: var(--color-danger);
   color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  background: var(--color-danger-subtle);
 }
 :global(.alert.success) {
-  color: var(--color-text);
-  background: color-mix(in srgb, #3eaa7a 12%, var(--color-surface));
+  color: var(--color-success);
+  background: var(--color-success-subtle);
 }
 :global(.alert button) {
   min-width: 30px;
@@ -486,7 +585,7 @@
   border: 1px solid var(--color-border);
   border-radius: 6px;
   color: var(--color-text-muted);
-  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+  background: var(--color-warning-subtle);
   font-size: 11px;
 }
 :global(.notice-box strong) {
@@ -525,7 +624,7 @@
 }
 :global(.failure-line) {
   color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  background: var(--color-danger-subtle);
 }
 :global(.inline-connection) {
   display: flex;
@@ -533,7 +632,7 @@
   gap: 10px;
 }
 :global(.inline-connection button) {
-  color: var(--color-accent);
+  color: var(--color-brand);
   background: none;
 }
 :global(.page-footer),
@@ -606,6 +705,11 @@
   }
 }
 @media (max-width: 740px) {
+  :global(html),
+  :global(body) {
+    max-width: 100%;
+    overflow-x: clip;
+  }
   :global(.shell) {
     display: block;
     width: 100%;
@@ -616,6 +720,7 @@
     height: auto;
     padding: 12px 14px;
     overflow: visible;
+    overflow-x: hidden;
   }
   :global(.sidebar .brand) {
     margin: 0;
@@ -639,37 +744,16 @@
     overflow-x: auto;
     padding: 3px 0 5px;
   }
-  :global(.nav-item) {
+  :global(.sidebar .nav .nav-item) {
     flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
     min-height: 36px;
     padding: 8px 10px;
     white-space: nowrap;
   }
   :global(.sidebar-bottom) {
     padding-top: 10px;
-  }
-  :global(.shell-collapsed .sidebar) {
-    width: 100%;
-  }
-  :global(.shell-collapsed .brand-name),
-  :global(.shell-collapsed .sidebar .nav-item span),
-  :global(.shell-collapsed .sidebar .nav-label),
-  :global(.shell-collapsed .switcher),
-  :global(.shell-collapsed .user-copy) {
-    display: initial;
-  }
-  :global(.shell-collapsed .nav-item) {
-    justify-content: flex-start;
-    font-size: 13px;
-  }
-  :global(.shell-collapsed .sidebar .brand) {
-    justify-content: flex-start;
-  }
-  :global(.shell-collapsed .sidebar .nav-label) {
-    display: block;
-  }
-  :global(.shell-collapsed .sidebar .switcher) {
-    display: grid;
   }
   :global(.topbar) {
     position: relative;
@@ -701,18 +785,6 @@
   :global(.stats-grid),
   :global(.dashboard-grid) {
     grid-template-columns: minmax(0, 1fr);
-  }
-  :global(.account-cards) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  :global(.account-token-card) {
-    grid-column: auto;
-  }
-  :global(.account-token-form) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  :global(.account-token-form button) {
-    grid-column: auto;
   }
   :global(.table-scroll) {
     width: 100%;

@@ -1,0 +1,225 @@
+.pageHeading {
+  margin-bottom: 0;
+}
+
+.environmentGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  min-height: 142px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.card h2 {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card p,
+.card small {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.emptyCard h2 {
+  color: var(--color-text-muted);
+}
+
+.environmentActions {
+  margin-top: auto;
+  font-size: 11px;
+}
+
+.environmentActions summary {
+  color: var(--color-brand);
+  cursor: pointer;
+}
+
+.environmentActions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.environmentActions a,
+.infrastructure > a {
+  color: var(--color-brand);
+  font-size: 12px;
+}
+
+.infrastructure,
+.previews {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.infrastructure h2,
+.previews h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.infrastructure > p,
+.previews header p,
+.previews > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.infrastructure ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.infrastructure li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+}
+
+.infrastructure li:last-child {
+  border-bottom: 0;
+}
+
+.infrastructure li span:last-child {
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.previews > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.previews header p {
+  margin-top: 6px;
+}
+
+.previews header > span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.previewList {
+  display: grid;
+  gap: 8px;
+}
+
+.previewList article {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 12px;
+}
+
+.previewList article:last-child {
+  border-bottom: 0;
+}
+
+.previewList article span {
+  color: var(--color-text-muted);
+}
+
+.create {
+  margin: 0;
+}
+
+.create > summary {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.createContent {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(320px, 1.2fr);
+  gap: 28px;
+  margin-top: 16px;
+}
+
+.createContent h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.createContent p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+
+.form label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.form input,
+.form select {
+  min-width: 0;
+}
+
+.form button {
+  justify-self: start;
+}
+
+@media (max-width: 1000px) {
+  .environmentGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .environmentGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .createContent,
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .previewList article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+}

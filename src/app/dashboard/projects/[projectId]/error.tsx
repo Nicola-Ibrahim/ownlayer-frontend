@@ -10,7 +10,7 @@ export default function ProjectError({
   return (
     <div className="content-wrap">
       <section className="panel">
-        <h1>Project workspace unavailable</h1>
+        <h1>Project unavailable</h1>
         <p role="alert">{error.message || "The project page encountered an error."}</p>
         <button className="secondary-button" onClick={reset}>
           Try again

@@ -176,10 +176,8 @@ export function useResources() {
       if (!accepted.resource_id || !accepted.operation_id || !/^[0-9a-f-]{36}$/i.test(accepted.operation_id))
         return;
       setOperationIds((current) => ({ ...current, [accepted.resource_id!]: accepted.operation_id! }));
-      if (accepted.events_url) {
-        setEventUrls((current) => ({ ...current, [accepted.operation_id!]: accepted.events_url! }));
-        setEventProjects((current) => ({ ...current, [accepted.operation_id!]: project?.project_id ?? "" }));
-      }
+      setEventUrls((current) => ({ ...current, [accepted.operation_id!]: accepted.events_url ?? "" }));
+      setEventProjects((current) => ({ ...current, [accepted.operation_id!]: project?.project_id ?? "" }));
       if (accepted.status_url)
         setStatusUrls((current) => ({ ...current, [accepted.operation_id!]: accepted.status_url }));
     },
@@ -197,7 +195,7 @@ export function useResources() {
       void followOperation({
         operationId,
         statusUrl,
-        eventsUrl,
+        eventsUrl: eventsUrl || undefined,
         signal: controller.signal,
         onOperation: (operation) =>
           setOperations((current) => ({ ...current, [operation.resource_id]: operation })),

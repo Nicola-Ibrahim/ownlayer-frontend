@@ -1,84 +1,228 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createOrganization, createOrganizationProject } from "@/lib/api/identity";
 import { useWorkspace } from "@/providers/workspace-provider";
+import styles from "./project-directory.module.css";
 
 export function ProjectDirectory() {
-  const { projects, principal, loading, error, refresh } = useWorkspace();
-  const [query, setQuery] = useState("");
-  const filtered = useMemo(
-    () =>
-      projects.filter((project) =>
-        `${project.name} ${project.owning_team_name ?? ""}`.toLowerCase().includes(query.toLowerCase()),
-      ),
-    [projects, query],
-  );
+  const { projects, organizations, principal, loading, error, refresh, rememberOrganization } =
+    useWorkspace();
+  const [organizationId, setOrganizationId] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
+  const [projectName, setProjectName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creationStep, setCreationStep] = useState<"organization" | "project">("organization");
+  const [createError, setCreateError] = useState("");
+  const router = useRouter();
+  async function chooseOrganization(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!organizationId) return;
+    setCreating(true);
+    setCreateError("");
+    try {
+      if (organizationId === "new") {
+        if (!organizationName.trim()) {
+          setCreateError("Enter an organization name.");
+          return;
+        }
+        const created = await createOrganization(organizationName.trim());
+        setOrganizationId(created.organization_id);
+        rememberOrganization(created);
+      }
+      setCreationStep("project");
+    } catch (cause) {
+      setCreateError(cause instanceof Error ? cause.message : "Could not create organization");
+      await refresh();
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function createProject(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!organizationId || organizationId === "new" || !projectName.trim()) return;
+    setCreating(true);
+    setCreateError("");
+    try {
+      const createdProject = await createOrganizationProject(organizationId, projectName.trim());
+      await refresh();
+      router.push(`/dashboard/projects/${createdProject.project_id}`);
+    } catch (cause) {
+      setCreateError(cause instanceof Error ? cause.message : "Could not create project");
+      await refresh();
+    } finally {
+      setCreating(false);
+    }
+  }
   return (
-    <div className="content-wrap project-directory">
+    <div className={`content-wrap ${styles.directory}`}>
       <header className="page-heading">
         <div>
-          <div className="eyebrow">WORKSPACE</div>
           <h1>Your projects</h1>
-          <p>Access the engineering workspaces assigned to your account.</p>
+          <p>Choose an existing project or begin a new guided hosting setup.</p>
         </div>
       </header>
-      <div className="toolbar">
-        <input
-          className="search"
-          type="search"
-          placeholder="Search projects…"
-          aria-label="Search projects"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <small>
-          {projects.length} accessible project{projects.length === 1 ? "" : "s"}
-        </small>
-      </div>
+      {createOpen && (
+        <form
+          id="project-create-form"
+          className={`panel ${styles.createPanel}`}
+          aria-labelledby="project-create-heading"
+          onSubmit={creationStep === "organization" ? chooseOrganization : createProject}
+        >
+          <div className="panel-heading">
+            <div>
+              <div className="eyebrow">SETUP / STEP {creationStep === "organization" ? "1" : "2"} OF 2</div>
+              <h2 id="project-create-heading">
+                {creationStep === "organization" ? "Create an organization" : "Create a project"}
+              </h2>
+              <p>
+                {creationStep === "organization"
+                  ? "An organization owns projects, members and infrastructure connections."
+                  : "Start with a project name. Connect source code after the project is created."}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => {
+                setCreateOpen(false);
+                setCreationStep("organization");
+                setCreateError("");
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+          {creationStep === "organization" ? (
+            <>
+              <label>
+                Organization
+                <select
+                  aria-label="Organization for new project"
+                  required
+                  value={organizationId}
+                  onChange={(event) => setOrganizationId(event.target.value)}
+                >
+                  <option value="">Choose an organization</option>
+                  {organizations.map((organization) => (
+                    <option key={organization.organization_id} value={organization.organization_id}>
+                      {organization.name}
+                    </option>
+                  ))}
+                  <option value="new">Create a new organization</option>
+                </select>
+              </label>
+              {organizationId === "new" && (
+                <label>
+                  Organization name
+                  <input
+                    required
+                    value={organizationName}
+                    onChange={(event) => setOrganizationName(event.target.value)}
+                  />
+                </label>
+              )}
+            </>
+          ) : (
+            <>
+              <label>
+                Organization
+                <input
+                  value={
+                    organizations.find((item) => item.organization_id === organizationId)?.name ??
+                    organizationName
+                  }
+                  readOnly
+                />
+              </label>
+              <label>
+                Project name
+                <input
+                  required
+                  maxLength={100}
+                  value={projectName}
+                  onChange={(event) => setProjectName(event.target.value)}
+                />
+              </label>
+            </>
+          )}
+          {createError && (
+            <p role="alert" className="alert error">
+              {createError}
+            </p>
+          )}
+          <div className={styles.formActions}>
+            <button className="primary-button" disabled={creating || loading}>
+              {creating
+                ? creationStep === "organization"
+                  ? "Creating organization…"
+                  : "Creating project…"
+                : creationStep === "organization"
+                  ? organizationId === "new"
+                    ? "Create organization"
+                    : "Continue"
+                  : "Create project"}
+            </button>
+            {creationStep === "project" && (
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={creating}
+                onClick={() => {
+                  setCreationStep("organization");
+                  setCreateError("");
+                }}
+              >
+                Back
+              </button>
+            )}
+          </div>
+        </form>
+      )}
       {loading && <p role="status">Loading projects…</p>}
       {error && (
         <p role="alert" className="alert error">
           {error} <button onClick={() => void refresh()}>Retry</button>
         </p>
       )}
-      {!loading && !error && !filtered.length && (
-        <div className="empty-state">
-          {projects.length
-            ? "No projects match your search."
-            : "No projects are assigned to your account yet."}
+      {!loading && !error && !projects.length && (
+        <div className={`panel ${styles.emptyCard}`}>
+          <h2>No projects yet</h2>
+          <p>Create a project to connect a repository and configure customer-owned infrastructure.</p>
         </div>
       )}
-      <div className="grid cols3 project-grid">
-        {filtered.map((project) => {
+      <div className={styles.projectGrid}>
+        {projects.map((project) => {
           const membership = principal?.memberships.find((item) => item.project_id === project.project_id);
           return (
-            <article className="panel project-card" key={project.project_id}>
-              <div className="project-title">
-                <div className="project-icon">{project.name.slice(0, 1).toUpperCase()}</div>
-                <div>
-                  <h3>{project.name}</h3>
-                  <small>{project.owning_team_name ?? "Project workspace"}</small>
-                </div>
-                {membership?.role && <span className="tag">{membership.role}</span>}
-              </div>
-              <div>
-                <small>Environments</small>
-                <p>
-                  {project.environments.length
-                    ? project.environments.map((environment) => environment.name).join(" · ")
-                    : "No environments"}
-                </p>
-              </div>
-              <div className="project-card-foot">
-                <Link href={`/dashboard/projects/${project.project_id}`}>Open project workspace →</Link>
-              </div>
+            <article className={`panel ${styles.projectCard}`} key={project.project_id}>
+              <Link className={styles.projectLink} href={`/dashboard/projects/${project.project_id}`}>
+                <h2>{project.name}</h2>
+                <span>
+                  {project.environments.length} environment{project.environments.length === 1 ? "" : "s"}
+                </span>
+                <small>
+                  {organizations.find((org) => org.organization_id === project.organization_id)?.name ??
+                    "Organization"}
+                  {membership?.role ? ` · ${membership.role}` : ""}
+                </small>
+              </Link>
             </article>
           );
         })}
       </div>
-      <p className="notice" style={{ marginTop: 24 }}>
-        Project membership and repository access are independent. Permissions can differ between projects.
-      </p>
+      <button
+        className="primary-button"
+        aria-expanded={createOpen}
+        aria-controls={createOpen ? "project-create-form" : undefined}
+        onClick={() => setCreateOpen((open) => !open)}
+        disabled={loading}
+      >
+        {createOpen ? "Close project form" : "Create project"}
+      </button>
     </div>
   );
 }

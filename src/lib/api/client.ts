@@ -1,10 +1,5 @@
 "use client";
-type SessionEnvelope = {
-  csrf_token?: string;
-  principal: {
-    csrf_token?: string;
-  };
-};
+type SessionEnvelope = { csrf_token?: string };
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -36,7 +31,7 @@ export function beginSessionTransition() {
   return generation;
 }
 export function setSession(envelope: SessionEnvelope) {
-  csrfToken = envelope.csrf_token ?? envelope.principal.csrf_token ?? "";
+  csrfToken = envelope.csrf_token ?? "";
 }
 export function setActiveProject(id: string | null) {
   projectId = id;
@@ -56,7 +51,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   };
   if (pathProject && pathProject !== projectId) throw new StaleApiRequest();
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (typeof init.body === "string" && init.body && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
   if (init.method && init.method !== "GET" && csrfToken && !headers.has("X-CSRF-Token"))
     headers.set("X-CSRF-Token", csrfToken);
   let response: Response;
@@ -92,7 +88,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       /* no JSON error body */
     }
     ensureCurrent();
-    if (response.status === 401 && path !== "auth/login") {
+    if (response.status === 401 && path !== "auth/login" && path !== "auth/beta-invitations/accept") {
       onExpired?.();
       throw new StaleApiRequest();
     }

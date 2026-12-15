@@ -1,29 +1,56 @@
-/** Response shapes verified against the current Developers-Hub API. */
-export type Environment = { id: string; name: string };
+/** Response shapes verified against the current backend API. */
+export type Environment = {
+  id: string;
+  name: string;
+  lifetime: "ephemeral" | "persistent";
+  maximum_lifetime_seconds: number | null;
+  customer_server_id: string | null;
+  domain: string | null;
+};
 export type Project = {
   project_id: string;
+  organization_id: string;
   name: string;
-  owning_team_name?: string | null;
-  repository?: string | null;
-  configured: boolean;
   environments: Environment[];
 };
 
-export type BrowserPrincipal = {
+export type BrowserIdentity = {
   user_id: string;
-  user_name: string;
   session_id: string;
-  project_id?: string | null;
-  project_name?: string | null;
-  role?: string | null;
+};
+
+export type BrowserPrincipal = BrowserIdentity & {
+  user_name: string;
+  display_name: string | null;
+  role: string | null;
   scopes: string[];
-  csrf_token?: string;
   memberships: { project_id: string; project_name: string; role: string }[];
 };
+
 export type BrowserEnvelope = {
   csrf_token?: string;
-  principal: BrowserPrincipal;
+  principal: BrowserIdentity;
   absolute_expires_at?: string;
+};
+
+export type Organization = {
+  organization_id: string;
+  name: string;
+  role: "owner" | "admin" | "member";
+  max_projects: number | null;
+  max_members: number | null;
+};
+
+export type CreatedOrganization = {
+  organization_id: string;
+  name: string;
+  role: Organization["role"];
+};
+
+export type CreatedProject = {
+  project_id: string;
+  organization_id: string;
+  name: string;
 };
 
 export type RepositoryCapabilities = {
@@ -43,6 +70,7 @@ export type ProjectRepository = {
   web_url: string;
   default_branch: string;
   provider: string;
+  connected: boolean;
   capabilities?: RepositoryCapabilities;
 };
 
@@ -53,6 +81,7 @@ export type ProjectConnector = {
   account: string;
   connected_by: string;
   connected_at: string;
+  connected: boolean;
 };
 
 export type AvailableRepository = {
@@ -86,6 +115,64 @@ export type WorkflowRun = {
 };
 
 export type WorkflowRunLog = { name: string; content: string };
+
+export type SourceRevision = { requested_ref: string; commit_sha: string };
+export type Build = {
+  id: string;
+  project_id: string;
+  repository_id: string;
+  source_commit_sha: string;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  execution_strategy: "hub_managed" | "customer_github_actions";
+  external_workflow_run_id: string | null;
+  external_cancellation_pending: boolean;
+  generation: number;
+  attempts: number;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  failure_code: string | null;
+  artifact_digest: string | null;
+  service_id: string | null;
+  service_configuration_revision: number | null;
+};
+export type BuildAccepted = {
+  build_id: string;
+  project_id: string;
+  repository_id: string;
+  source_commit_sha: string;
+  status: "queued";
+  execution_strategy: "hub_managed" | "customer_github_actions";
+  generation: number;
+  service_id: string | null;
+  service_configuration_revision: number | null;
+};
+export type BuildLogs = { build_id: string; generation: number; content: string };
+export type ManagedDeployment = {
+  id: string;
+  project_id: string;
+  repository_id: string;
+  environment_id: string;
+  build_id: string;
+  source_commit_sha: string;
+  status: "requested" | "deploying" | "verifying" | "ready" | "failed" | "cancelled" | "deleting" | "deleted";
+  generation: number;
+  attempts: number;
+  created_at: string;
+  started_at: string | null;
+  ready_at: string | null;
+  completed_at: string | null;
+  endpoint: string | null;
+  failure_code: string | null;
+};
+export type ManagedDeploymentAccepted = {
+  deployment_id: string;
+  environment_id: string;
+  build_id: string;
+  status: "requested";
+  generation: number;
+};
+export type ManagedDeploymentLogs = { deployment_id: string; generation: number; content: string };
 
 export type Deployment = {
   id: string;

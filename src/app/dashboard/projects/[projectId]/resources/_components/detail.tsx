@@ -39,9 +39,11 @@ export function ResourceDetail({ id }: { id: string }) {
   const [renewSeconds, setRenewSeconds] = useState(0);
   const [error, setError] = useState("");
   const [operationError, setOperationError] = useState("");
-  const [operationUrls, setOperationUrls] = useState<{ id: string; status: string; events: string } | null>(
-    null,
-  );
+  const [operationUrls, setOperationUrls] = useState<{
+    id: string;
+    status: string;
+    events: string | null;
+  } | null>(null);
   const [streamState, setStreamState] = useState("not connected");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -160,7 +162,7 @@ export function ResourceDetail({ id }: { id: string }) {
     void followOperation({
       operationId,
       statusUrl: operationUrls.status,
-      eventsUrl: operationUrls.events,
+      eventsUrl: operationUrls.events ?? undefined,
       signal: controller.signal,
       onOperation: (snapshot) => {
         setOperation(snapshot);
@@ -286,7 +288,7 @@ export function ResourceDetail({ id }: { id: string }) {
         setOperationUrls({
           id: accepted.operation_id,
           status: accepted.status_url,
-          events: accepted.events_url ?? accepted.status_url.replace(/\/?$/, "/events"),
+          events: accepted.events_url,
         });
       }
       setNotice("Deletion accepted. Cleanup status will remain visible here.");
@@ -308,7 +310,7 @@ export function ResourceDetail({ id }: { id: string }) {
       </p>
       <header className="page-heading">
         <div>
-          <div className="eyebrow">PROJECT WORKSPACE / RESOURCE</div>
+          <div className="eyebrow">PROJECT / RESOURCE</div>
           <h1>{data?.display_name ?? "Resource details"}</h1>
           <p>Lifecycle state and configuration for this project resource.</p>
         </div>
@@ -417,7 +419,7 @@ export function ResourceDetail({ id }: { id: string }) {
                     </div>
                     <div>
                       <dt>Updates</dt>
-                      <dd>{`Stream ${streamState}`}</dd>
+                      <dd>{streamState}</dd>
                     </div>
                     {operation.error_code && (
                       <div>
@@ -436,7 +438,7 @@ export function ResourceDetail({ id }: { id: string }) {
                   )}
                   {streamState === "unavailable" && !terminal.has(operation.status) && (
                     <button className="secondary-button" onClick={() => setStreamRetry((value) => value + 1)}>
-                      Retry operation stream
+                      Retry operation updates
                     </button>
                   )}
                 </>

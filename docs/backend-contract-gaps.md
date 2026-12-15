@@ -1,6 +1,6 @@
 # Backend contract gaps affecting frontend permissions and operation recovery
 
-The frontend was compared with the checked out `../Devops-Hub` API schemas and OPA delivery policy on 2026-12-09.
+The frontend was compared with the checked out `../Devops-Hub` API schemas and OPA delivery policy on 2026-12-15. The backend repository was inspected read-only; no backend changes were made.
 
 ## Effective repository permissions
 
@@ -24,14 +24,42 @@ Smallest useful extension: add a `capabilities` object to the authenticated `Rep
 
 `role` should be `admin`, `editor`, `viewer`, or `null` for a caller who can see repository metadata without a repository role. Capability booleans should be authoritative and operation-specific. Users who cannot read the repository continue to receive the backend's existing forbidden response. This requires no new route and does not change OPA enforcement.
 
+## Effective project permissions
+
+`GET /me/browser` returns the user and session identifiers only. `GET /projects` identifies projects the caller can access, but does not include the caller's project role or operation capabilities. `GET /projects/{project_id}/members` is administrator-only, so non-admins cannot use it to identify their own role. The frontend can safely expose project administration controls to users returned as active admins by that endpoint; it cannot reliably expose developer-only resource controls or role-aware navigation for other members. The backend remains authoritative if a request is attempted directly.
+
+Smallest useful extension: return the authenticated caller's project role and operation-specific capabilities from `GET /projects` and `GET /projects/{project_id}`, calculated from the same authorization facts used by route policies. Include only controls the caller can perform, such as resource requests, project settings, source-control management and delivery actions. Until then, the frontend limits inferred management controls to verified project administrators and leaves other role-specific actions unavailable.
+
+## Source preparation discovery and runtime secrets
+
+The backend exposes source preparation by creation and ID lookup, but no list or latest-preparation route. The repository page retains the latest preparation ID in the current browser session and the hosting form can also accept the ID directly; a different browser session cannot discover completed inspections. The service specification supports secret references, but there is no browser API to create or list those references. The service form therefore submits no environment values or secret references.
+
+Smallest useful extensions: expose an authorized, repository-scoped source-preparation history/latest query, and add project-scoped secret creation/list metadata APIs that never return secret values after creation. Until then, source inspection IDs stay session-local and secret configuration is unavailable in the frontend.
+
 ## Project activity feed and operation discovery
 
 The checked out backend defines no project activity route or response schema, even though the previous frontend called `GET /projects/{project_id}/activity`. Those requests returned a not-found response and could not safely support the feed or operation recovery. The frontend now renders an explicit unavailable state and no longer sends that request.
 
-Resource mutations return `AcceptedWork` with operation IDs and status/event URLs. The operation API supports `GET /operations/{id}` and `GET /operations/{id}/events`, but there is no project-scoped endpoint to enumerate pending/running operations and `ResourceView` has no active operation reference. The frontend can track IDs returned by mutations while the resource page remains mounted, but cannot recover an operation after navigation or browser refresh.
+Resource mutations return `AcceptedWork` with operation IDs and a status URL; the event URL may be null. The operation API supports `GET /operations/{id}` and `GET /operations/{id}/events`, but there is no project-scoped endpoint to enumerate pending/running operations and `ResourceView` has no active operation reference. The frontend uses SSE when the backend supplies an event URL and polls the supported status route when it does not. It can track IDs returned by mutations while the resource page remains mounted, but cannot recover an operation after navigation or browser refresh.
 
 Smallest extension: add an authorized, project-scoped, paginated endpoint such as `GET /projects/{project_id}/operations?status=pending,running`, returning operation snapshots plus their `status_url` and `events_url`. Apply the same resource/project access checks as the existing operation endpoints. Until then, the frontend tracks IDs returned by mutations in the active page session only.
 
+## Hosting review and delivery identity
+
+The hosting configuration status response includes pull-request state, branch, head commit, approvals and URL, but it does not include the set of generated configuration files. The frontend can link to the real pull request and show its current revision, but it cannot reproduce the proposed file list in the Figma review screen without inventing filenames. The delivery setup endpoint accepts numeric production reviewer account IDs; there is no supported endpoint to look up eligible GitHub reviewers by login or repository membership, so the UI must request numeric IDs and leave eligibility validation to the backend.
+
+Smallest useful extensions: return the generated file paths with the configuration proposal/status (or provide a read-only proposal manifest), and expose an authorized reviewer discovery endpoint returning only eligible account IDs and display names. Until then, the frontend intentionally omits fabricated filenames and does not imply that a numeric reviewer ID has been validated before submission.
+
+## Personal API tokens and security history
+
+The checked out backend exposes profile reads/updates, password changes, and session listing/revocation. It does not expose `/me/tokens` or `/me/security-history`. The account page previously called those unsupported routes together with the profile route, so the resulting 404 prevented the profile from loading. The frontend now limits account management to the supported profile, password, and session operations. Add token and security-history interfaces only after the backend publishes their request/response contracts and routes.
+
+## Optional AWS and Terraform infrastructure
+
+The backend's customer AWS/Terraform routes are omitted unless `BACKEND_TERRAFORM_EXECUTION_ENABLED` is enabled for both the API and infrastructure worker. The frontend feature-detects the organization stack-list route and presents the AWS/Terraform controls only when that route is available. The feature supports customer-role verification, fixed-blueprint stack registration, plan summaries, exact-digest approval, explicit AWS-charge acknowledgement, and management disconnect without claiming resource destruction.
+
+The backend has no read route for AWS connections. A connection created in the frontend can be used to register stacks in the current page session, but after a reload the frontend cannot rediscover a verified connection that has not yet been used by a stack. Add an authorized organization-scoped connection list/read route to make that step resumable. The backend's own infrastructure documentation also states that its optional Terraform path has not been validated against a live AWS account. Frontend browser fixtures use mocked responses and do not establish live cloud-provider behavior.
+
 ## Frontend validation coverage
 
-The frontend CI checks formatting, lint, types, API client behavior, browser preview isolation and theme switching, rejected and successful mock login, switching between mocked projects, and editor/viewer controls using a mocked capabilities response. These are browser-level fixtures, not a live-backend integration suite. The checked out backend still omits capabilities, so actual editor access depends on its contract change. Resource provisioning/renewal/deletion, SSE navigation recovery and authorization revocation still need additional authenticated integration fixtures; operation recovery also depends on the discovery contract above.
+The frontend CI checks formatting, lint, types, API client behavior, browser preview isolation and theme switching, rejected and successful mock login, mocked organization/project creation, GitHub authorization URL handling, repository discovery/association, project switching, profile/session behavior against the checked-out identity response schemas, optional Terraform feature gating and plan-review states, permissions, resource lease renewal, and operation status polling when an event URL is omitted. These are browser-level fixtures, not a live-backend integration suite. The checked out backend still omits project and repository capabilities, so role-specific access depends on contract extensions. Resource provisioning/deletion, SSE navigation recovery and authorization revocation still need additional authenticated integration fixtures; operation recovery also depends on the discovery contract above.

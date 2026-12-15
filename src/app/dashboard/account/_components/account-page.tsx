@@ -5,11 +5,11 @@ import { useState } from "react";
 import IdentityAdministration from "@/app/dashboard/_components/identity/administration";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { useWorkspace } from "@/providers/workspace-provider";
-import AccountCards from "@/app/dashboard/_components/identity/account-cards";
+import AccountProfile from "@/app/dashboard/_components/identity/account-profile";
 export function AccountPage({ members = false }: { members?: boolean }) {
   const { principal, project, refresh } = useWorkspace();
   const onBusyChange = () => {};
-  const [activeTab, setActiveTab] = useState<"profile" | "sessions" | "tokens" | "security">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "sessions">("profile");
 
   if (!principal) return null;
   if (members)
@@ -34,14 +34,14 @@ export function AccountPage({ members = false }: { members?: boolean }) {
         />
       </div>
     );
-  const identitySection = activeTab === "profile" ? "password" : activeTab === "sessions" ? "sessions" : null;
+  const identitySection = activeTab === "profile" ? "password" : "sessions";
   return (
     <div className="content-wrap account-route">
       <header className="page-heading">
         <div>
           <div className="eyebrow">ACCOUNT / IDENTITY</div>
           <h1>My account</h1>
-          <p>Manage your personal identity, sessions, API tokens and security history.</p>
+          <p>Manage your profile, password and active sessions.</p>
         </div>
       </header>
       <div
@@ -54,8 +54,6 @@ export function AccountPage({ members = false }: { members?: boolean }) {
           [
             ["profile", "Profile"],
             ["sessions", "Sessions"],
-            ["tokens", "API tokens"],
-            ["security", "Security history"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -79,14 +77,7 @@ export function AccountPage({ members = false }: { members?: boolean }) {
         aria-labelledby={`account-tab-${activeTab}`}
         className="account-tab-panel"
       >
-        {activeTab !== "sessions" && (
-          <AccountCards
-            key={`${principal.session_id}:${project?.project_id ?? "none"}`}
-            userId={principal.user_id}
-            userName={principal.user_name}
-            section={activeTab}
-          />
-        )}
+        {activeTab === "profile" && <AccountProfile userName={principal.user_name} />}
         {identitySection && (
           <IdentityAdministration
             key={`${principal.session_id}:${project?.project_id ?? "none"}:${activeTab}`}

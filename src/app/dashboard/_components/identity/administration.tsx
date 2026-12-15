@@ -340,7 +340,7 @@ export default function IdentityAdministration({
       if (!isApiGenerationCurrent(generation)) return;
       if (!mountedRef.current) return;
       if (memberResult.status === "rejected") throw memberResult.reason;
-      setNotice(`Updated ${member.user_name}'s project role.`);
+      setNotice(`Updated ${member.username}'s project role.`);
     } catch (cause) {
       if (!isStaleRequest(cause) && isApiGenerationCurrent(generation))
         setError(messageOf(cause, "Could not update project role"));
@@ -352,7 +352,7 @@ export default function IdentityAdministration({
     if (
       !project ||
       !window.confirm(
-        `Remove ${member.user_name} from ${project.name}? Their access to this project will end.`,
+        `Remove ${member.username} from ${project.name}? Their access to this project will end.`,
       )
     )
       return;
@@ -369,7 +369,7 @@ export default function IdentityAdministration({
       if (!isApiGenerationCurrent(generation)) return;
       if (!mountedRef.current) return;
       if (memberResult.status === "rejected") throw memberResult.reason;
-      setNotice(`Removed ${member.user_name} from the project.`);
+      setNotice(`Removed ${member.username} from the project.`);
     } catch (cause) {
       if (!isStaleRequest(cause) && isApiGenerationCurrent(generation))
         setError(messageOf(cause, "Could not remove project member"));
@@ -669,13 +669,13 @@ export default function IdentityAdministration({
                       <tbody>
                         {members.map((member) => (
                           <tr key={member.user_id}>
-                            <td>{member.user_name}</td>
+                            <td>{member.username}</td>
                             <td className="mono">{member.user_id}</td>
                             <td>
                               <select
-                                aria-label={`Role for ${member.user_name}`}
+                                aria-label={`Role for ${member.username}`}
                                 value={member.role}
-                                disabled={controlsDisabled || !member.active}
+                                disabled={controlsDisabled || !member.is_active}
                                 onChange={(event) =>
                                   void updateMemberRole(member, event.target.value as "admin" | "developer")
                                 }
@@ -684,13 +684,13 @@ export default function IdentityAdministration({
                                 <option value="admin">Admin</option>
                               </select>
                             </td>
-                            <td>{member.active ? "Active" : "Inactive"}</td>
+                            <td>{member.is_active ? "Active" : "Inactive"}</td>
                             <td>
                               <button
                                 className="identity-danger-button"
                                 type="button"
                                 onClick={() => void removeMember(member)}
-                                disabled={controlsDisabled || !member.active}
+                                disabled={controlsDisabled || !member.is_active}
                               >
                                 Remove
                               </button>

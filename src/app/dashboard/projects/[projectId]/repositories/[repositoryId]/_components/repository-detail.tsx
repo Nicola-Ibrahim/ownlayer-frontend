@@ -3,19 +3,49 @@ import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { apiGeneration, isApiGenerationCurrent } from "@/lib/api/client";
+import { ApiError, apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { dispatchWorkflow, listWorkflows } from "@/lib/api/delivery";
 import {
   getRepository,
+  getProjectOnboarding,
+  getSourcePreparation,
   listRepositoryMembers,
+  requestSourcePreparation,
   removeRepositoryMember,
   setRepositoryMember,
   type RepositoryMember,
+  type SourcePreparation,
 } from "@/lib/api/repositories";
 import { useWorkspace } from "@/providers/workspace-provider";
 import type { ProjectRepository as Repository, Workflow } from "@/lib/api/contracts";
 type Member = RepositoryMember;
-type Tab = "workflows" | "access";
+type Tab = "workflows" | "source" | "access";
+
+const formatSourceSize = (bytes: number) =>
+  bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+
+function SourcePathList({ title, paths }: { title: string; paths: string[] }) {
+  return (
+    <dl className="detail-facts">
+      <div>
+        <dt>{title}</dt>
+        <dd>
+          {paths.length ? (
+            <ul>
+              {paths.map((path) => (
+                <li className="mono" key={path}>
+                  {path}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            "None detected"
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
+}
 
 export function RepositoryDetail({ id }: { id: string }) {
   const { project, principal } = useWorkspace();
@@ -35,6 +65,12 @@ export function RepositoryDetail({ id }: { id: string }) {
   const [running, setRunning] = useState("");
   const [newUserId, setNewUserId] = useState("");
   const [newRole, setNewRole] = useState<"editor" | "viewer">("viewer");
+  const [preparation, setPreparation] = useState<SourcePreparation | null>(null);
+  const [sourceRef, setSourceRef] = useState("");
+  const [applicationModule, setApplicationModule] = useState("");
+  const [manifestPath, setManifestPath] = useState("");
+  const [preparationLoading, setPreparationLoading] = useState(false);
+  const [preparationError, setPreparationError] = useState("");
   const loadSequence = useRef(0);
   const activeScope = useRef("");
   const mutationLock = useRef(false);
@@ -97,6 +133,92 @@ export function RepositoryDetail({ id }: { id: string }) {
       loadSequence.current += 1;
     };
   }, [load, projectId, id]);
+
+  useEffect(() => {
+    if (tab !== "source" || !projectId) return;
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      void (async () => {
+        setPreparationLoading(true);
+        setPreparationError("");
+        try {
+          const onboarding = await getProjectOnboarding(projectId, controller.signal);
+          const preparationId =
+            onboarding.source_preparation_id ||
+            window.sessionStorage.getItem(`ownlayer:source-preparation:${projectId}`);
+          if (preparationId) {
+            const result = await getSourcePreparation(projectId, preparationId, controller.signal);
+            if (!controller.signal.aborted) {
+              setPreparation(result);
+              window.sessionStorage.setItem(
+                `ownlayer:source-preparation:${projectId}`,
+                result.preparation_id,
+              );
+            }
+          } else if (!controller.signal.aborted) setPreparation(null);
+        } catch (cause) {
+          if (
+            !controller.signal.aborted &&
+            !(cause instanceof ApiError && cause.status === 404) &&
+            !isStaleRequest(cause)
+          )
+            setPreparationError(
+              cause instanceof Error ? cause.message : "Source inspection status unavailable",
+            );
+        } finally {
+          if (!controller.signal.aborted) setPreparationLoading(false);
+        }
+      })();
+    });
+    return () => controller.abort();
+  }, [tab, projectId]);
+
+  useEffect(() => {
+    if (!projectId || !preparation || !["pending", "running"].includes(preparation.status)) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void getSourcePreparation(projectId, preparation.preparation_id, controller.signal)
+        .then((value) => {
+          if (!controller.signal.aborted) setPreparation(value);
+        })
+        .catch((cause) => {
+          if (!controller.signal.aborted && !isStaleRequest(cause))
+            setPreparationError(
+              cause instanceof Error ? cause.message : "Source inspection status unavailable",
+            );
+        });
+    }, 2500);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [projectId, preparation]);
+
+  async function prepareSource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const ref = sourceRef.trim() || repo?.default_branch || "";
+    if (!project || !repo || !ref) return;
+    setPreparationLoading(true);
+    setPreparationError("");
+    setError("");
+    try {
+      const result = await requestSourcePreparation(project.project_id, id, {
+        ref,
+        application_module: applicationModule.trim() || undefined,
+        dependency_manifest_path: manifestPath.trim() || undefined,
+      });
+      setPreparation(result);
+      window.sessionStorage.setItem(
+        `ownlayer:source-preparation:${project.project_id}`,
+        result.preparation_id,
+      );
+      setNotice("Source inspection requested.");
+    } catch (cause) {
+      setPreparationError(cause instanceof Error ? cause.message : "Could not inspect repository source");
+    } finally {
+      setPreparationLoading(false);
+    }
+  }
 
   async function changeMember(member: Member, role?: "editor" | "viewer") {
     if (!project || mutationLock.current) return;
@@ -178,6 +300,7 @@ export function RepositoryDetail({ id }: { id: string }) {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "workflows", label: "Workflows" },
+    { id: "source", label: "Source inspection" },
     { id: "access", label: "Repository access" },
   ];
   const scopeLoading = loading || loadedScope !== `${projectId}:${id}`;
@@ -330,6 +453,129 @@ export function RepositoryDetail({ id }: { id: string }) {
                 )}
               </section>
             )}
+            {tab === "source" && (
+              <section className="panel">
+                <header className="panel-heading">
+                  <div>
+                    <div className="eyebrow">SOURCE PREPARATION</div>
+                    <h2>Inspect repository source</h2>
+                    <p>
+                      Inspect a revision for application framework, manifests, Dockerfiles and existing
+                      delivery configuration. Source files remain in your repository.
+                    </p>
+                  </div>
+                  {preparation && <span className="tag">{preparation.status}</span>}
+                </header>
+                {preparationError && (
+                  <p className="alert error" role="alert">
+                    {preparationError}
+                  </p>
+                )}
+                {preparationLoading && !preparation ? <p role="status">Loading source inspection…</p> : null}
+                <form className="request-form" onSubmit={prepareSource}>
+                  <label>
+                    Git reference
+                    <input
+                      required
+                      maxLength={255}
+                      value={sourceRef || visibleRepo.default_branch}
+                      onChange={(event) => setSourceRef(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Application entry point{" "}
+                    <span className="field-hint">Optional. Use module:app if detection is ambiguous.</span>
+                    <input
+                      maxLength={255}
+                      placeholder="app.main:app"
+                      value={applicationModule}
+                      onChange={(event) => setApplicationModule(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Dependency manifest path{" "}
+                    <span className="field-hint">Optional repository-relative path.</span>
+                    <input
+                      maxLength={255}
+                      placeholder="pyproject.toml"
+                      value={manifestPath}
+                      onChange={(event) => setManifestPath(event.target.value)}
+                    />
+                  </label>
+                  <button
+                    className="primary-button"
+                    disabled={
+                      preparationLoading || ["pending", "running"].includes(preparation?.status ?? "")
+                    }
+                  >
+                    {preparationLoading ? "Inspecting…" : "Inspect source revision"}
+                  </button>
+                </form>
+                {preparation && (
+                  <>
+                    <p className="field-hint">
+                      Preparation ID <span className="mono">{preparation.preparation_id}</span>
+                    </p>
+                    <p role="status">
+                      {preparation.status === "succeeded"
+                        ? "Inspection complete"
+                        : preparation.status === "failed"
+                          ? `Inspection failed${preparation.failure_code ? ` · ${preparation.failure_code}` : ""}`
+                          : preparation.status === "cancelled"
+                            ? "Inspection cancelled"
+                            : "Inspection is running"}{" "}
+                      · ref <span className="mono">{preparation.requested_ref}</span>
+                    </p>
+                    {preparation.inspection && (
+                      <>
+                        <dl className="detail-facts">
+                          <div>
+                            <dt>Revision</dt>
+                            <dd className="mono">{preparation.inspection.commit_sha.slice(0, 12)}</dd>
+                          </div>
+                          <div>
+                            <dt>Application</dt>
+                            <dd>
+                              {preparation.inspection.application_type}
+                              {preparation.inspection.detected_frameworks.length
+                                ? ` · ${preparation.inspection.detected_frameworks.join(", ")}`
+                                : ""}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Archive size</dt>
+                            <dd>{formatSourceSize(preparation.inspection.expanded_size_bytes)}</dd>
+                          </div>
+                        </dl>
+                        <SourcePathList title="Dockerfiles" paths={preparation.inspection.dockerfile_paths} />
+                        <SourcePathList
+                          title="Dependency manifests"
+                          paths={preparation.inspection.dependency_manifest_paths}
+                        />
+                        <SourcePathList
+                          title="Existing CI workflows"
+                          paths={preparation.inspection.ci_workflow_paths}
+                        />
+                        <SourcePathList
+                          title="Deployment configuration"
+                          paths={preparation.inspection.deployment_configuration_paths}
+                        />
+                        {preparation.inspection.warnings.length > 0 && (
+                          <div className="notice">
+                            <strong>Inspection warnings</strong>
+                            <ul>
+                              {preparation.inspection.warnings.map((warning, index) => (
+                                <li key={`${index}-${warning}`}>{warning}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
             {tab === "access" && (
               <section className="panel">
                 <header className="panel-heading">
@@ -395,8 +641,8 @@ export function RepositoryDetail({ id }: { id: string }) {
                     <form className="request-form" onSubmit={addMember}>
                       <h3>Grant repository access</h3>
                       <p className="field-hint">
-                        Enter an existing user ID. The backend does not currently provide user search or email
-                        invitations.
+                        Enter an existing account&apos;s user ID. Name search and email invitations are
+                        unavailable here.
                       </p>
                       <label>
                         User ID

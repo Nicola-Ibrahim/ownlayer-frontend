@@ -22,8 +22,8 @@ export function PreviewFrame({
     <main className="shell preview-shell">
       <aside className="sidebar">
         <Link className="brand" href="/">
-          <span className="brand-mark">DH</span>
-          <span className="brand-name">Developers Hub</span>
+          <span className="brand-mark">O</span>
+          <span className="brand-name">Ownlayer</span>
         </Link>
         <div className="preview-callout">
           <strong>Interactive preview</strong>
@@ -53,8 +53,8 @@ export function PreviewFrame({
             ))}
           </select>
         </label>
-        <div className="nav-label">PROJECT WORKSPACE</div>
-        <nav className="nav" aria-label="Project workspace">
+        <div className="nav-label">PROJECT</div>
+        <nav className="nav" aria-label="Project navigation">
           {sections.slice(0, 5).map(([id, label]) => (
             <button
               key={id}
@@ -123,7 +123,7 @@ export function PreviewFrame({
                 : `${project.name} / ${sections.find(([id]) => id === section)?.[1] ?? "Overview"}`}
           </div>
           <div className="topbar-right">
-            <span className="environment-pill">Sample workspace</span>
+            <span className="environment-pill">Sample project</span>
             <ThemeToggle />
             <Link className="secondary-button" href="/login">
               Sign in
@@ -137,7 +137,7 @@ export function PreviewFrame({
           </div>
           {children}
           <footer className="preview-footer">
-            <span>Developers Hub sample workspace</span>
+            <span>Ownlayer sample project</span>
             <span>All names, projects, resources and events shown here are fictional.</span>
           </footer>
         </div>

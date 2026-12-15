@@ -43,7 +43,7 @@
 :global(.preview-shell) :global(.project-card-foot button) {
   padding: 0;
   border: 0;
-  color: var(--color-accent);
+  color: var(--color-brand);
   background: transparent;
   font-size: inherit;
   text-align: left;
@@ -62,14 +62,14 @@
   font-size: 11px;
 }
 :global(.preview-shell) :global(.preview-banner > span) {
-  color: var(--color-info);
+  color: var(--color-brand);
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.1em;
 }
 :global(.preview-shell) :global(.preview-banner a) {
   margin-left: auto;
-  color: var(--color-accent);
+  color: var(--color-brand);
   white-space: nowrap;
 }
 :global(.preview-shell) :global(.preview-project-metrics) {

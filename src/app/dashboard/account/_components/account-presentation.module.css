@@ -1,38 +1,47 @@
-:global(.account-route) :global(.identity-columns),
-:global(.account-route) :global(.account-cards) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+:global(.account-route) :global(.account-tabs) {
+  margin-bottom: 18px;
 }
+
+:global(.account-route) :global(.identity-columns) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+:global(.account-route) :global(.identity-column) {
+  min-width: 0;
+}
+
 :global(.account-route) :global(.identity-subheading) {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
 }
+
 :global(.account-route) :global(.identity-subheading h3) {
   margin-bottom: 6px;
+  font-size: 15px;
 }
+
 :global(.account-route) :global(.identity-subheading p),
-:global(.account-route) :global(.identity-add-form p),
+:global(.account-route) :global(.identity-password-form label small),
 :global(.account-route) :global(.identity-muted) {
   color: var(--color-text-muted);
   font-size: 11px;
 }
-:global(.account-route) :global(.identity-session-list),
-:global(.account-route) :global(.identity-member-list) {
-  display: grid;
-  gap: 9px;
-}
+
 :global(.account-route) :global(.identity-session),
 :global(.account-route) :global(.identity-member) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px;
+  padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
 }
+
 :global(.account-route) :global(.identity-session > div),
 :global(.account-route) :global(.identity-member-name) {
   display: grid;
@@ -40,10 +49,12 @@
   min-width: 0;
   gap: 4px;
 }
+
 :global(.account-route) :global(.identity-session strong),
 :global(.account-route) :global(.identity-member strong) {
   font-size: 11px;
 }
+
 :global(.account-route) :global(.identity-session span),
 :global(.account-route) :global(.identity-session small),
 :global(.account-route) :global(.identity-member small) {
@@ -51,369 +62,105 @@
   font-size: 10px;
   overflow-wrap: anywhere;
 }
+
 :global(.account-route) :global(.identity-danger-button) {
   padding: 8px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
   border-radius: 5px;
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-danger) 9%, var(--color-surface));
+  color: var(--color-danger);
   font-size: 10px;
 }
+
 :global(.account-route) :global(.identity-revoke-all) {
-  margin-top: 12px;
+  margin-top: 14px;
 }
+
 :global(.account-route) :global(.identity-password-form),
 :global(.account-route) :global(.identity-add-form) {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   margin-top: 22px;
   padding-top: 18px;
   border-top: 1px solid var(--color-border);
 }
+
 :global(.account-route) :global(.identity-password-form label),
 :global(.account-route) :global(.identity-add-form label) {
   display: grid;
   gap: 6px;
 }
+
 :global(.account-route) :global(.identity-password-form button),
 :global(.account-route) :global(.identity-add-form button) {
   justify-self: start;
 }
+
 :global(.account-route) :global(.identity-member select) {
   width: 110px;
 }
+
 :global(.account-route) :global(.identity-member em) {
   color: var(--color-warning);
   font-size: 10px;
 }
-:global(.account-route) :global(.identity-message) {
-  padding: 11px;
-  border-radius: 6px;
-  font-size: 12px;
-}
-:global(.account-route) :global(.identity-error) {
-  color: var(--color-danger);
-  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
-}
-:global(.account-route) :global(.identity-success) {
-  color: var(--color-info);
-  background: var(--color-accent-subtle);
-}
-:global(.account-route) :global(.account-card) {
-  min-width: 0;
-  margin: 0;
-  padding: 18px;
-}
-:global(.account-route) :global(.account-token-card) {
-  grid-column: 1 / -1;
-}
-:global(.account-route) :global(.account-card .panel-heading p) {
-  margin: 5px 0 0;
-  color: var(--color-text-muted);
-  font-size: 11px;
-}
-:global(.account-route) :global(.account-profile-form),
-:global(.account-route) :global(.account-token-form) {
-  display: grid;
-  gap: 12px;
-}
-:global(.account-route) :global(.account-profile-form label),
-:global(.account-route) :global(.account-token-form label) {
-  display: grid;
-  gap: 6px;
-  font-size: 11px;
-}
-:global(.account-route) :global(.account-profile-form input),
-:global(.account-route) :global(.account-token-form input) {
-  width: 100%;
-}
-:global(.account-route) :global(.account-profile-form button),
-:global(.account-route) :global(.account-token-form button) {
-  justify-self: start;
-}
-:global(.account-route) :global(.account-token-form) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  margin-bottom: 16px;
-}
-:global(.account-route) :global(.account-token-form button) {
-  grid-column: 1 / -1;
-}
-:global(.account-route) :global(.account-scope-options) {
-  display: flex;
-  min-width: 0;
-  margin: 0;
-  padding: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  gap: 8px 14px;
-  flex-wrap: wrap;
-}
-:global(.account-route) :global(.account-scope-options legend) {
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 600;
-}
-:global(.account-route) :global(.account-scope-options label) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 400;
-}
-:global(.account-route) :global(.account-scope-options input) {
-  width: 14px;
-  min-height: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--color-accent);
-}
-:global(.account-route) :global(.account-token-secret) {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-accent-subtle);
-}
-:global(.account-route) :global(.account-token-secret code) {
-  overflow-wrap: anywhere;
-  padding: 9px;
-  border-radius: 4px;
-  background: var(--color-surface);
-}
-:global(.account-route) :global(.account-card time) {
-  color: var(--color-text-muted);
-  font-size: 10px;
-}
-:global(.account-route) :global(.identity-columns) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
-}
-:global(.account-route) :global(.identity-column) {
-  min-width: 0;
-}
-:global(.account-route) :global(.identity-subheading) {
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-:global(.account-route) :global(.identity-subheading h3) {
-  font-size: 15px;
-  margin-bottom: 7px;
-}
-:global(.account-route) :global(.identity-subheading p),
-:global(.account-route) :global(.identity-add-form p) {
-  font-size: 11px;
-  color: var(--color-text-muted);
-  margin-bottom: 0;
-}
-:global(.account-route) :global(.identity-muted) {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-:global(.account-route) :global(.identity-session-list),
-:global(.account-route) :global(.identity-member-list) {
-  display: grid;
-  gap: 10px;
-}
-:global(.account-route) :global(.identity-session),
-:global(.account-route) :global(.identity-member) {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 12px;
-}
-:global(.account-route) :global(.identity-session > div),
-:global(.account-route) :global(.identity-member-name) {
-  display: grid;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-:global(.account-route) :global(.identity-session strong),
-:global(.account-route) :global(.identity-member strong) {
-  font-size: 11px;
-}
-:global(.account-route) :global(.identity-session span),
-:global(.account-route) :global(.identity-session small),
-:global(.account-route) :global(.identity-member small) {
-  font-size: 9px;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-:global(.account-route) :global(.identity-danger-button) {
-  padding: 8px 10px;
-  background: color-mix(in srgb, var(--color-danger) 9%, var(--color-surface));
-  color: var(--color-danger);
-  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
-  border-radius: 5px;
-  font-size: 10px;
-}
-:global(.account-route) :global(.identity-revoke-all) {
-  margin-top: 14px;
-}
-:global(.account-route) :global(.identity-password-form),
-:global(.account-route) :global(.identity-add-form) {
-  display: grid;
-  gap: 14px;
-  margin-top: 25px;
-  padding-top: 20px;
-  border-top: 1px solid var(--color-border);
-}
-:global(.account-route) :global(.identity-password-form label small) {
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-:global(.account-route) :global(.identity-password-form button),
-:global(.account-route) :global(.identity-add-form button) {
-  justify-self: start;
-}
-:global(.account-route) :global(.identity-member select) {
-  width: 110px;
-}
-:global(.account-route) :global(.identity-member em) {
-  font-size: 9px;
-  color: var(--color-warning);
-}
+
 :global(.account-route) :global(.identity-message) {
   padding: 12px;
   border-radius: 6px;
   font-size: 12px;
 }
+
 :global(.account-route) :global(.identity-error) {
-  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  background: var(--color-danger-subtle);
   color: var(--color-danger);
 }
+
 :global(.account-route) :global(.identity-success) {
-  background: var(--color-accent-subtle);
+  background: var(--color-success-subtle);
   color: var(--color-success);
 }
 
-:global(.account-route) :global(.account-cards) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  margin-bottom: 22px;
-}
 :global(.account-route) :global(.account-card) {
   min-width: 0;
   margin: 0;
   padding: 20px;
 }
-:global(.account-route) :global(.account-token-card) {
-  grid-column: 1/-1;
-}
+
 :global(.account-route) :global(.account-card .panel-heading p) {
   margin: 6px 0 0;
   color: var(--color-text-muted);
   font-size: 11px;
 }
-:global(.account-route) :global(.account-profile-form),
-:global(.account-route) :global(.account-token-form) {
+
+:global(.account-route) :global(.account-profile-form) {
   display: grid;
   gap: 12px;
 }
-:global(.account-route) :global(.account-profile-form label),
-:global(.account-route) :global(.account-token-form label) {
+
+:global(.account-route) :global(.account-profile-form label) {
   display: grid;
   gap: 6px;
   font-size: 11px;
 }
-:global(.account-route) :global(.account-profile-form input),
-:global(.account-route) :global(.account-token-form input) {
+
+:global(.account-route) :global(.account-profile-form input) {
   width: 100%;
   height: 40px;
+  padding: 0 10px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  padding: 0 10px;
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 12px;
 }
-:global(.account-route) :global(.account-profile-form button),
-:global(.account-route) :global(.account-token-form button) {
+
+:global(.account-route) :global(.account-profile-form button) {
   justify-self: start;
 }
-:global(.account-route) :global(.account-token-form) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  margin-bottom: 18px;
-}
-:global(.account-route) :global(.account-token-form button) {
-  grid-column: 1/-1;
-}
-:global(.account-route) :global(.account-scope-options) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  min-width: 0;
-  margin: 0;
-  padding: 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-}
-:global(.account-route) :global(.account-scope-options legend) {
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 600;
-}
-:global(.account-route) :global(.account-scope-options label) {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 10px;
-  font-weight: 400;
-}
-:global(.account-route) :global(.account-scope-options input) {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--color-success);
-}
-:global(.account-route) :global(.account-token-secret) {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 16px;
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-success) 35%, var(--color-border));
-  border-radius: 6px;
-  background: var(--color-accent-subtle);
-}
-:global(.account-route) :global(.account-token-secret code) {
-  overflow-wrap: anywhere;
-  padding: 9px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-}
-:global(.account-route) :global(.account-card time) {
-  font-size: 10px;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
+
 @media (max-width: 760px) {
-  :global(.account-route) :global(.account-cards) {
-    grid-template-columns: 1fr;
-  }
-  :global(.account-route) :global(.account-token-card) {
-    grid-column: auto;
-  }
-  :global(.account-route) :global(.account-token-form) {
-    grid-template-columns: 1fr;
-  }
-  :global(.account-route) :global(.account-token-form button) {
-    grid-column: auto;
-  }
-  :global(.account-route) :global(.account-card .identity-session) {
+  :global(.account-route) :global(.identity-session) {
     flex-wrap: wrap;
-  }
-  :global(.account-route) :global(.account-card .identity-session time) {
-    width: 100%;
   }
 }

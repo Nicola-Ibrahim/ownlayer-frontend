@@ -1,87 +1,133 @@
-import "./public-presentation.module.css";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import styles from "./public-presentation.module.css";
 
-const features = [
+const stages = [
   {
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1 0-4h13M8 7h7" />
-      </svg>
-    ),
-    title: "Repositories",
-    description: "Manage connected GitHub repositories and project access.",
+    number: "01",
+    title: "Connect",
+    description: "Authorize GitHub and choose the repositories that belong to your project.",
   },
   {
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="3" width="6" height="6" rx="1" />
-        <rect x="15" y="15" width="6" height="6" rx="1" />
-        <path d="M6 9v9h9M15 6h6m-3-3v6" />
-      </svg>
-    ),
-    title: "Delivery",
-    description: "Inspect workflows, runs, logs and deployment history.",
+    number: "02",
+    title: "Configure",
+    description: "Review your services, environments and proposed hosting configuration.",
   },
   {
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <ellipse cx="12" cy="5" rx="8" ry="3" />
-        <path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
-      </svg>
-    ),
-    title: "Infrastructure",
-    description: "Request approved temporary databases and track operations.",
+    number: "03",
+    title: "Deploy",
+    description: "Build once, promote releases and keep your infrastructure portable as you operate.",
   },
 ];
 
 export default function Home() {
   return (
-    <main className="public-landing">
-      <nav className="public-nav" aria-label="Main navigation">
-        <Link href="/" className="brand">
-          <span className="brand-mark">DH</span>
-          <span>Developers Hub</span>
+    <main className={styles.landing}>
+      <header className={styles.header}>
+        <Link href="/" className={styles.wordmark} aria-label="Ownlayer home">
+          ownlayer
         </Link>
-        <div className="public-actions">
-          <ThemeToggle />
-          <Link className="secondary-button" href="/preview">
+        <nav className={styles.navigation} aria-label="Main navigation">
+          <a href="#product">Product</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#architecture">Documentation</a>
+        </nav>
+        <div className={styles.headerActions}>
+          <Link className={`secondary-button ${styles.demoButton}`} href="/preview">
             Explore demo
           </Link>
-          <Link className="primary-button" href="/login">
-            Sign in
+          <Link
+            className={`primary-button ${styles.cta}`}
+            href="mailto:beta@ownlayer.com?subject=Ownlayer%20beta%20access"
+          >
+            Request beta access
           </Link>
         </div>
-      </nav>
-      <section className="public-hero">
-        <h1>One workspace for your engineering projects.</h1>
-        <p>
-          Connect repositories, monitor delivery and provision temporary infrastructure—with project scoped
-          access.
-        </p>
-        <div className="public-actions">
-          <Link className="primary-button" href="/dashboard/projects">
-            Open workspace
-          </Link>
-          <Link className="secondary-button" href="/preview">
-            Explore full preview →
-          </Link>
+      </header>
+
+      <section className={styles.hero} id="product" aria-labelledby="hero-title">
+        <div className={styles.positioning}>
+          <p className={styles.eyebrow}>PRIVATE BETA&nbsp; / &nbsp;BRING YOUR OWN SERVER</p>
+          <h1 id="hero-title">
+            <span>Your code.</span>
+            <span>Your infrastructure.</span>
+            <span>Your control.</span>
+          </h1>
+          <p className={styles.intro}>
+            Go from source code to a running application on servers you own. Review the architecture, generate
+            portable configuration and deliver with GitHub Actions.
+          </p>
+          <div className={styles.heroActions}>
+            <Link
+              className={`primary-button ${styles.cta}`}
+              href="mailto:beta@ownlayer.com?subject=Ownlayer%20beta%20access"
+            >
+              Request beta access
+            </Link>
+            <Link className={`secondary-button ${styles.demoButton}`} href="/preview">
+              Explore demo
+            </Link>
+          </div>
+        </div>
+
+        <section className={styles.architecture} id="architecture" aria-labelledby="architecture-title">
+          <p className={styles.architectureLabel}>DEPLOYMENT PLAN / 01</p>
+          <h2 id="architecture-title">Source to production</h2>
+          <div className={styles.sourceFlow} aria-label="GitHub to build and test to GHCR">
+            <span>GitHub</span>
+            <span className={styles.flowArrow} aria-hidden="true">
+              →
+            </span>
+            <span>Build &amp; test</span>
+            <span className={styles.flowArrow} aria-hidden="true">
+              →
+            </span>
+            <span>GHCR</span>
+          </div>
+          <div className={styles.environments}>
+            <article className={styles.environment}>
+              <h3>Development VPS</h3>
+              <p>HTTPS / reverse proxy</p>
+              <p>FastAPI → PostgreSQL</p>
+              <span>Development deploy via GitHub Actions</span>
+            </article>
+            <article className={styles.environment}>
+              <h3>Production VPS</h3>
+              <p>HTTPS / reverse proxy</p>
+              <p>FastAPI → PostgreSQL</p>
+              <span>Approved artifact promotion</span>
+            </article>
+          </div>
+          <p className={styles.architectureNote}>
+            Customer-owned repository, registry and infrastructure. Exact hosting actions depend on project
+            configuration.
+          </p>
+        </section>
+      </section>
+
+      <section className={styles.workflow} id="how-it-works" aria-labelledby="workflow-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="workflow-title">Launch a system, not just a container.</h2>
+        </div>
+        <div className={styles.stageGrid}>
+          {stages.map((stage) => (
+            <article className={styles.stage} key={stage.number}>
+              <h3>
+                <span>{stage.number}</span> / {stage.title}
+              </h3>
+              <p>{stage.description}</p>
+            </article>
+          ))}
         </div>
       </section>
-      <section className="public-feature-grid" aria-label="Platform capabilities">
-        {features.map((feature) => (
-          <article className="panel public-feature" key={feature.title}>
-            <span className="public-feature-icon">{feature.icon}</span>
-            <h2>{feature.title}</h2>
-            <p>{feature.description}</p>
-          </article>
-        ))}
-      </section>
-      <footer className="public-footer">
-        <span>
-          Developers Hub <span>/</span> Internal developer platform
-        </span>
-        <span>Need an account? Contact your platform administrator.</span>
+
+      <footer className={styles.footer}>
+        <span>ownlayer&nbsp; / &nbsp;Customer-owned deployment automation</span>
+        <div className={styles.footerActions}>
+          <Link href="/login">Sign in</Link>
+          <ThemeToggle />
+          <span>Concept · Private beta</span>
+        </div>
       </footer>
     </main>
   );

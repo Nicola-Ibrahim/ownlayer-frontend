@@ -15,6 +15,7 @@ import type {
   WorkflowRun as Run,
   Deployment,
 } from "@/lib/api/contracts";
+import { ManagedDelivery } from "./managed-delivery";
 type Tab = "workflows" | "runs" | "deployments";
 
 export function DeliveryDashboard() {
@@ -448,6 +449,7 @@ export function DeliveryDashboard() {
           </>
         )}
       </section>
+      {repository && <ManagedDelivery repository={repository} isProjectAdmin={isProjectAdmin} />}
     </div>
   );
 }

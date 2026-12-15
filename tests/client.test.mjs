@@ -21,6 +21,27 @@ test("mutations preserve CSRF and same-origin transport; empty responses work", 
   };
   assert.equal(await client.api("projects/one/resources", { method: "POST", body: "{}" }), undefined);
 });
+test("binary uploads preserve their explicit archive content type and raw body", async () => {
+  client.beginSessionTransition();
+  client.setSession(envelope);
+  client.setActiveProject("one");
+  const archive = new Blob(["zip-bytes"]);
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, "/api/v1/projects/one/source-import/review");
+    assert.equal(init.headers.get("Content-Type"), "application/zip");
+    assert.equal(init.headers.get("X-CSRF-Token"), "synthetic-csrf");
+    assert.equal(init.body, archive);
+    return new Response(JSON.stringify({ import_id: "review-1" }));
+  };
+  assert.deepEqual(
+    await client.api("projects/one/source-import/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/zip" },
+      body: archive,
+    }),
+    { import_id: "review-1" },
+  );
+});
 test("late response is rejected after project/session generation changes", async () => {
   client.beginSessionTransition();
   client.setSession(envelope);
@@ -140,9 +161,10 @@ const proxyPolicyCompiled = ts.transpileModule(proxyPolicySource, {
 const proxyPolicy = await import(
   "data:text/javascript;base64," + Buffer.from(proxyPolicyCompiled).toString("base64")
 );
-test("CSRF token exemption is limited to login and authenticated CSRF bootstrap", () => {
+test("CSRF exemptions cover login, invitation acceptance, and authenticated CSRF bootstrap", () => {
   assert.equal(proxyPolicy.requiresCsrfToken("POST", "me/browser/csrf"), false);
   assert.equal(proxyPolicy.requiresCsrfToken("POST", "auth/login"), false);
+  assert.equal(proxyPolicy.requiresCsrfToken("POST", "auth/beta-invitations/accept"), false);
   assert.equal(proxyPolicy.requiresCsrfToken("POST", "auth/project"), true);
   assert.equal(proxyPolicy.requiresCsrfToken("GET", "projects"), false);
   assert.equal(proxyPolicy.requiresCsrfToken("PUT", "me/browser/csrf"), true);

@@ -38,9 +38,7 @@ export function ResourceDashboard() {
   const projectRole = principal?.memberships.find(
     (membership) => membership.project_id === project?.project_id,
   )?.role;
-  const canRequestResources =
-    ["admin", "developer"].includes(projectRole ?? "") &&
-    (principal?.scopes.includes("resources:write") ?? false);
+  const canRequestResources = ["admin", "developer"].includes(projectRole ?? "");
   const {
     resources,
     options,
@@ -219,12 +217,12 @@ export function ResourceDashboard() {
     <div className="content-wrap resource-route">
       <header className="page-heading">
         <div>
-          <div className="eyebrow">DEVELOPER PLATFORM</div>
+          <div className="eyebrow">PROJECT / RESOURCES</div>
           <h1>Your resources</h1>
           <p>Approved development databases, operation status and lease expiry.</p>
         </div>
         <span className="environment-pill">
-          {project?.configured ? "Project configured" : "Setup required"}
+          {project?.environments.length ? "Environments available" : "No environments"}
         </span>
       </header>
       {(actionError || connectionError) && (
@@ -251,7 +249,7 @@ export function ResourceDashboard() {
               <h2>Request a database</h2>
             </div>
           </div>
-          {!project?.configured && (
+          {!project?.environments.length && (
             <p className="notice-box">
               This project is not configured for self-service resources. Contact your platform administrator.
             </p>
@@ -363,7 +361,7 @@ export function ResourceDashboard() {
                   type="submit"
                   disabled={
                     busy ||
-                    !project?.configured ||
+                    !project?.environments.length ||
                     !environment ||
                     !name.trim() ||
                     !selectedOption?.requestable
@@ -448,11 +446,11 @@ export function ResourceDashboard() {
                     <div className={`operation-line operation-${operations[resource.id].status}`}>
                       Operation {operations[resource.id].action} · {operations[resource.id].status}
                       {operations[resource.id].error_code ? ` · ${operations[resource.id].error_code}` : ""} ·
-                      attempt {operations[resource.id].attempts} · stream{" "}
+                      attempt {operations[resource.id].attempts} · updates{" "}
                       {streamStates[operations[resource.id].id] ?? "not connected"}
                       {["unavailable", "timed out"].includes(streamStates[operations[resource.id].id]) && (
                         <button type="button" onClick={() => retryStream(operations[resource.id].id)}>
-                          Retry stream
+                          Retry updates
                         </button>
                       )}
                     </div>

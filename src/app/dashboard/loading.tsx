@@ -1,7 +1,7 @@
-export default function LoadingWorkspace() {
+export default function LoadingDashboard() {
   return (
     <div className="content-wrap">
-      <p role="status">Loading workspace…</p>
+      <p role="status">Loading Ownlayer…</p>
     </div>
   );
 }

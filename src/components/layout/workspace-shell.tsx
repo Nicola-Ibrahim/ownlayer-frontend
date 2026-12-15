@@ -9,17 +9,21 @@ import { useTheme } from "@/providers/theme-provider";
 
 const projectLinks = [
   ["overview", "Overview"],
-  ["repositories", "Repositories"],
+  ["services", "Services"],
+  ["environments", "Environments"],
+  ["integrations", "Source control"],
   ["delivery", "Delivery"],
-  ["resources", "Resources"],
+  ["infrastructure", "Infrastructure"],
   ["activity", "Activity"],
 ] as const;
-const administrationLinks = [
-  ["integrations", "Integrations"],
-  ["settings", "Project settings"],
+const developmentLinks = [
+  ["hosting", "Hosting setup"],
+  ["resources", "Temporary resources"],
 ] as const;
+const administrationLinks = [["settings", "Settings"]] as const;
 type NavName =
   | (typeof projectLinks)[number][0]
+  | (typeof developmentLinks)[number][0]
   | (typeof administrationLinks)[number][0]
   | "projects"
   | "account";
@@ -40,9 +44,29 @@ const navIcons: Record<NavName, React.ReactNode> = {
       <rect x="3" y="13" width="8" height="8" rx="1" />
     </svg>
   ),
-  repositories: (
+  services: (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 4h14v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6" />
+      <rect x="4" y="4" width="6" height="6" rx="1" />
+      <rect x="14" y="14" width="6" height="6" rx="1" />
+      <path d="M10 7h3a2 2 0 0 1 2 2v5M14 17h-3a2 2 0 0 1-2-2v-5" />
+    </svg>
+  ),
+  environments: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5h16v5H4zM4 14h16v5H4z" />
+      <path d="M8 7.5h.01M8 16.5h.01M12 7.5h5M12 16.5h5" />
+    </svg>
+  ),
+  infrastructure: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5h16v5H4zM4 14h16v5H4z" />
+      <path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6" />
+    </svg>
+  ),
+  hosting: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 20h16M6 17V9l6-5 6 5v8M9 17v-5h6v5" />
+      <path d="m10 8 2 2 4-4" />
     </svg>
   ),
   delivery: (
@@ -84,17 +108,34 @@ const NavIcon = ({ name }: { name: keyof typeof navIcons }) => (
   <span className="nav-icon">{navIcons[name]}</span>
 );
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
-  const { principal, projects, project, loading, transitioning, error, selectProject, signOut, refresh } =
-    useWorkspace();
+  const {
+    principal,
+    projects,
+    organizations,
+    project,
+    loading,
+    transitioning,
+    error,
+    selectProject,
+    signOut,
+    refresh,
+  } = useWorkspace();
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const [projectSearch, setProjectSearch] = useState("");
+  const [organizationSelection, setOrganizationSelection] = useState("");
+  const selectedOrganizationId =
+    organizationSelection || project?.organization_id || organizations[0]?.organization_id || "";
   useEffect(() => {
     if (!loading && !principal && (!error || error.startsWith("Your session ended")))
       router.replace(`/login?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`);
   }, [loading, principal, error, pathname, router]);
+  useEffect(() => {
+    const projectId = pathname.match(/^\/dashboard\/projects\/([^/]+)/)?.[1];
+    if (!loading && principal && projectId && project?.project_id !== projectId) {
+      void selectProject(projectId);
+    }
+  }, [loading, pathname, principal, project?.project_id, selectProject]);
   if (loading)
     return (
       <main className="center-screen">
@@ -105,7 +146,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     return (
       <main className="center-screen">
         <section className="panel">
-          <h1>{error ? "Workspace unavailable" : "Redirecting to sign in"}</h1>
+          <h1>{error ? "Ownlayer is unavailable" : "Redirecting to sign in"}</h1>
           {error ? (
             <>
               <p role="alert">{error}</p>
@@ -127,13 +168,15 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       : pathname === "/dashboard/account"
         ? "account"
         : projectPath?.split("/")[0] || "overview";
+  const activeLabel =
+    [...projectLinks, ...developmentLinks, ...administrationLinks].find(([id]) => id === active)?.[1] ??
+    "Overview";
   const scoped = (part: string) =>
     project
       ? `/dashboard/projects/${project.project_id}/${part === "overview" ? "" : part}`
       : "/dashboard/projects";
   const switchProject = (id: string) => {
     if (!id) return;
-    setProjectSearch("");
     if (isGlobal) void selectProject(id);
     else router.push(`/dashboard/projects/${id}`);
   };
@@ -142,12 +185,34 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       <a className="skip-link" href="#workspace-content">
         Skip to main content
       </a>
-      <div className={`shell ${collapsed ? "shell-collapsed" : ""}`}>
+      <div className="shell">
         <aside className="sidebar">
           <Link className="brand" href="/dashboard/projects">
-            <span className="brand-mark">DH</span>
-            <span className="brand-name">Developers Hub</span>
+            <span className="brand-mark">O</span>
+            <span className="brand-name">ownlayer</span>
           </Link>
+          <label className="switcher">
+            <small>Workspace</small>
+            <select
+              aria-label="Switch organization"
+              value={selectedOrganizationId}
+              disabled={transitioning || !organizations.length}
+              onChange={(event) => {
+                const organizationId = event.target.value;
+                setOrganizationSelection(organizationId);
+                const firstProject = projects.find((item) => item.organization_id === organizationId);
+                if (firstProject) switchProject(firstProject.project_id);
+                else if (!isGlobal) router.push("/dashboard/projects");
+              }}
+            >
+              {organizations.map((organization) => (
+                <option key={organization.organization_id} value={organization.organization_id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="nav-label">PROJECTS</div>
           <nav className="nav" aria-label="Global">
             <Link
               className={`nav-item ${isGlobal && active === "projects" ? "active" : ""}`}
@@ -158,30 +223,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <span>All projects</span>
             </Link>
           </nav>
-          <label className="switcher">
-            <small>Active project</small>
-            <input
-              list="workspace-projects"
-              aria-label="Search and switch project"
-              disabled={transitioning || !projects.length}
-              value={projectSearch || project?.name || ""}
-              onChange={(event) => {
-                const value = event.target.value;
-                setProjectSearch(value);
-                const match = projects.find((item) => item.name === value);
-                if (match) switchProject(match.project_id);
-              }}
-              onBlur={() => setProjectSearch("")}
-              placeholder="Search projects…"
-            />
-            <datalist id="workspace-projects">
-              {projects.map((item) => (
-                <option key={item.project_id} value={item.name} />
-              ))}
-            </datalist>
-          </label>
-          <div className="nav-label">PROJECT WORKSPACE</div>
-          <nav className="nav" aria-label="Project workspace">
+          <nav className="nav" aria-label="Project navigation">
             {projectLinks.map(([id, label]) => (
               <Link
                 key={id}
@@ -194,7 +236,21 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="nav-label">ADMINISTRATION</div>
+          <div className="nav-label">DEVELOPMENT TOOLS</div>
+          <nav className="nav" aria-label="Development tools">
+            {developmentLinks.map(([id, label]) => (
+              <Link
+                key={id}
+                className={`nav-item ${!isGlobal && active === id ? "active" : ""}`}
+                aria-current={!isGlobal && active === id ? "page" : undefined}
+                href={scoped(id)}
+              >
+                <NavIcon name={id} />
+                <span>{label}</span>
+              </Link>
+            ))}
+          </nav>
+          <div className="nav-label">MANAGEMENT</div>
           <nav className="nav" aria-label="Administration">
             {administrationLinks.map(([id, label]) => (
               <Link
@@ -208,23 +264,14 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="nav-label">ACCOUNT</div>
-          <nav className="nav" aria-label="Account">
-            <Link
-              className={`nav-item ${pathname === "/dashboard/account" ? "active" : ""}`}
-              aria-current={pathname === "/dashboard/account" ? "page" : undefined}
-              href="/dashboard/account"
-            >
-              <NavIcon name="account" />
-              <span>My account</span>
-            </Link>
-          </nav>
           <div className="sidebar-bottom">
-            <span className="avatar">{principal.user_name[0]?.toUpperCase()}</span>
-            <div className="user-copy">
-              <strong>{principal.user_name}</strong>
-              <span>{project?.name ?? "All projects"}</span>
-            </div>
+            <Link className="account-link" href="/dashboard/account" aria-label="My account">
+              <span className="avatar">{principal.user_name[0]?.toUpperCase()}</span>
+              <span className="user-copy">
+                <strong>{principal.user_name}</strong>
+                <span>{project?.name ?? "All projects"}</span>
+              </span>
+            </Link>
             <button
               className="icon-button"
               disabled={transitioning}
@@ -238,26 +285,37 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         <main id="workspace-content" className="main-content" tabIndex={-1}>
           <header className="topbar">
             <div className="breadcrumb">
-              <button
-                className="icon-button collapse-button"
-                onClick={() => setCollapsed(!collapsed)}
-                aria-label="Toggle sidebar"
-              >
-                <Icon name="panel" />
-              </button>
-              <Link href="/dashboard/projects">Workspace</Link>
+              <span>
+                {organizations.find((item) => item.organization_id === project?.organization_id)?.name ??
+                  "Workspace"}
+              </span>
               <span>/</span>
-              <strong>
-                {isGlobal
-                  ? active === "account"
-                    ? "My account"
-                    : "All projects"
-                  : (project?.name ?? "Loading project")}
-              </strong>
-              {!isGlobal && active !== "overview" && (
+              {pathname !== "/dashboard/account" ? (
+                <select
+                  className="breadcrumb-project-select"
+                  aria-label="Switch project"
+                  value={project?.project_id ?? ""}
+                  disabled={
+                    transitioning || !projects.some((item) => item.organization_id === selectedOrganizationId)
+                  }
+                  onChange={(event) => switchProject(event.target.value)}
+                >
+                  <option value="">All projects</option>
+                  {projects
+                    .filter((item) => item.organization_id === selectedOrganizationId)
+                    .map((item) => (
+                      <option key={item.project_id} value={item.project_id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              ) : (
+                <strong>{active === "account" ? "My account" : "All projects"}</strong>
+              )}
+              {!isGlobal && (
                 <>
                   <span>/</span>
-                  <strong>{active.replaceAll("-", " ")}</strong>
+                  <strong>{activeLabel}</strong>
                 </>
               )}
             </div>
@@ -284,7 +342,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           )}
           {transitioning ? (
             <p role="status" className="content-wrap">
-              Updating workspace session…
+              Switching project…
             </p>
           ) : (
             <div key={`${principal.session_id}:${project?.project_id ?? "global"}`}>{children}</div>

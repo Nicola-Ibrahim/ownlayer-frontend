@@ -9,7 +9,7 @@ type ProgressState = "connecting" | "connected" | "reconnecting" | "timed out" |
 type FollowOptions = {
   operationId: string;
   statusUrl: string;
-  eventsUrl: string;
+  eventsUrl?: string;
   signal: AbortSignal;
   onOperation: (operation: Operation) => void;
   onState: (state: ProgressState) => void;
@@ -39,7 +39,33 @@ export async function followOperation({
 }: FollowOptions) {
   if (!/^[0-9a-f-]{36}$/i.test(operationId)) throw new Error("Operation identifier is invalid");
   validateOperationUrl(statusUrl, operationId, "");
-  const safeEvents = validateOperationUrl(eventsUrl, operationId, "/events");
+  const safeEvents = eventsUrl ? validateOperationUrl(eventsUrl, operationId, "/events") : null;
+
+  if (!safeEvents) {
+    let failures = 0;
+    while (!signal.aborted) {
+      onState(failures ? "reconnecting" : "connecting");
+      try {
+        const operation = await getOperation(operationId, signal);
+        if (signal.aborted || operation.id !== operationId) return;
+        failures = 0;
+        onOperation(operation);
+        if (terminalStatuses.has(operation.status)) {
+          onState("closed");
+          onTerminal(operation);
+          return;
+        }
+        onState("connected");
+        await waitForNextPoll(signal, 2500);
+      } catch (error) {
+        if (signal.aborted || isStaleRequest(error)) return;
+        failures += 1;
+        onState(failures < 3 ? "reconnecting" : "unavailable");
+        await waitForNextPoll(signal, Math.min(1000 * 2 ** failures, 8000));
+      }
+    }
+    return;
+  }
 
   let lastEventId: string | undefined;
   let failures = 0;
@@ -116,4 +142,17 @@ export async function followOperation({
     }
   }
   if (!signal.aborted) onState("unavailable");
+}
+
+function waitForNextPoll(signal: AbortSignal, delay: number) {
+  return new Promise<void>((resolve) => {
+    if (signal.aborted) return resolve();
+    const finish = () => {
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = window.setTimeout(finish, delay);
+    signal.addEventListener("abort", finish, { once: true });
+  });
 }

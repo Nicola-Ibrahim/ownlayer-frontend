@@ -69,9 +69,9 @@ export default function PreviewPage() {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">WORKSPACE DIRECTORY</div>
+              <div className="eyebrow">PROJECT DIRECTORY</div>
               <h1>All projects</h1>
-              <p>Browse five sample engineering workspaces and open their dashboards.</p>
+              <p>Browse five fictional projects and open their dashboards.</p>
             </div>
             <span className="tag">5 sample projects</span>
           </header>
@@ -117,7 +117,7 @@ export default function PreviewPage() {
                       go("overview");
                     }}
                   >
-                    Open project workspace →
+                    Open project →
                   </button>
                 </div>
               </article>
@@ -128,9 +128,9 @@ export default function PreviewPage() {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">PROJECT WORKSPACE / OVERVIEW</div>
+              <div className="eyebrow">PROJECT / OVERVIEW</div>
               <h1>{project.name}</h1>
-              <p>{project.team} · Development workspace at a glance.</p>
+              <p>{project.team} · Development environment at a glance.</p>
             </div>
             <div className="actions">
               {button("Refresh overview")}
@@ -237,7 +237,7 @@ export default function PreviewPage() {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">PROJECT WORKSPACE / SOURCE CONTROL</div>
+              <div className="eyebrow">PROJECT / SOURCE CONTROL</div>
               <h1>{repository || "Repositories"}</h1>
               <p>
                 {repository
@@ -312,7 +312,7 @@ export default function PreviewPage() {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">PROJECT WORKSPACE / CI/CD</div>
+              <div className="eyebrow">PROJECT / DELIVERY</div>
               <h1>Delivery</h1>
               <p>Workflows, runs and deployments across connected repositories.</p>
             </div>
@@ -395,7 +395,7 @@ export default function PreviewPage() {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">PROJECT WORKSPACE / INFRASTRUCTURE</div>
+              <div className="eyebrow">PROJECT / INFRASTRUCTURE</div>
               <h1>Resources</h1>
               <p>Temporary databases and their lifecycle in {project.name}.</p>
             </div>
@@ -462,7 +462,7 @@ export default function PreviewPage() {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">PROJECT WORKSPACE / AUDIT TRAIL</div>
+              <div className="eyebrow">PROJECT / ACTIVITY</div>
               <h1>Activity</h1>
               <p>Recent resource and delivery events across {project.name}.</p>
             </div>
@@ -527,7 +527,7 @@ export default function PreviewPage() {
                   </div>
                   {status(state)}
                 </div>
-                <p>Workspace: {project.name} · Last checked 4 minutes ago</p>
+                <p>Project: {project.name} · Last checked 4 minutes ago</p>
                 {button(state === "Connected" ? "Manage connection" : "Connect")}
               </section>
             ))}

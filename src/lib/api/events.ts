@@ -7,13 +7,26 @@ export async function streamOperationEvents(
   lastEventId?: string,
   onOpen?: () => void,
 ) {
+  return streamEvents(
+    eventsUrl,
+    /^\/api\/v1\/operations\/[0-9a-f-]+\/events$/i,
+    signal,
+    onEvent,
+    lastEventId,
+    onOpen,
+  );
+}
+
+export async function streamEvents(
+  eventsUrl: string,
+  allowedPath: RegExp,
+  signal: AbortSignal,
+  onEvent: (event: { id?: string; type: string; data: string }) => void,
+  lastEventId?: string,
+  onOpen?: () => void,
+) {
   const url = new URL(eventsUrl, window.location.origin);
-  if (
-    url.origin !== window.location.origin ||
-    !/^\/api\/v1\/operations\/[0-9a-f-]+\/events$/i.test(url.pathname) ||
-    url.search ||
-    url.hash
-  )
+  if (url.origin !== window.location.origin || !allowedPath.test(url.pathname) || url.search || url.hash)
     throw new Error("The operation event URL is not an allowed same-origin route");
   const headers = new Headers({ Accept: "text/event-stream" });
   if (lastEventId) headers.set("Last-Event-ID", lastEventId);

@@ -4,19 +4,13 @@ const projectId = "8f99a1ef-514b-4e16-9fbe-55bb7339a5d1";
 const repositoryId = "5b7f95eb-a488-40a4-bf28-6b13ac77373b";
 const project = {
   project_id: projectId,
+  organization_id: "3ba52ee4-60c4-48b0-98bb-b8ac9fe6d0f0",
   name: "Permissions Project",
-  configured: true,
   environments: [],
 };
 const principal = {
   user_id: "7bdd578f-a1c8-4ed2-83d1-3a4b62219bde",
-  user_name: "developer-user",
   session_id: "e6a979c5-398c-41d4-8e36-9a9fc91ca7d1",
-  project_id: projectId,
-  project_name: project.name,
-  role: "developer",
-  scopes: ["projects:read"],
-  memberships: [{ project_id: projectId, project_name: project.name, role: "developer" }],
 };
 const workflow = {
   id: "build.yml",
@@ -51,7 +45,21 @@ async function openDeliveryWithRole(page: import("@playwright/test").Page, role:
     const pathname = new URL(request.url()).pathname;
     let body: unknown;
     if (pathname === "/api/v1/me/browser" || pathname === "/api/v1/me/browser/csrf") body = envelope;
+    else if (pathname === "/api/v1/me/profile")
+      body = { user_id: principal.user_id, username: "developer-user", display_name: null };
+    else if (pathname === "/api/v1/organizations")
+      body = [
+        {
+          organization_id: project.organization_id,
+          name: "Test Org",
+          role: "owner",
+          max_projects: null,
+          max_members: null,
+        },
+      ];
     else if (pathname === "/api/v1/projects") body = [project];
+    else if (pathname === `/api/v1/projects/${projectId}/members`)
+      body = [{ user_id: principal.user_id, username: "developer-user", role: "developer", is_active: true }];
     else if (pathname === `/api/v1/projects/${projectId}`) body = project;
     else if (pathname === `/api/v1/projects/${projectId}/repositories`) body = [repository];
     else if (pathname.endsWith(`/repositories/${repositoryId}/workflows`)) body = [workflow];

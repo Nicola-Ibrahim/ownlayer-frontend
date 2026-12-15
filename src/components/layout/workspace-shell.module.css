@@ -13,20 +13,21 @@
   gap: 12px;
   width: 244px;
   height: 100vh;
-  padding: 20px 12px;
+  padding: 16px;
   overflow: auto;
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--color-surface-subtle);
   border-right: 1px solid var(--color-border);
 }
 :global(.brand) {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 2px 8px 10px;
-  font-size: 16px;
+  gap: 8px;
+  padding: 0 0 8px;
+  color: var(--color-brand);
+  font-size: 29px;
   font-weight: 650;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
 }
 :global(.brand-mark) {
   display: grid;
@@ -35,12 +36,13 @@
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  color: var(--button-text, var(--color-background));
-  background: var(--color-text);
   font:
     700 11px var(--font-geist-mono),
     ui-monospace,
     monospace;
+  background: var(--color-brand);
+  color: var(--color-brand-on);
+  display: none;
 }
 :global(.brand-light) {
   font-weight: 400;
@@ -55,10 +57,14 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+:global(.nav-label) {
+  padding-right: 0;
+  padding-left: 0;
+}
 :global(.switcher) {
   display: grid;
   gap: 6px;
-  padding: 3px 4px 8px;
+  padding: 3px 0 8px;
 }
 :global(.switcher input),
 :global(.switcher select) {
@@ -71,20 +77,20 @@
 }
 :global(.nav) {
   display: grid;
-  gap: 2px;
+  gap: 8px;
   margin: 0;
 }
 :global(.nav-item) {
   display: flex;
-  width: 100%;
+  width: min(208px, 100%);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 36px;
   padding: 8px 10px;
   border: 0;
   border-radius: 6px;
   color: var(--color-text-muted);
-  background: transparent;
+  background: var(--color-surface);
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -96,11 +102,10 @@
 }
 :global(.nav-item.active) {
   color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
-  box-shadow: inset 2px 0 var(--color-accent);
+  background: var(--color-selection);
 }
 :global(.nav-item .nav-icon) {
-  display: inline-grid;
+  display: none;
   flex: 0 0 17px;
   place-items: center;
   width: 17px;
@@ -124,30 +129,13 @@
   padding: 14px 8px 0;
   border-top: 1px solid var(--color-border);
 }
-:global(.shell-collapsed .sidebar) {
-  flex-basis: 64px;
-  width: 64px;
-  padding-right: 10px;
-  padding-left: 10px;
-}
-:global(.shell-collapsed .brand) {
-  justify-content: center;
-  padding-right: 0;
-  padding-left: 0;
-}
-:global(.shell-collapsed .brand-name),
-:global(.shell-collapsed .sidebar .nav-label),
-:global(.shell-collapsed .switcher),
-:global(.shell-collapsed .user-copy) {
-  display: none;
-}
-:global(.shell-collapsed .nav-item) {
-  justify-content: center;
-  gap: 0;
-  font-size: 0;
-}
-:global(.shell-collapsed .nav-item .nav-icon) {
-  flex-basis: 20px;
+:global(.account-link) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text);
 }
 :global(.avatar) {
   display: grid;
@@ -207,10 +195,9 @@
   justify-content: space-between;
   gap: 14px;
   height: 58px;
-  padding: 0 28px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-background) 94%, transparent);
-  backdrop-filter: blur(10px);
+  background: var(--color-surface-subtle);
 }
 :global(.breadcrumb) {
   display: flex;
@@ -218,7 +205,7 @@
   align-items: center;
   gap: 9px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 :global(.breadcrumb strong) {
   overflow: hidden;
@@ -232,6 +219,16 @@
 }
 :global(.breadcrumb > span) {
   color: var(--color-text-muted);
+}
+:global(.breadcrumb-project-select) {
+  width: auto;
+  max-width: min(250px, 30vw);
+  padding: 0 16px 0 0;
+  border: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  font: inherit;
+  font-size: inherit;
 }
 :global(.topbar-right),
 :global(.top-actions),
@@ -253,7 +250,7 @@
   max-width: 1450px;
   min-width: 0;
   margin: 0 auto;
-  padding: 32px 36px 64px;
+  padding: 32px 32px 64px;
 }
 :global(.page-heading) {
   display: flex;
@@ -274,7 +271,7 @@
 }
 :global(.eyebrow) {
   margin-bottom: 7px;
-  color: var(--color-accent);
+  color: var(--color-brand);
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.11em;

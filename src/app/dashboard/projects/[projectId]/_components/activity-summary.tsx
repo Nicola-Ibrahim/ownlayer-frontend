@@ -9,7 +9,7 @@ export function ActivitySummary() {
         <h2>Recent activity</h2>
         <Link href={`/dashboard/projects/${project?.project_id ?? ""}/activity`}>View activity →</Link>
       </div>
-      <p className="identity-muted">The backend does not currently expose a project activity feed.</p>
+      <p className="identity-muted">Project activity is unavailable.</p>
     </section>
   );
 }

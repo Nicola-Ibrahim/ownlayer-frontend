@@ -1,17 +1,18 @@
 "use client";
-import "./login-presentation.module.css";
-import { FormEvent, useEffect, useState } from "react";
+import styles from "./login-presentation.module.css";
+import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useRouter, useSearchParams } from "next/navigation";
-import { beginSessionTransition, setSession, setActiveProject } from "@/lib/api/client";
+import { beginSessionTransition, setSession } from "@/lib/api/client";
 import { getBrowserSession, login } from "@/lib/api/identity";
-import { listProjects, selectProject } from "@/lib/api/projects";
+
 function safeNext(value: string | null) {
   return value && /^\/dashboard(?:\/|\?|$)/i.test(value) && !value.startsWith("//") && !value.includes("\\")
     ? value
     : "/dashboard/projects";
 }
+
 export default function LoginForm() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -19,6 +20,7 @@ export default function LoginForm() {
   const [error, setError] = useState("");
   const router = useRouter();
   const search = useSearchParams();
+
   useEffect(() => {
     let active = true;
     void getBrowserSession()
@@ -30,22 +32,15 @@ export default function LoginForm() {
       active = false;
     };
   }, [router, search]);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
     setBusy(true);
     setError("");
     beginSessionTransition();
     try {
       const envelope = await login(username, password);
       setSession(envelope);
-      const projects = await listProjects();
-      const selected =
-        projects.find((p) => p.project_id === envelope.principal.project_id) ?? projects[0] ?? null;
-      setActiveProject(selected?.project_id ?? null);
-      if (selected && selected.project_id !== envelope.principal.project_id) {
-        const switched = await selectProject(selected.project_id);
-        setSession(switched);
-      }
       router.replace(safeNext(search.get("next")));
       router.refresh();
     } catch (cause) {
@@ -55,55 +50,67 @@ export default function LoginForm() {
       setBusy(false);
     }
   }
+
   return (
-    <main className="login-screen">
-      <section className="login-card">
+    <main className={styles.screen}>
+      <header className={styles.header}>
+        <Link className={styles.wordmark} href="/" aria-label="Ownlayer home">
+          ownlayer
+        </Link>
+        <span className={styles.breadcrumb}>Account / Sign in</span>
         <ThemeToggle />
-        <Link className="brand login-brand" href="/">
-          <span className="brand-mark">DH</span>
-          <span>
-            Developers <span className="brand-light">Hub</span>
-          </span>
-        </Link>
-        <div className="login-overline">INTERNAL DEVELOPER PLATFORM</div>
-        <h1>Sign in</h1>
-        <p className="login-intro">Use your company account to access your authorized project workspaces.</p>
-        {error && (
-          <p role="alert" className="login-error">
-            {error}
-          </p>
-        )}
-        <form onSubmit={submit} className="login-form">
-          <label htmlFor="username">
-            Username
-            <input
-              id="username"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-          </label>
-          <label htmlFor="password">
-            Password
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </label>
-          <button className="primary-button login-button" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in →"}
-          </button>
-        </form>
-        <Link className="secondary-button login-button" href="/preview">
-          Explore the full sample workspace →
-        </Link>
-        <p className="login-footnote">Need access? Contact your platform administrator.</p>
-      </section>
+      </header>
+      <div className={styles.content}>
+        <section className={styles.card} aria-labelledby="login-title">
+          <h1 id="login-title">Sign in to Ownlayer</h1>
+          <p className={styles.intro}>Use your Ownlayer account to manage your projects.</p>
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
+          <form onSubmit={submit} className={styles.form}>
+            <label htmlFor="username">
+              Username
+              <input
+                id="username"
+                autoComplete="username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                required
+              />
+              <span className={styles.fieldHint}>Your invitation username</span>
+            </label>
+            <label htmlFor="password">
+              Password
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+              <span className={styles.fieldHint}>Enter your password</span>
+            </label>
+            <div className={styles.actions}>
+              <button className={`primary-button ${styles.submitButton}`} disabled={busy}>
+                {busy ? "Signing in…" : "Sign in"}
+              </button>
+              <Link className={`secondary-button ${styles.inviteButton}`} href="/accept-invitation">
+                Accept invitation
+              </Link>
+            </div>
+          </form>
+          <p className={styles.footnote}>Access is invitation-only during beta.</p>
+        </section>
+        <aside className={styles.context}>
+          <p className={styles.contextLabel}>ACCOUNT</p>
+          <h2>Your account</h2>
+          <p>Use your Ownlayer credentials to sign in. GitHub authorization happens inside a project.</p>
+          <p className={styles.contextNote}>GitHub is not used as social login.</p>
+        </aside>
+      </div>
     </main>
   );
 }

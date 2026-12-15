@@ -1,6 +1,6 @@
-# 🖥️ Developers-Hub Dashboard
+# Ownlayer frontend
 
-**A project-centric control plane for repositories, delivery and temporary infrastructure.**
+**Customer-owned application delivery. Your code. Your infrastructure. Your control.**
 
 `Next.js 16` · `React 19` · `TypeScript` · `App Router` · `CSS`
 
@@ -8,16 +8,17 @@
 
 ## What developers see
 
-| Workspace             | Capability                                                                                                                                |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Projects**          | Searchable directory of accessible projects at `/dashboard/projects`                                                                      |
-| **Project workspace** | Overview, repositories, GitHub delivery, resources, activity availability, integrations and settings at `/dashboard/projects/[projectId]` |
-| **Resources**         | Request databases, inspect status, extend leases, reveal connections and delete                                                           |
-| **Delivery**          | Repository workflows, runs, logs and deployment status from GitHub Actions                                                                |
-| **Account**           | Sign in, profile, password, sessions, tokens and security history                                                                         |
-| **Sample workspace**  | Five-project fictional, read-only workspace at `/preview` (also linked from `/demo`) — no backend access required                         |
+| Area                    | Capability                                                                                                                                                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public product site** | Ownlayer positioning, customer ownership, the Connect → Configure → Deploy → Operate journey, theme switching and an illustrative delivery path                                                                              |
+| **Projects**            | Searchable directory of accessible projects at `/dashboard/projects`; organization and project creation are supported by the current backend API                                                                             |
+| **Project workspace**   | Overview, GitHub and local source import, source inspection, service and environment management, customer VPS infrastructure, hosting setup, delivery, temporary resources and settings at `/dashboard/projects/[projectId]` |
+| **Resources**           | Request databases, inspect status, extend leases, reveal connections and delete                                                                                                                                              |
+| **Delivery**            | Repository workflows, runs, logs and deployment status from GitHub Actions                                                                                                                                                   |
+| **Account**             | Invitation acceptance, sign in, profile, password and active session management                                                                                                                                              |
+| **Sample workspace**    | Fictional, read-only workspace at `/preview` — no backend access required                                                                                                                                                    |
 
-See the [page-by-page design map](docs/design-map.md) for the mapping from every supplied ZIP screen to its application route and route-local component.
+See [DESIGN.md](DESIGN.md) for the approved Figma screen inventory and [page-by-page design map](docs/design-map.md) for the route and component mapping. The separate `/preview` route uses fictional ZIP fixtures and remains isolated from authenticated operations.
 
 ## Frontend architecture
 
@@ -33,11 +34,13 @@ The current project routing, operation stream sequence and verified backend cont
 
 ### Key UI boundaries
 
-- **Identity:** the server manages an HttpOnly session cookie; browser mutations use an in-memory CSRF token. Session and project contracts live in `src/lib/api/identity.ts` and `projects.ts`.
-- **Project switching:** URLs select the session project through the existing backend contract; the workspace provider rejects stale state after user/project changes.
+- **Identity:** the server manages an HttpOnly session cookie; browser mutations use an in-memory CSRF token. Beta invitation acceptance and username/password login are separate from GitHub authorization. Session and project contracts live in `src/lib/api/identity.ts` and `projects.ts`.
+- **Project switching:** the selected project is local route context. Project-scoped requests use its URL identifier; the backend continues to authorize each request. The workspace provider rejects stale responses after user/project changes.
 - **Secrets:** resource connection credentials are requested only when the user opens the connection view.
 - **Permissions:** the UI reflects allowed operations but never replaces backend authorization checks.
 - **Progress:** provisioning and deletion use accepted operation IDs and URLs; lease renewal is synchronous and updates from its returned resource. The shared operation follower validates same-origin paths, forwards Last-Event-ID, guards status snapshots against newer stream events, and reconciles the affected resource after a terminal event. See [backend contract gaps](docs/backend-contract-gaps.md) for the current limits on operation discovery and repository editor capabilities.
+- **Hosting setup:** source preparation results feed the supported FastAPI/VPS blueprint. VPS private keys are submitted once and cleared from the browser form; verification and runtime configuration use backend operation status. The configuration proposal is reviewed and merged in GitHub before delivery credentials or environments are configured.
+- **Local source import:** ZIP bytes are uploaded through the same-origin proxy for backend review. The page displays per-file warnings and requires archive exclusions or explicit acknowledgements before publishing to a new private GitHub repository. The backend's filename checks are indicators only and do not guarantee that credentials are absent.
 
 ### Server-side API proxy
 
@@ -77,7 +80,7 @@ To run the complete core stack from the repository root, use:
 ./scripts/dev.sh up
 ```
 
-The demo is available without an account. Actual infrastructure actions require an operator-created account, authorized project and enabled provider.
+The demo is available without an account and uses fictional local data. Actual infrastructure actions require an invited account, authorized project and enabled provider.
 
 ## Code map
 
@@ -92,7 +95,7 @@ The demo is available without an account. Actual infrastructure actions require 
 | API proxy                                    | [`src/app/api/v1/`](src/app/api/v1/)                                                                                                                                                            |
 | Shared design tokens                         | [`src/styles/tokens.css`](src/styles/tokens.css) · Global reset                                                                                                                                 | [`src/app/globals.css`](src/app/globals.css) · Shared presentation and route-owned CSS Modules cover their respective styles |
 
-CI runs formatting checks, ESLint, TypeScript, Node API-client regressions, the Playwright preview smoke flow, and a production build.
+CI runs formatting checks, ESLint, TypeScript, Node API-client regressions, Playwright browser flows for the public experience, authentication, onboarding, project switching, permissions, resource renewal and demo isolation, and a production build. These browser tests use mocked API responses; they are not live backend integration tests.
 
 ## Verify
 
@@ -105,6 +108,6 @@ npm run test:e2e
 npm run build
 ```
 
-Delivery and repository actions require the configured backend GitHub connector. The frontend does not create applications, deploy arbitrary images, or expose project creation because those capabilities are not part of the verified contract.
+Delivery and repository actions require the configured backend GitHub connector. Invitation acceptance, username/password sign-in, organization and project creation, official GitHub authorization, repository discovery and repository association use the current backend routes. The frontend does not deploy arbitrary images or simulate successful infrastructure operations. Repository editor controls require the backend to return effective repository capabilities; until then, only project administrators receive those controls.
 
 For server-side contracts, security and provisioning workflows, see the [Backend README](../backend/README.md).

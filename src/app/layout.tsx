@@ -18,8 +18,9 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Developers Hub · Developer platform",
-  description: "Project workspaces for repositories, delivery and temporary development resources.",
+  title: "Ownlayer · Your code. Your infrastructure. Your control.",
+  description:
+    "Connect your source code, configure application hosting and manage delivery on infrastructure you own.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
