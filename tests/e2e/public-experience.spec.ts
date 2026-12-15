@@ -7,7 +7,7 @@ test("Ownlayer landing stays readable across themes and mobile widths", async ({
     page.getByRole("heading", { name: "Your code. Your infrastructure. Your control." }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
-  await expect(page.getByRole("link", { name: "Explore demo" }).first()).toHaveAttribute("href", "/preview");
+  await expect(page.getByRole("link", { name: "Explore demo" })).toHaveCount(0);
   await expect(page.getByText(/as you operate/i)).toBeVisible();
 
   await page.getByRole("button", { name: "Switch to light theme" }).click();

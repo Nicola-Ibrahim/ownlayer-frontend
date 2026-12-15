@@ -186,6 +186,15 @@
   flex: 1;
   min-width: 0;
 }
+:global(.sample-workspace-banner) {
+  margin: 16px 32px 0;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 32%, var(--color-border));
+  border-radius: var(--radius-sm);
+  color: var(--color-brand);
+  background: color-mix(in srgb, var(--color-brand) 8%, var(--color-surface));
+  font-size: 12px;
+}
 :global(.topbar) {
   position: sticky;
   z-index: 5;

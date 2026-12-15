@@ -1,4 +1,5 @@
 "use client";
+import { getSampleApiResponse, isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
 type SessionEnvelope = { csrf_token?: string };
 export class ApiError extends Error {
   constructor(
@@ -43,6 +44,7 @@ export function handleAuthenticationExpired() {
   onExpired?.();
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (isSampleWorkspaceEnabled()) return getSampleApiResponse(path, init) as T;
   const requestGeneration = generation;
   const pathProject = /^projects\/([^/]+)/.exec(path)?.[1];
   const ensureCurrent = () => {

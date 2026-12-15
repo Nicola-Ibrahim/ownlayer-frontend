@@ -8,17 +8,17 @@
 
 ## What developers see
 
-| Area                    | Capability                                                                                                                                                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Public product site** | Ownlayer positioning, customer ownership, the Connect → Configure → Deploy → Operate journey, theme switching and an illustrative delivery path                                                                              |
-| **Projects**            | Searchable directory of accessible projects at `/dashboard/projects`; organization and project creation are supported by the current backend API                                                                             |
-| **Project workspace**   | Overview, GitHub and local source import, source inspection, service and environment management, customer VPS infrastructure, hosting setup, delivery, temporary resources and settings at `/dashboard/projects/[projectId]` |
-| **Resources**           | Request databases, inspect status, extend leases, reveal connections and delete                                                                                                                                              |
-| **Delivery**            | Repository workflows, runs, logs and deployment status from GitHub Actions                                                                                                                                                   |
-| **Account**             | Invitation acceptance, sign in, profile, password and active session management                                                                                                                                              |
-| **Sample workspace**    | Fictional, read-only workspace at `/preview` — no backend access required                                                                                                                                                    |
+| Area                       | Capability                                                                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public product site**    | Ownlayer positioning, customer ownership, the Connect → Configure → Deploy → Operate journey, theme switching and an illustrative delivery path                                                                              |
+| **Projects**               | Searchable directory of accessible projects at `/dashboard/projects`; organization and project creation are supported by the current backend API                                                                             |
+| **Project workspace**      | Overview, GitHub and local source import, source inspection, service and environment management, customer VPS infrastructure, hosting setup, delivery, temporary resources and settings at `/dashboard/projects/[projectId]` |
+| **Resources**              | Request databases, inspect status, extend leases, reveal connections and delete                                                                                                                                              |
+| **Delivery**               | Repository workflows, runs, logs and deployment status from GitHub Actions                                                                                                                                                   |
+| **Account**                | Invitation acceptance, sign in, profile, password and active session management                                                                                                                                              |
+| **Local sample workspace** | Development-only read-only sample data inside the real dashboard; enter from the sign-in page                                                                                                                                |
 
-See [DESIGN.md](DESIGN.md) for the approved Figma screen inventory and [page-by-page design map](docs/design-map.md) for the route and component mapping. The separate `/preview` route uses fictional ZIP fixtures and remains isolated from authenticated operations.
+See [DESIGN.md](DESIGN.md) for the approved Figma screen inventory and [page-by-page design map](docs/design-map.md) for the route and component mapping. The local sample workspace is available only in development and never sends requests or changes to the backend.
 
 ## Frontend architecture
 
@@ -80,7 +80,7 @@ To run the complete core stack from the repository root, use:
 ./scripts/dev.sh up
 ```
 
-The demo is available without an account and uses fictional local data. Actual infrastructure actions require an invited account, authorized project and enabled provider.
+For local UI work, choose **Enter sample workspace** on the sign-in page. It opens the real dashboard with fictional read-only data; sample mode is unavailable in production. To use live backend data and actions, sign in with an invited account and authorized project.
 
 ## Code map
 
@@ -95,7 +95,7 @@ The demo is available without an account and uses fictional local data. Actual i
 | API proxy                                    | [`src/app/api/v1/`](src/app/api/v1/)                                                                                                                                                            |
 | Shared design tokens                         | [`src/styles/tokens.css`](src/styles/tokens.css) · Global reset                                                                                                                                 | [`src/app/globals.css`](src/app/globals.css) · Shared presentation and route-owned CSS Modules cover their respective styles |
 
-CI runs formatting checks, ESLint, TypeScript, Node API-client regressions, Playwright browser flows for the public experience, authentication, onboarding, project switching, permissions, resource renewal and demo isolation, and a production build. These browser tests use mocked API responses; they are not live backend integration tests.
+CI runs formatting checks, ESLint, TypeScript, Node API-client regressions, Playwright browser flows for the public experience, authentication, onboarding, project switching, permissions, resource renewal, the local sample workspace and retired demo URLs, and a production build. These browser tests use mocked API responses; they are not live backend integration tests.
 
 ## Verify
 

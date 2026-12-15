@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
 import { Icon } from "@/components/ui/icon";
 import { useTheme } from "@/providers/theme-provider";
 
@@ -123,6 +124,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const sampleMode = isSampleWorkspaceEnabled();
   const [organizationSelection, setOrganizationSelection] = useState("");
   const selectedOrganizationId =
     organizationSelection || project?.organization_id || organizations[0]?.organization_id || "";
@@ -335,6 +337,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
           </header>
+          {sampleMode && (
+            <div className="sample-workspace-banner" role="status">
+              Sample workspace · read only · changes are not sent to your backend
+            </div>
+          )}
           {error && (
             <div className="alert error" role="alert">
               {error}

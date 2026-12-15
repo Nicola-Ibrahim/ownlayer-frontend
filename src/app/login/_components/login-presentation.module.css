@@ -127,6 +127,16 @@
   color: var(--color-text-muted);
   font-size: 12px;
 }
+.sampleEntry {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.sampleEntry a {
+  color: var(--color-brand);
+}
 
 .error {
   margin: 0 0 16px;

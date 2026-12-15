@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 
-type StatusBadgeProps =
-  | { variant: "resource"; status: string; children: ReactNode }
-  | { variant: "tag"; tone?: "good" | "bad"; children: ReactNode };
+type StatusBadgeProps = { variant: "resource"; status: string; children: ReactNode };
 
 export function StatusBadge(props: StatusBadgeProps) {
   if (props.variant === "resource") {
@@ -23,7 +21,4 @@ export function StatusBadge(props: StatusBadgeProps) {
       </span>
     );
   }
-
-  const toneClass = props.tone === "good" ? "preview-good" : props.tone === "bad" ? "preview-bad" : "";
-  return <span className={`tag ${toneClass}`}>{props.children}</span>;
 }

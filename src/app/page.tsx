@@ -33,9 +33,6 @@ export default function Home() {
           <a href="#architecture">Documentation</a>
         </nav>
         <div className={styles.headerActions}>
-          <Link className={`secondary-button ${styles.demoButton}`} href="/preview">
-            Explore demo
-          </Link>
           <Link
             className={`primary-button ${styles.cta}`}
             href="mailto:beta@ownlayer.com?subject=Ownlayer%20beta%20access"
@@ -64,9 +61,9 @@ export default function Home() {
             >
               Request beta access
             </Link>
-            <Link className={`secondary-button ${styles.demoButton}`} href="/preview">
-              Explore demo
-            </Link>
+            <a className={`secondary-button ${styles.demoButton}`} href="#how-it-works">
+              How it works
+            </a>
           </div>
         </div>
 

@@ -24,6 +24,15 @@ import {
 } from "@/lib/api/identity";
 import type { ProjectMember } from "@/lib/api/identity";
 import { listProjects } from "@/lib/api/projects";
+import {
+  SAMPLE_MODE_KEY,
+  SAMPLE_PROJECT_ID,
+  isSampleWorkspaceEnabled,
+  sampleOrganization,
+  samplePrincipal,
+  sampleProject,
+  sampleProjects,
+} from "@/lib/api/sample-workspace";
 
 type Workspace = {
   principal: BrowserPrincipal | null;
@@ -64,6 +73,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
+    if (isSampleWorkspaceEnabled()) {
+      setPrincipal(samplePrincipal);
+      setOrganizations([sampleOrganization]);
+      setProjects(sampleProjects);
+      setProject(sampleProject);
+      setActiveProject(SAMPLE_PROJECT_ID);
+      setError("");
+      setLoading(false);
+      return;
+    }
     const sequence = ++refreshSequence.current;
     const gen = apiGeneration();
     const current = () =>
@@ -123,7 +142,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setError("Your session ended. Sign in again to continue.");
     });
     queueMicrotask(() => {
-      if (mounted.current) void refresh();
+      if (!mounted.current) return;
+      if (process.env.NODE_ENV === "development") {
+        if (new URLSearchParams(window.location.search).get("sample") === "1")
+          window.sessionStorage.setItem(SAMPLE_MODE_KEY, "enabled");
+        if (isSampleWorkspaceEnabled()) {
+          void refresh();
+          return;
+        }
+      }
+      void refresh();
     });
     return () => {
       mounted.current = false;
@@ -136,6 +164,19 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const next = projects.find((item) => item.project_id === id);
       if (transitionLock.current || !next || id === project?.project_id) return;
+      if (isSampleWorkspaceEnabled()) {
+        setProject(next);
+        setActiveProject(id);
+        setPrincipal((current) =>
+          current
+            ? {
+                ...current,
+                memberships: [{ project_id: id, project_name: next.name, role: "admin" }],
+              }
+            : current,
+        );
+        return;
+      }
       transitionLock.current = true;
       setTransitioning(true);
       const gen = advanceApiGeneration();
@@ -175,6 +216,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (transitionLock.current) return;
+    if (isSampleWorkspaceEnabled()) {
+      window.sessionStorage.removeItem(SAMPLE_MODE_KEY);
+      clear();
+      return;
+    }
     transitionLock.current = true;
     setTransitioning(true);
     const gen = beginAuthenticatedMutation();

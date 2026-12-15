@@ -303,8 +303,7 @@
   background: color-mix(in srgb, var(--color-surface-hover) 65%, transparent);
 }
 :global(.tag),
-:global(.count),
-:global(.demo) {
+:global(.count) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -890,18 +889,6 @@
   :global(.page-footer) {
     align-items: flex-start;
     flex-direction: column;
-  }
-  :global(.preview-two-col) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  :global(.preview-footer) {
-    flex-direction: column;
-  }
-  :global(.preview-banner) {
-    align-items: flex-start;
-  }
-  :global(.preview-banner a) {
-    margin-left: 0;
   }
   :global(.login-card) {
     padding: 28px 22px;

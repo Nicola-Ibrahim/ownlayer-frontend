@@ -103,6 +103,12 @@ export default function LoginForm() {
             </div>
           </form>
           <p className={styles.footnote}>Access is invitation-only during beta.</p>
+          {process.env.NODE_ENV === "development" && (
+            <p className={styles.sampleEntry}>
+              Developing locally?{" "}
+              <Link href="/dashboard/projects/sample-project?sample=1">Enter sample workspace</Link>
+            </p>
+          )}
         </section>
         <aside className={styles.context}>
           <p className={styles.contextLabel}>ACCOUNT</p>
