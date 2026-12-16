@@ -47,8 +47,8 @@
 <text x="210" y="252" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#536578" text-anchor="middle">HTTPS</text>
 <rect x="691.375" y="197" width="41.25" height="17" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1"/>
 <text x="712" y="209" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#536578" text-anchor="middle">State</text>
-<rect x="339.375" y="335" width="41.25" height="17" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1"/>
-<text x="360" y="347" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#536578" text-anchor="middle">/demo</text>
+<rect x="310" y="335" width="175" height="17" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="397.5" y="347" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#536578" text-anchor="middle">Dev sample (read-only)</text>
 <rect x="785.125" y="315" width="103.75" height="17" rx="3" fill="#FFFFFF" stroke="none" stroke-width="1"/>
 <text x="837" y="327" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#536578" text-anchor="middle">Same-origin API</text>
 <text x="30" y="550" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="400" fill="#536578" text-anchor="start">Proxy forwards session cookies and CSRF headers; authenticated responses are not cached.</text>

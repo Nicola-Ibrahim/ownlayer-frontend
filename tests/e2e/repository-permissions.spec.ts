@@ -72,6 +72,7 @@ async function openDeliveryWithRole(page: import("@playwright/test").Page, role:
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   await page.goto(`/dashboard/projects/${projectId}/delivery`);
+  await page.getByText("Provider workflows and deployment history").click();
   await page.getByRole("tab", { name: "Workflows" }).click();
   await expect(page.getByText("Build", { exact: true })).toBeVisible();
 }

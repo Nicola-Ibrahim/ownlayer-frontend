@@ -139,7 +139,7 @@ export default function IdentityAdministration({
     };
   }, [principal.session_id, getApiGeneration, isApiGenerationCurrent, isStaleRequest, section]);
   useEffect(() => {
-    if (section === "account" || section === "members" || section === "password" || section === "sessions") {
+    if (section === "account" || section === "password" || section === "sessions") {
       queueMicrotask(() => {
         setMembers([]);
         setMembersLoading(false);
@@ -409,20 +409,20 @@ export default function IdentityAdministration({
   }
   return (
     <section className="panel identity-panel" aria-labelledby="identity-heading">
-      <div className="panel-heading">
-        <div>
-          <div className="eyebrow">ACCOUNT & ACCESS</div>
-          <h2 id="identity-heading">
-            {section === "members"
-              ? "Project members"
-              : section === "sessions"
+      {section !== "members" && (
+        <div className="panel-heading">
+          <div>
+            <div className="eyebrow">ACCOUNT & ACCESS</div>
+            <h2 id="identity-heading">
+              {section === "sessions"
                 ? "Active sessions"
                 : section === "password"
                   ? "Change password"
                   : "Identity administration"}
-          </h2>
+            </h2>
+          </div>
         </div>
-      </div>
+      )}
       {(error || notice) && (
         <div
           className={`identity-message ${error ? "identity-error" : "identity-success"}`}

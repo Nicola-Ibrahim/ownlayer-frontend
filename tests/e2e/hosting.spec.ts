@@ -88,17 +88,21 @@ test("hosting setup exposes backend stages and gates configuration on verified p
     "#hosting-step-architecture",
   );
   await expect(stepper.getByRole("link", { name: /Launch/ })).toHaveAttribute("href", "#hosting-step-launch");
+  await expect(page.getByRole("heading", { name: "Start with your source" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Project context" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue to blueprint" }).click();
   await expect(page.getByRole("button", { name: "Select blueprint" })).toBeDisabled();
-  await expect(page.getByRole("link", { name: "Create a service first." })).toHaveAttribute(
-    "href",
-    `/dashboard/projects/${projectId}/services`,
-  );
+  await expect(page.getByText("Choose a service", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Create persistent development and production environments." }),
+    page.getByRole("navigation", { name: "Configure" }).getByRole("link", { name: "Services" }),
+  ).toHaveAttribute("href", `/dashboard/projects/${projectId}/services`);
+  await expect(
+    page.getByRole("navigation", { name: "Configure" }).getByRole("link", { name: "Environments" }),
   ).toHaveAttribute("href", `/dashboard/projects/${projectId}/environments`);
-  await expect(
-    page.getByRole("link", { name: "Register and verify two different organization servers." }),
-  ).toHaveAttribute("href", `/dashboard/projects/${projectId}/infrastructure`);
+  await expect(page.getByRole("link", { name: "Register server" })).toHaveAttribute(
+    "href",
+    `/dashboard/projects/${projectId}/infrastructure`,
+  );
 
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(activeStep).toHaveCSS("color", "rgb(8, 121, 82)");

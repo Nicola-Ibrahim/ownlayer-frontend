@@ -9,7 +9,7 @@
 
 .summaryGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 340px));
   align-items: start;
   gap: 16px;
 }
@@ -20,7 +20,7 @@
   min-height: 142px;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   padding: 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -31,7 +31,7 @@
   max-width: 100%;
   margin: 0;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 17px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -40,6 +40,10 @@
 .summaryCard small {
   margin: 0;
   color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.summaryCard small {
   font-size: 12px;
 }
 
@@ -47,6 +51,13 @@
   margin-top: auto;
   color: var(--color-brand);
   font-size: 12px;
+}
+
+.summaryCard :global(.status) {
+  width: fit-content;
+  min-height: 32px;
+  margin-top: auto;
+  padding: 7px 8px;
 }
 
 .emptyCard h2 {
@@ -80,14 +91,14 @@
   display: grid;
   min-width: 0;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .form input,
 .form select {
   width: 100%;
   min-height: 38px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-subtle);
@@ -101,6 +112,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
+}
+
+.runtimeFields {
+  max-width: 960px;
 }
 
 .formIdentity {
@@ -126,13 +141,35 @@
   margin: 12px 0 0;
 }
 
-.form > button {
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.formActions > button {
   justify-self: start;
+}
+
+.reviewSummary {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  font-size: 12px;
+}
+
+.reviewSummary span {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1050px) {
   .summaryGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 340px));
   }
 }
 

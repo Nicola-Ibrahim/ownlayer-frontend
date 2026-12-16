@@ -3,8 +3,9 @@ import type { BrowserPrincipal, Environment, Organization, Project } from "@/lib
 export const SAMPLE_MODE_KEY = "ownlayer-sample-workspace";
 export const SAMPLE_ORGANIZATION_ID = "sample-org";
 export const SAMPLE_PROJECT_ID = "sample-project";
-export const SAMPLE_REPOSITORY_ID = "sample-repository";
+export const SAMPLE_REPOSITORY_ID = "11111111-1111-4111-8111-111111111111";
 export const SAMPLE_USER_ID = "sample-user";
+export const SAMPLE_RESOURCE_ID = "728f12ca-0000-4000-8000-000000000001";
 
 export const sampleOrganization: Organization = {
   organization_id: SAMPLE_ORGANIZATION_ID,
@@ -48,6 +49,37 @@ export const sampleProject: Project = {
   environments: sampleEnvironments,
 };
 
+const sampleOrbitProject: Project = {
+  project_id: "sample-orbit-web",
+  organization_id: SAMPLE_ORGANIZATION_ID,
+  name: "Orbit Web",
+  environments: [
+    {
+      id: "sample-orbit-staging",
+      name: "staging",
+      lifetime: "persistent",
+      maximum_lifetime_seconds: null,
+      customer_server_id: "sample-server",
+      domain: "staging.orbit.example.com",
+    },
+    {
+      id: "sample-orbit-production",
+      name: "production",
+      lifetime: "persistent",
+      maximum_lifetime_seconds: null,
+      customer_server_id: "sample-server",
+      domain: "orbit.example.com",
+    },
+  ],
+};
+
+const sampleRelayProject: Project = {
+  project_id: "sample-relay-worker",
+  organization_id: SAMPLE_ORGANIZATION_ID,
+  name: "Relay Worker",
+  environments: [],
+};
+
 export const samplePrincipal: BrowserPrincipal = {
   user_id: SAMPLE_USER_ID,
   session_id: "sample-session",
@@ -55,12 +87,32 @@ export const samplePrincipal: BrowserPrincipal = {
   display_name: "Nicolai Ibrahim",
   role: "owner",
   scopes: [],
-  memberships: [{ project_id: SAMPLE_PROJECT_ID, project_name: sampleProject.name, role: "admin" }],
+  memberships: [
+    { project_id: SAMPLE_PROJECT_ID, project_name: sampleProject.name, role: "admin" },
+    { project_id: sampleOrbitProject.project_id, project_name: sampleOrbitProject.name, role: "developer" },
+    { project_id: sampleRelayProject.project_id, project_name: sampleRelayProject.name, role: "admin" },
+  ],
 };
 
-export const sampleProjects = [sampleProject];
+export const sampleProjects = [sampleProject, sampleOrbitProject, sampleRelayProject];
 
 const now = "2026-06-15T10:30:00.000Z";
+const sampleLeaseExpiresAt = new Date(Date.now() + 3 * 60 * 60 * 1000 + 12 * 60 * 1000).toISOString();
+const sampleResource = {
+  id: SAMPLE_RESOURCE_ID,
+  project_id: SAMPLE_PROJECT_ID,
+  owner_id: SAMPLE_USER_ID,
+  environment_id: "sample-development",
+  display_name: "atlas-integration-test-db",
+  template_id: "postgresql",
+  target_id: "sample-server",
+  size_id: "small",
+  desired_state: "ready",
+  status: "ready",
+  revision: 1,
+  created_at: now,
+  expires_at: sampleLeaseExpiresAt,
+};
 const repository = {
   id: SAMPLE_REPOSITORY_ID,
   project_id: SAMPLE_PROJECT_ID,
@@ -78,6 +130,47 @@ const repository = {
     can_retry_workflows: true,
     can_cancel_workflows: true,
   },
+};
+const repositoryWeb = {
+  ...repository,
+  id: "22222222-2222-4222-8222-222222222222",
+  provider_repository_id: "repo-atlas-web",
+  slug: "studio-north/atlas-web",
+  web_url: "https://github.com/studio-north/atlas-web",
+  capabilities: {
+    ...repository.capabilities,
+    can_read: false,
+  },
+};
+const sampleSourcePreparation = {
+  preparation_id: "sample-source-preparation",
+  project_id: SAMPLE_PROJECT_ID,
+  repository_id: SAMPLE_REPOSITORY_ID,
+  requested_ref: "main",
+  status: "succeeded",
+  generation: 1,
+  attempts: 1,
+  created_at: now,
+  completed_at: now,
+  failure_code: null,
+  inspection: {
+    commit_sha: "2f09b31ad870e3e5a914622b62b12a21c942d050",
+    archive_sha256: "f1e4d7b6f91c9d4f70d6b38d2a74ddc8a772c9b31c9e2c2d4d74bc11f8901a21",
+    expanded_size_bytes: 2488320,
+    application_type: "FastAPI",
+    detected_frameworks: ["FastAPI"],
+    dockerfile_paths: ["Dockerfile"],
+    dependency_manifest_paths: ["pyproject.toml"],
+    ci_workflow_paths: [".github/workflows/test.yml"],
+    deployment_configuration_paths: ["compose.yaml"],
+    warnings: [],
+    path_lists_truncated: false,
+    manifest_scan_limited: false,
+    application_module: "app.main:app",
+    dependency_manifest_path: "pyproject.toml",
+  },
+  application_module: "app.main:app",
+  dependency_manifest_path: "pyproject.toml",
 };
 const service = {
   service_id: "sample-atlas-api",
@@ -100,7 +193,7 @@ const service = {
   active_releases: [
     {
       environment_id: "sample-development",
-      deployment_id: "sample-deploy-dev",
+      deployment_id: "OP-1042",
       activated_at: now,
     },
   ],
@@ -152,7 +245,7 @@ const builds = [
 ];
 const managedDeployments = [
   {
-    id: "sample-deploy-dev",
+    id: "OP-1042",
     project_id: SAMPLE_PROJECT_ID,
     repository_id: SAMPLE_REPOSITORY_ID,
     environment_id: "sample-development",
@@ -166,6 +259,40 @@ const managedDeployments = [
     ready_at: now,
     completed_at: now,
     endpoint: "https://dev.atlas.example.com",
+    failure_code: null,
+  },
+  {
+    id: "sample-deploy-prod-requested",
+    project_id: SAMPLE_PROJECT_ID,
+    repository_id: SAMPLE_REPOSITORY_ID,
+    environment_id: "sample-production",
+    build_id: "sample-build-42",
+    source_commit_sha: "2f09b31d67abf2519f43a8e41c302a321fb713de",
+    status: "requested",
+    generation: 1,
+    attempts: 0,
+    created_at: "2026-06-15T10:31:00.000Z",
+    started_at: null,
+    ready_at: null,
+    completed_at: null,
+    endpoint: null,
+    failure_code: null,
+  },
+  {
+    id: "sample-deploy-prod-running",
+    project_id: SAMPLE_PROJECT_ID,
+    repository_id: SAMPLE_REPOSITORY_ID,
+    environment_id: "sample-production",
+    build_id: "sample-build-42",
+    source_commit_sha: "2f09b31d67abf2519f43a8e41c302a321fb713de",
+    status: "deploying",
+    generation: 1,
+    attempts: 1,
+    created_at: "2026-06-15T10:32:00.000Z",
+    started_at: "2026-06-15T10:32:01.000Z",
+    ready_at: null,
+    completed_at: null,
+    endpoint: null,
     failure_code: null,
   },
 ];
@@ -227,6 +354,16 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
   if (cleanPath === "me/profile")
     return { user_id: SAMPLE_USER_ID, username: "nicolai", display_name: "Nicolai Ibrahim" };
   if (cleanPath === "me/sessions") return { items: [], next_cursor: null };
+  if (cleanPath === "operations/OP-1042")
+    return {
+      id: "OP-1042",
+      resource_id: SAMPLE_RESOURCE_ID,
+      action: "provision",
+      status: "succeeded",
+      attempts: 1,
+      next_attempt_at: now,
+      error_code: null,
+    };
   if (cleanPath === "organizations") return [sampleOrganization];
   if (cleanPath === "projects") return sampleProjects;
   if (cleanPath.endsWith("/members"))
@@ -234,15 +371,24 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
       { user_id: SAMPLE_USER_ID, username: "nicolai", role: "admin", is_active: true },
       { user_id: "sample-user-maya", username: "maya.chen", role: "developer", is_active: true },
     ];
-  if (cleanPath === `projects/${SAMPLE_PROJECT_ID}`) return sampleProject;
-  if (cleanPath.endsWith("/repositories")) return [repository];
+  if (cleanPath.startsWith("projects/")) {
+    const project = sampleProjects.find((item) => item.project_id === cleanPath.slice("projects/".length));
+    if (project) return project;
+  }
+  if (cleanPath.endsWith("/repositories"))
+    return cleanPath.includes(SAMPLE_PROJECT_ID) ? [repository, repositoryWeb] : [];
   if (cleanPath.includes("/repositories/") && cleanPath.endsWith("/members"))
     return [
       { user_id: "sample-user-maya", role: "editor" },
       { user_id: "sample-user-alex", role: "viewer" },
     ];
-  if (/^projects\/[^/]+\/repositories\/[^/]+$/.test(cleanPath)) return repository;
-  if (cleanPath.endsWith("/services")) return [service];
+  if (/^projects\/[^/]+\/repositories\/[^/]+$/.test(cleanPath))
+    return cleanPath.includes(SAMPLE_PROJECT_ID)
+      ? cleanPath.endsWith(repositoryWeb.id)
+        ? repositoryWeb
+        : repository
+      : [];
+  if (cleanPath.endsWith("/services")) return cleanPath.includes(SAMPLE_PROJECT_ID) ? [service] : [];
   if (cleanPath.endsWith("/servers")) return [server];
   if (cleanPath.endsWith("/verification") || cleanPath.endsWith("/configuration"))
     return {
@@ -267,13 +413,60 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
         connected: true,
       },
     ];
+  if (cleanPath.endsWith("/connectors/sample-github/repositories/available"))
+    return [
+      {
+        provider_repository_id: "repo-infra-tooling",
+        slug: "studio-north/infra-tooling",
+        web_url: "https://github.com/studio-north/infra-tooling",
+        private: true,
+        default_branch: "main",
+      },
+      {
+        provider_repository_id: "repo-docs-site",
+        slug: "studio-north/docs-site",
+        web_url: "https://github.com/studio-north/docs-site",
+        private: false,
+        default_branch: "main",
+      },
+    ];
   if (cleanPath.endsWith("/workflows")) return workflows;
   if (cleanPath.endsWith("/workflow-runs")) return workflowRuns;
   if (cleanPath.endsWith("/deployments")) return deployments;
   if (cleanPath.endsWith("/builds")) return builds;
   if (cleanPath.endsWith("/managed-deployments")) return managedDeployments;
+  if (cleanPath.includes("/managed-deployments/") && cleanPath.endsWith("/logs"))
+    return {
+      deployment_id: cleanPath.split("/").at(-2) ?? "OP-1042",
+      generation: 1,
+      content: [
+        "14:32:08 Checking Docker Compose prerequisites",
+        "14:32:09 Host fingerprint verified",
+        "14:32:22 Private PostgreSQL network configured",
+        "14:32:40 Development health check passed",
+      ].join("\n"),
+    };
   if (cleanPath.endsWith("/onboarding"))
-    return { project_id: SAMPLE_PROJECT_ID, stage: "delivery_configured", blueprint_id: "sample-blueprint" };
+    return {
+      project_id: SAMPLE_PROJECT_ID,
+      stage: "source_ready",
+      revision: 1,
+      source_preparation_id: sampleSourcePreparation.preparation_id,
+      source_commit_sha: sampleSourcePreparation.inspection.commit_sha,
+      blueprint_id: "sample-blueprint",
+      blueprint_version: "1",
+      service_id: null,
+      development_environment_id: "sample-development",
+      production_environment_id: "sample-production",
+      development_server_id: "sample-server",
+      production_server_id: "sample-server",
+      development_domain: "dev.atlas.example.com",
+      production_domain: "api.atlas.example.com",
+      configuration_pull_request_number: null,
+      configuration_branch: null,
+    };
+  if (cleanPath.endsWith(`/source-preparations/${sampleSourcePreparation.preparation_id}`))
+    return sampleSourcePreparation;
   if (cleanPath.endsWith("/hosting-blueprints"))
     return [
       {
@@ -323,41 +516,10 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
   if (cleanPath.endsWith("/runs")) return { items: [] };
   if (cleanPath.endsWith("/resources"))
     return {
-      items: [
-        {
-          id: "sample-resource-db-01",
-          project_id: SAMPLE_PROJECT_ID,
-          owner_id: SAMPLE_USER_ID,
-          environment_id: "sample-development",
-          display_name: "atlas-integration-test-db",
-          template_id: "postgresql",
-          target_id: "sample-server",
-          size_id: "small",
-          desired_state: "ready",
-          status: "ready",
-          revision: 1,
-          created_at: now,
-          expires_at: "2026-06-20T10:30:00.000Z",
-        },
-      ],
+      items: [sampleResource],
       next_cursor: null,
     };
-  if (cleanPath.includes("/resources/"))
-    return {
-      id: "sample-resource-db-01",
-      project_id: SAMPLE_PROJECT_ID,
-      owner_id: SAMPLE_USER_ID,
-      environment_id: "sample-development",
-      display_name: "atlas-integration-test-db",
-      template_id: "postgresql",
-      target_id: "sample-server",
-      size_id: "small",
-      desired_state: "ready",
-      status: "ready",
-      revision: 1,
-      created_at: now,
-      expires_at: "2026-06-20T10:30:00.000Z",
-    };
+  if (cleanPath.includes("/resources/") || /^resources\/[^/]+$/.test(cleanPath)) return sampleResource;
   if (cleanPath.startsWith("projects/") || cleanPath.startsWith("organizations/")) return [];
   return [];
 }

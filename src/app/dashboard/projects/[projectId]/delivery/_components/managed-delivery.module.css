@@ -1,0 +1,192 @@
+.presentation {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.releaseRow {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 142px;
+}
+
+.releaseCard {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: min(340px, 100%);
+  min-height: 142px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.releaseCard h2,
+.outputPanel h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: -0.02em;
+}
+
+.releaseCard p,
+.outputPanel > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.releaseCard .releaseMeta {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-width: 182px;
+  min-height: 32px;
+  padding: 8px;
+  border-radius: 6px;
+  color: var(--color-success);
+  background: var(--color-success-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.releaseCard .state {
+  min-width: 0;
+  width: 100%;
+}
+
+.healthy {
+  color: var(--color-success);
+  background: var(--color-success-subtle);
+}
+
+.pending {
+  color: var(--color-warning);
+  background: var(--color-warning-subtle);
+}
+
+.running {
+  color: var(--color-info);
+  background: var(--color-info-subtle);
+}
+
+.failed {
+  color: var(--color-danger);
+  background: var(--color-danger-subtle);
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.outputPanel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 350px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.outputLines {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: min(100%, 620px);
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.outputLine {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 36px;
+  padding: 8px;
+  background: var(--color-surface-subtle);
+}
+
+.outputLine time {
+  color: var(--color-text-muted);
+}
+
+.noOutput {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.promotionButton {
+  width: 250px;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.controls {
+  margin-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.controls > summary {
+  padding: 14px 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.controls[open] > summary {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 680px) {
+  .presentation {
+    gap: 16px;
+  }
+
+  .releaseRow {
+    display: grid;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .releaseCard {
+    width: 100%;
+  }
+
+  .state {
+    width: min(100%, 100%);
+  }
+
+  .outputPanel {
+    min-height: 350px;
+    padding: 16px;
+  }
+
+  .outputLine {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+
+  .promotionButton {
+    width: 100%;
+  }
+}

@@ -1,22 +1,28 @@
+.page {
+  display: grid;
+  gap: 18px;
+}
+
 .pageHeading {
-  margin-bottom: 0;
+  margin-bottom: 16px;
 }
 
 .environmentGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 340px));
   align-items: start;
   gap: 16px;
 }
 
 .card {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 142px;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding: 16px;
+  padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -26,7 +32,8 @@
   max-width: 100%;
   margin: 0;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -35,7 +42,18 @@
 .card small {
   margin: 0;
   color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.card small {
   font-size: 12px;
+}
+
+.card :global(.status) {
+  width: fit-content;
+  min-height: 32px;
+  margin-top: auto;
+  padding: 7px 8px;
 }
 
 .emptyCard h2 {
@@ -43,21 +61,46 @@
 }
 
 .environmentActions {
-  margin-top: auto;
-  font-size: 11px;
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 1;
 }
 
 .environmentActions summary {
-  color: var(--color-brand);
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: 0;
   cursor: pointer;
 }
 
+.environmentActions summary::after {
+  content: "⋯";
+  font-size: 18px;
+  line-height: 1;
+}
+
+.environmentActions summary:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
 .environmentActions > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  position: absolute;
+  top: 28px;
+  right: 0;
+  display: grid;
   gap: 8px;
-  margin-top: 10px;
+  min-width: 180px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
 }
 
 .environmentActions a,
@@ -204,7 +247,7 @@
 
 @media (max-width: 1000px) {
   .environmentGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 340px));
   }
 }
 

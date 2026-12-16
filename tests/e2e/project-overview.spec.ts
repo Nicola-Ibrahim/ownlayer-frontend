@@ -171,14 +171,17 @@ test("project overview shows backend environments, infrastructure, releases and 
 
   await page.goto(`/dashboard/projects/${projectId}`);
   await page.setViewportSize({ width: 1440, height: 920 });
-  await expect(page.locator(".sidebar")).toHaveCSS("background-color", "rgb(17, 19, 23)");
-  await expect(page.locator(".topbar")).toHaveCSS("background-color", "rgb(17, 19, 23)");
+  await expect(page.locator(".sidebar")).toHaveCSS("background-color", "rgb(37, 42, 50)");
+  await expect(page.locator(".topbar")).toHaveCSS("background-color", "rgb(37, 42, 50)");
   const activeNavigationItem = page.locator(".nav-item.active");
   await expect(activeNavigationItem).toBeVisible();
-  await expect(activeNavigationItem).toHaveCSS("background-color", "rgb(35, 41, 56)");
+  await expect(activeNavigationItem).toHaveCSS("background-color", "rgb(53, 67, 89)");
   await expect(page.getByRole("region", { name: "Project environments" })).toBeVisible();
-  await expect(page.locator(".page-heading h1")).toHaveCSS("color", "rgb(238, 240, 245)");
-  await expect(page.getByRole("link", { name: "View deployment" })).toHaveCSS("color", "rgb(112, 225, 181)");
+  await expect(page.locator(".page-heading h1")).toHaveCSS("color", "rgb(241, 244, 247)");
+  await expect(page.getByRole("link", { name: "Active release · web" })).toHaveCSS(
+    "color",
+    "rgb(241, 244, 247)",
+  );
   await expect(page.getByText("Customer VPS · verified")).toBeVisible();
   await expect(page.getByText(/Active release · web/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent delivery" })).toBeVisible();
@@ -192,9 +195,31 @@ test("project overview shows backend environments, infrastructure, releases and 
   await expect(page.locator(".topbar")).toHaveCSS("background-color", "rgb(245, 246, 248)");
   await expect(page.locator(".page-heading h1")).toHaveCSS("color", "rgb(25, 33, 45)");
   await expect(activeNavigationItem).toHaveCSS("background-color", "rgb(231, 236, 248)");
-  await expect(page.getByRole("link", { name: "View deployment" })).toHaveCSS("color", "rgb(8, 121, 82)");
+  await expect(page.getByRole("link", { name: "Active release · web" })).toHaveCSS(
+    "color",
+    "rgb(25, 33, 45)",
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
+  const menuButton = page.getByRole("button", { name: "Menu" });
+  await expect(menuButton).toBeVisible();
+  await menuButton.click();
+  await expect(page.getByRole("navigation", { name: "Configure" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Source control", exact: true })).toBeVisible();
+  await expect(page.locator(".mobile-menu-button")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: "Close navigation", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("navigation", { name: "Configure" })).toBeHidden();
+  await expect(page.locator(".mobile-menu-button")).toBeFocused();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("link", { name: "Settings & access", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Project settings" })).toBeVisible();
+  await page.getByRole("tab", { name: "Members" }).click();
+  await expect(page.getByRole("row", { name: /owner.*admin.*active/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Management disconnection" })).toBeVisible();
+  await page.getByRole("tab", { name: "General" }).click();
+  await expect(page.getByRole("heading", { name: "Project settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Project information" })).toBeVisible();
 });

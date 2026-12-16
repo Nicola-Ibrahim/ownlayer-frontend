@@ -9,6 +9,7 @@ import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { listCustomerServers } from "@/lib/api/infrastructure";
 import type { CustomerServer } from "@/lib/api/infrastructure";
+import { StatusBadge } from "@/components/ui/status-badge";
 import styles from "./environment-manager.module.css";
 
 export function EnvironmentManager() {
@@ -96,18 +97,27 @@ export function EnvironmentManager() {
   function EnvironmentCard({ environment }: { environment: Environment }) {
     const isTemporary = environment.lifetime === "ephemeral";
     const server = servers.find((item) => item.server_id === environment.customer_server_id);
+    const serverStatus = server?.status ?? "unassigned";
+    const badgeStatus =
+      serverStatus === "verified"
+        ? "ready"
+        : serverStatus === "pending_verification"
+          ? "approval_required"
+          : "neutral";
     return (
       <article className={styles.card}>
         <h2>{environment.name}</h2>
         <p>{environment.domain || "Endpoint not assigned"}</p>
-        <small>{isTemporary ? "Temporary environment" : "Persistent environment"}</small>
         <small>
           {server
-            ? `${server.name} · ${server.status.replaceAll("_", " ")}`
+            ? `${isTemporary ? "Temporary" : "Persistent"} · ${server.name}`
             : environment.customer_server_id
-              ? "Assigned server unavailable"
-              : "No server assigned"}
+              ? `${isTemporary ? "Temporary" : "Persistent"} · Assigned server unavailable`
+              : `${isTemporary ? "Temporary" : "Persistent"} · No server assigned`}
         </small>
+        <StatusBadge variant="resource" status={badgeStatus}>
+          {serverStatus.replaceAll("_", " ")}
+        </StatusBadge>
         {isAdmin && (
           <details className={styles.environmentActions}>
             <summary>Environment actions</summary>
@@ -138,7 +148,7 @@ export function EnvironmentManager() {
   );
 
   return (
-    <div className="content-wrap">
+    <div className={`content-wrap ${styles.page}`}>
       <header className={`page-heading ${styles.pageHeading}`}>
         <div>
           <h1>Environments</h1>
@@ -165,12 +175,14 @@ export function EnvironmentManager() {
           </article>
         )}
         {activeReleases.length ? (
-          activeReleases.slice(0, 1).map(({ serviceName, environmentName, release }) => (
+          activeReleases.map(({ serviceName, environmentName, release }) => (
             <article className={styles.card} key={release.deployment_id}>
               <h2>{serviceName}</h2>
               <p>Active release · {environmentName}</p>
               <small>Activated {new Date(release.activated_at).toLocaleDateString()}</small>
-              <small>Deployment record {release.deployment_id.slice(0, 8)}</small>
+              <StatusBadge variant="resource" status="ready">
+                Active
+              </StatusBadge>
             </article>
           ))
         ) : (

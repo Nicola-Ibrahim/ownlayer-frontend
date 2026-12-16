@@ -53,7 +53,6 @@ test("account profile and sessions use the backend identity contracts", async ({
 
   await page.goto("/dashboard/account");
   await expect(page.getByRole("heading", { name: "My account" })).toBeVisible();
-  await expect(page.getByText("atlas-user", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Username")).toHaveValue("atlas-user");
   await expect(page.getByLabel("Display name")).toHaveValue("Atlas User");
   await page.getByRole("button", { name: "Switch to light theme" }).click();

@@ -156,8 +156,8 @@
         <mxCell id="label2" value="State" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;fontColor=#536578;fontSize=11.5;align=center;verticalAlign=middle;connectable=0;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="691.375" y="197" width="41.25" height="17" as="geometry" />
         </mxCell>
-        <mxCell id="label3" value="/demo" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;fontColor=#536578;fontSize=11.5;align=center;verticalAlign=middle;connectable=0;spacing=0;" vertex="1" parent="1">
-          <mxGeometry x="339.375" y="335" width="41.25" height="17" as="geometry" />
+        <mxCell id="label3" value="Dev sample (read-only)" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;fontColor=#536578;fontSize=11.5;align=center;verticalAlign=middle;connectable=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="310" y="335" width="175" height="17" as="geometry" />
         </mxCell>
         <mxCell id="label4" value="Same-origin API" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;fontColor=#536578;fontSize=11.5;align=center;verticalAlign=middle;connectable=0;spacing=0;" vertex="1" parent="1">
           <mxGeometry x="785.125" y="315" width="103.75" height="17" as="geometry" />

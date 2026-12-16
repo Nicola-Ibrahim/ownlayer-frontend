@@ -114,6 +114,9 @@ test("service form submits only supported deployment specification fields", asyn
   await page.getByLabel("Service name").fill("web");
   await page.getByLabel("PostgreSQL dependency").selectOption("16");
   await page.getByLabel("Pull request previews").selectOption("24");
+  await page.getByRole("button", { name: "Review service settings" }).click();
+  await expect(page.getByText("Review service settings", { exact: true })).toBeVisible();
+  expect(created).toBeNull();
   await page.getByRole("button", { name: "Save service configuration" }).click();
   await expect(page.getByRole("status").getByText("Service configuration saved.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "web" })).toBeVisible();

@@ -55,6 +55,7 @@ export function HostingSetup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showBlueprint, setShowBlueprint] = useState(false);
 
   const persistentEnvironments = useMemo(
     () => project?.environments.filter((environment) => environment.lifetime === "persistent") ?? [],
@@ -292,11 +293,26 @@ export function HostingSetup() {
     developmentDomain !== productionDomain;
   const domainPattern = "([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}";
   const deliveryConfigured = ["delivery_configured", "complete"].includes(stage);
+  const blueprintSelectionStep = stage === "draft" ? showBlueprint : stage === "blueprint_selected";
+  const architectureReviewed = [
+    "configuration_proposed",
+    "configuration_accepted",
+    "delivery_configured",
+    "complete",
+  ].includes(stage);
   const steps = [
-    { id: "source", label: "Source", complete: sourceReady },
-    { id: "services", label: "Services", complete: !!serviceId },
-    { id: "infrastructure", label: "Infrastructure", complete: canSelect },
-    { id: "architecture", label: "Architecture review", complete: stage !== "draft" },
+    { id: "source", label: "Source", complete: sourceReady || blueprintSelectionStep },
+    {
+      id: "services",
+      label: "Services",
+      complete: !!serviceId || blueprintSelectionStep,
+    },
+    {
+      id: "infrastructure",
+      label: "Infrastructure",
+      complete: canSelect || stage === "blueprint_selected" || architectureReviewed,
+    },
+    { id: "architecture", label: "Architecture review", complete: architectureReviewed },
     { id: "launch", label: "Launch", complete: deliveryConfigured },
   ];
   const activeStep = steps.findIndex((step) => !step.complete);
@@ -304,18 +320,20 @@ export function HostingSetup() {
 
   return (
     <div className="content-wrap">
-      <header className="page-heading">
+      <header className={`page-heading ${styles.hostingHeading}`}>
         <div>
-          <div className="eyebrow">PROJECT / CONFIGURE</div>
-          <h1>Hosting setup</h1>
+          <h1>{blueprintSelectionStep ? "Select hosting blueprint" : "Hosting setup"}</h1>
           <p>
-            Review and prepare a customer-owned FastAPI deployment. Nothing is deployed until you approve the
-            generated configuration and delivery setup.
+            {blueprintSelectionStep
+              ? "Assign a service and two distinct verified customer servers to persistent environments."
+              : "Prepare your application for customer-owned delivery."}
           </p>
         </div>
-        <button className="secondary-button" onClick={() => void refresh()} disabled={busy}>
-          Refresh
-        </button>
+        {stage !== "draft" && (
+          <button className="secondary-button" onClick={() => void refresh()} disabled={busy}>
+            Refresh
+          </button>
+        )}
       </header>
       {error && (
         <p className="alert error" role="alert">
@@ -353,358 +371,458 @@ export function HostingSetup() {
           ))}
         </ol>
       </nav>
-      <section
-        id="hosting-step-architecture"
-        className={`panel settings-panel ${styles.stepPanel}`}
-        aria-labelledby="blueprint-title"
-      >
-        <header className="panel-heading">
-          <div>
-            <div className="eyebrow">STEP 3 / INFRASTRUCTURE</div>
-            <h2 id="blueprint-title">Prepare customer infrastructure</h2>
-            <p>
-              Choose a service, persistent environments and two verified customer VPS servers. The
-              architecture preview is created from this supported configuration.
-            </p>
-          </div>
-          <span className="tag">{stage.replaceAll("_", " ")}</span>
-        </header>
-        {!blueprints.length && (
-          <p className="empty-state">No hosting blueprint is available for this project.</p>
-        )}
-        <form className="request-form" onSubmit={selectBlueprint}>
-          <label>
-            Blueprint
-            <select required value={blueprintId} onChange={(event) => setBlueprintId(event.target.value)}>
-              {blueprints.map((blueprint) => (
-                <option key={`${blueprint.id}:${blueprint.version}`} value={blueprint.id}>
-                  {blueprint.name} · v{blueprint.version}
-                </option>
-              ))}
-            </select>
-          </label>
-          {blueprints.find((item) => item.id === blueprintId)?.description && (
-            <p className="field-hint">{blueprints.find((item) => item.id === blueprintId)?.description}</p>
-          )}
-          <label id="hosting-step-source">
-            Completed source preparation ID
-            <input
-              required
-              value={sourcePreparationId}
-              onChange={(event) => {
-                setSourcePreparationId(event.target.value);
-                setSourcePreparation(null);
-              }}
-              placeholder="Inspect source from the repository page first"
-            />
-          </label>
-          {sourcePreparationId && (
-            <p role={sourceReady ? "status" : "note"} className="field-hint">
-              {!sourcePreparation
-                ? "Checking source preparation…"
-                : sourcePreparation.status !== "succeeded"
-                  ? `Source inspection is ${sourcePreparation.status}.`
-                  : selectedService &&
-                      selectedService.source_repository_id !== sourcePreparation.repository_id
-                    ? "This inspected repository does not match the selected service."
-                    : `Source revision ${sourcePreparation.inspection?.commit_sha.slice(0, 12) ?? "verified"} is ready.`}
-            </p>
-          )}
-          <Link href={`/dashboard/projects/${projectId}/repositories`}>
-            Open connected repositories and source inspections →
-          </Link>
-          <label id="hosting-step-services">
-            Service
-            <select required value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
-              <option value="">Choose a registered service</option>
-              {services.map((service) => (
-                <option key={service.service_id} value={service.service_id}>
-                  {service.specification.service_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label id="hosting-step-infrastructure">
-            Development environment
-            <select
-              required
-              value={developmentEnvironmentId}
-              onChange={(event) => setDevelopmentEnvironmentId(event.target.value)}
-            >
-              <option value="">Choose development</option>
-              {persistentEnvironments
-                .filter((environment) => environment.name === "development")
-                .map((environment) => (
-                  <option key={environment.id} value={environment.id}>
-                    {environment.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Production environment
-            <select
-              required
-              value={productionEnvironmentId}
-              onChange={(event) => setProductionEnvironmentId(event.target.value)}
-            >
-              <option value="">Choose production</option>
-              {persistentEnvironments
-                .filter((environment) => environment.name === "production")
-                .map((environment) => (
-                  <option key={environment.id} value={environment.id}>
-                    {environment.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Development server
-            <select
-              required
-              value={developmentServerId}
-              onChange={(event) => setDevelopmentServerId(event.target.value)}
-            >
-              <option value="">Choose verified server</option>
-              {verifiedServers.map((server) => (
-                <option key={server.server_id} value={server.server_id}>
-                  {server.name} · {server.hostname}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Production server
-            <select
-              required
-              value={productionServerId}
-              onChange={(event) => setProductionServerId(event.target.value)}
-            >
-              <option value="">Choose a different verified server</option>
-              {verifiedServers
-                .filter((server) => server.server_id !== developmentServerId)
-                .map((server) => (
-                  <option key={server.server_id} value={server.server_id}>
-                    {server.name} · {server.hostname}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Development domain
-            <input
-              required
-              pattern={domainPattern}
-              value={developmentDomain}
-              onChange={(event) => setDevelopmentDomain(event.target.value)}
-              placeholder="dev.example.com"
-            />
-          </label>
-          <label>
-            Production domain
-            <input
-              required
-              pattern={domainPattern}
-              value={productionDomain}
-              onChange={(event) => setProductionDomain(event.target.value)}
-              placeholder="app.example.com"
-            />
-          </label>
-          <p className="field-hint">
-            Domains must be distinct public DNS names. Ownlayer checks server readiness and the selected
-            source revision.
-          </p>
-          <button className="primary-button" disabled={busy || !canManage || !canSelect}>
-            {busy ? "Saving…" : stage === "draft" ? "Select blueprint" : "Update blueprint selection"}
-          </button>
-        </form>
-        {(!services.length ||
-          persistentEnvironments.filter(
-            (environment) => environment.name === "development" || environment.name === "production",
-          ).length < 2 ||
-          verifiedServers.length < 2) && (
-          <div className="notice">
-            <strong>Prerequisites:</strong>
-            <ul>
-              {!services.length && (
-                <li>
-                  <Link href={`/dashboard/projects/${projectId}/services`}>Create a service first.</Link>
-                </li>
-              )}
-              {persistentEnvironments.filter(
-                (environment) => environment.name === "development" || environment.name === "production",
-              ).length < 2 && (
-                <li>
-                  <Link href={`/dashboard/projects/${projectId}/environments`}>
-                    Create persistent development and production environments.
-                  </Link>
-                </li>
-              )}
-              {verifiedServers.length < 2 && (
-                <li>
-                  <Link href={`/dashboard/projects/${projectId}/infrastructure`}>
-                    Register and verify two different organization servers.
-                  </Link>
-                </li>
-              )}
-            </ul>
-          </div>
-        )}
-      </section>
-      <section
-        id="hosting-step-launch"
-        className={`panel settings-panel ${styles.stepPanel}`}
-        aria-labelledby="configuration-title"
-      >
-        <header className="panel-heading">
-          <div>
-            <div className="eyebrow">STEP 5 / LAUNCH</div>
-            <h2 id="configuration-title">Configuration pull request</h2>
-            <p>
-              Ownlayer creates a pull request in your connected repository. Review and merge it in GitHub;
-              deployment configuration is not applied automatically.
-            </p>
-          </div>
-        </header>
-        {onboarding?.configuration_pull_request_url && (
-          <p>
-            <a href={onboarding.configuration_pull_request_url} target="_blank" rel="noreferrer">
-              Open configuration pull request ↗
-            </a>
-          </p>
-        )}
-        {stage === "blueprint_selected" && (
-          <button
-            className="primary-button"
-            disabled={busy || !canManage}
-            onClick={() => void publishConfiguration()}
-          >
-            {busy ? "Publishing…" : "Create configuration pull request"}
-          </button>
-        )}
-        {["configuration_proposed", "configuration_accepted", "delivery_configured"].includes(stage) && (
-          <div className="request-form">
-            <button className="secondary-button" disabled={busy} onClick={() => void refreshPullRequest()}>
-              {busy ? "Checking…" : "Refresh GitHub review status"}
+      {stage === "draft" && !showBlueprint ? (
+        <div className={styles.preflightLayout}>
+          <section className={`panel ${styles.preflightCard}`} aria-labelledby="preflight-heading">
+            <h2 id="preflight-heading">Start with your source</h2>
+            <p>Connect an authorized repository, inspect the source and configure a deployable service.</p>
+            <ol className={styles.preflightSteps}>
+              <li>
+                <div>
+                  <h3>1. Connect source control</h3>
+                  <p>Choose an existing repository through the GitHub App.</p>
+                </div>
+                <Link className="primary-button" href={`/dashboard/projects/${projectId}/integrations`}>
+                  Connect GitHub
+                </Link>
+              </li>
+              <li>
+                <div>
+                  <h3>2. Configure a service</h3>
+                  <p>Review the source inspection and register its runtime.</p>
+                </div>
+                <Link className="secondary-button" href={`/dashboard/projects/${projectId}/services`}>
+                  Open services
+                </Link>
+              </li>
+              <li>
+                <div>
+                  <h3>3. Verify your servers</h3>
+                  <p>Register and verify separate development and production VPS.</p>
+                </div>
+                <Link className="secondary-button" href={`/dashboard/projects/${projectId}/infrastructure`}>
+                  Infrastructure
+                </Link>
+              </li>
+            </ol>
+            <div className={styles.preflightNotice}>
+              <strong>Before hosting setup</strong>
+              <p>A completed source inspection, service and two verified customer servers are required.</p>
+            </div>
+            <button className="primary-button" type="button" onClick={() => setShowBlueprint(true)}>
+              Continue to blueprint
             </button>
-            {pullRequest && (
-              <>
-                <p role="status">
-                  Pull request #{pullRequest.pull_request_number} ·{" "}
-                  {pullRequest.merged ? "Merged" : pullRequest.state} · {pullRequest.approved_review_count}{" "}
-                  approvals ·{" "}
-                  {pullRequest.current_proposal_revision ? "Current proposal" : "Proposal changed"}
-                </p>
-                <dl className={styles.reviewFacts}>
-                  <div>
-                    <dt>Branch</dt>
-                    <dd className="mono">{pullRequest.head_branch}</dd>
-                  </div>
-                  <div>
-                    <dt>Current commit</dt>
-                    <dd className="mono">{pullRequest.head_commit_sha}</dd>
-                  </div>
-                  <div>
-                    <dt>Updated</dt>
-                    <dd>
-                      <time dateTime={pullRequest.updated_at}>
-                        {new Date(pullRequest.updated_at).toLocaleString()}
-                      </time>
-                    </dd>
-                  </div>
-                </dl>
-              </>
-            )}
-            {stage === "configuration_proposed" && (
-              <button
-                className="primary-button"
-                disabled={
-                  busy || !pullRequest?.merged || !pullRequest.current_proposal_revision || !canManage
-                }
-                onClick={() => void acceptConfiguration()}
-              >
-                Accept merged configuration
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-      <section
-        id="hosting-delivery-status"
-        className={`panel settings-panel ${styles.stepPanel}`}
-        aria-labelledby="delivery-title"
-      >
-        <header className="panel-heading">
-          <div>
-            <div className="eyebrow">STEP 5 / DELIVERY</div>
-            <h2 id="delivery-title">Configure GitHub environments</h2>
-            <p>
-              After the configuration pull request is merged, Ownlayer configures development and production
-              environments. Production delivery requires at least one reviewer.
-            </p>
-          </div>
-        </header>
-        {deliveryConfigured ? (
-          <>
-            <p className="tag">GitHub delivery environments configured</p>
-            <dl className={styles.reviewFacts}>
+          </section>
+          <aside className={`panel ${styles.projectContext}`} aria-labelledby="project-context-heading">
+            <h2 id="project-context-heading">Project context</h2>
+            <p>Ownlayer prepares infrastructure you already control.</p>
+            <dl>
               <div>
-                <dt>Development server preparation</dt>
-                <dd>
-                  {onboarding?.development_server_configuration_status?.replaceAll("_", " ") ??
-                    "Not reported"}
-                </dd>
+                <dt>Project</dt>
+                <dd>{project?.name ?? "Project"}</dd>
               </div>
               <div>
-                <dt>Production server preparation</dt>
-                <dd>
-                  {onboarding?.production_server_configuration_status?.replaceAll("_", " ") ?? "Not reported"}
-                </dd>
+                <dt>Hosting</dt>
+                <dd>{servers.find((server) => server.status === "verified")?.name ?? "Customer VPS"}</dd>
               </div>
-              {onboarding?.development_server_configuration_operation_id && (
-                <div>
-                  <dt>Development operation</dt>
-                  <dd className="mono">{onboarding.development_server_configuration_operation_id}</dd>
-                </div>
-              )}
-              {onboarding?.production_server_configuration_operation_id && (
-                <div>
-                  <dt>Production operation</dt>
-                  <dd className="mono">{onboarding.production_server_configuration_operation_id}</dd>
-                </div>
-              )}
+              <div>
+                <dt>Delivery</dt>
+                <dd>{services.length ? "GitHub Actions" : "Not configured"}</dd>
+              </div>
+              <div>
+                <dt>Configuration</dt>
+                <dd>Not reviewed</dd>
+              </div>
             </dl>
-          </>
-        ) : (
-          <form
-            className="request-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void setupDelivery();
-            }}
-          >
-            <label>
-              Production GitHub reviewer account IDs
-              <input
-                required
-                value={reviewerIds}
-                onChange={(event) => setReviewerIds(event.target.value)}
-                placeholder="12345678, 87654321"
-              />
-            </label>
-            <span className="field-hint">
-              Enter GitHub numeric account IDs separated by commas. Reviewer lookup is not available in the
-              here.
-            </span>
-            <button
-              className="primary-button"
-              disabled={busy || !canManage || stage !== "configuration_accepted"}
-            >
-              {busy ? "Configuring…" : "Configure delivery environments"}
-            </button>
-          </form>
-        )}
-      </section>
+          </aside>
+        </div>
+      ) : (
+        <>
+          {(stage !== "draft" || showBlueprint) && (
+            <div className={styles.blueprintLayout}>
+              <section
+                id="hosting-step-architecture"
+                className={`panel settings-panel ${styles.stepPanel}`}
+                aria-labelledby="blueprint-title"
+              >
+                <header className="panel-heading">
+                  <div>
+                    <h2 id="blueprint-title">Application configuration</h2>
+                  </div>
+                </header>
+                {!blueprints.length && (
+                  <p className="empty-state">No hosting blueprint is available for this project.</p>
+                )}
+                <form className={`request-form ${styles.blueprintForm}`} onSubmit={selectBlueprint}>
+                  <label>
+                    Blueprint
+                    <select
+                      required
+                      value={blueprintId}
+                      aria-describedby="blueprint-description"
+                      onChange={(event) => setBlueprintId(event.target.value)}
+                    >
+                      {blueprints.map((blueprint) => (
+                        <option key={`${blueprint.id}:${blueprint.version}`} value={blueprint.id}>
+                          {blueprint.name} · v{blueprint.version}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label id="hosting-step-services">
+                    Service
+                    <select required value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
+                      <option value="">Choose a registered service</option>
+                      {services.map((service) => (
+                        <option key={service.service_id} value={service.service_id}>
+                          {service.specification.service_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span id="blueprint-description" className="visually-hidden">
+                    {blueprints.find((item) => item.id === blueprintId)?.description ?? ""}
+                  </span>
+                  <label id="hosting-step-source">
+                    Completed source preparation ID
+                    <input
+                      required
+                      value={sourcePreparationId}
+                      onChange={(event) => {
+                        setSourcePreparationId(event.target.value);
+                        setSourcePreparation(null);
+                      }}
+                      placeholder="Inspect source from the repository page first"
+                    />
+                  </label>
+                  {sourcePreparationId && (
+                    <p role={sourceReady ? "status" : "note"} className="field-hint">
+                      {!sourcePreparation
+                        ? "Checking source preparation…"
+                        : sourcePreparation.status !== "succeeded"
+                          ? `Source inspection is ${sourcePreparation.status}.`
+                          : selectedService &&
+                              selectedService.source_repository_id !== sourcePreparation.repository_id
+                            ? "This inspected repository does not match the selected service."
+                            : `Source revision ${sourcePreparation.inspection?.commit_sha.slice(0, 12) ?? "verified"} is ready.`}
+                    </p>
+                  )}
+                  <label id="hosting-step-infrastructure">
+                    Development environment
+                    <select
+                      required
+                      value={developmentEnvironmentId}
+                      onChange={(event) => setDevelopmentEnvironmentId(event.target.value)}
+                    >
+                      <option value="">Choose development</option>
+                      {persistentEnvironments
+                        .filter((environment) => environment.name === "development")
+                        .map((environment) => (
+                          <option key={environment.id} value={environment.id}>
+                            {environment.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Production environment
+                    <select
+                      required
+                      value={productionEnvironmentId}
+                      onChange={(event) => setProductionEnvironmentId(event.target.value)}
+                    >
+                      <option value="">Choose production</option>
+                      {persistentEnvironments
+                        .filter((environment) => environment.name === "production")
+                        .map((environment) => (
+                          <option key={environment.id} value={environment.id}>
+                            {environment.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Development server
+                    <select
+                      required
+                      value={developmentServerId}
+                      onChange={(event) => setDevelopmentServerId(event.target.value)}
+                    >
+                      <option value="">Choose verified server</option>
+                      {verifiedServers.map((server) => (
+                        <option key={server.server_id} value={server.server_id}>
+                          {server.name} · {server.hostname}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Production server
+                    <select
+                      required
+                      value={productionServerId}
+                      onChange={(event) => setProductionServerId(event.target.value)}
+                    >
+                      <option value="">Choose a different verified server</option>
+                      {verifiedServers
+                        .filter((server) => server.server_id !== developmentServerId)
+                        .map((server) => (
+                          <option key={server.server_id} value={server.server_id}>
+                            {server.name} · {server.hostname}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Development domain
+                    <input
+                      required
+                      pattern={domainPattern}
+                      value={developmentDomain}
+                      onChange={(event) => setDevelopmentDomain(event.target.value)}
+                      placeholder="dev.example.com"
+                    />
+                  </label>
+                  <label>
+                    Production domain
+                    <input
+                      required
+                      pattern={domainPattern}
+                      value={productionDomain}
+                      onChange={(event) => setProductionDomain(event.target.value)}
+                      placeholder="app.example.com"
+                    />
+                  </label>
+                  <p className="field-hint">Domains must be distinct public DNS names.</p>
+                  <div className={styles.blueprintActions}>
+                    <button className="primary-button" disabled={busy || !canManage || !canSelect}>
+                      {busy
+                        ? "Saving…"
+                        : stage === "draft"
+                          ? "Select blueprint"
+                          : "Update blueprint selection"}
+                    </button>
+                    <Link
+                      className="secondary-button"
+                      href={`/dashboard/projects/${projectId}/infrastructure`}
+                    >
+                      Register server
+                    </Link>
+                  </div>
+                </form>
+              </section>
+              <aside className={styles.blueprintSummary}>
+                <section className={`panel ${styles.prerequisiteCard}`}>
+                  <h2>Prerequisites</h2>
+                  <ul>
+                    <li>
+                      <span>{sourceReady ? "✓" : "•"}</span>
+                      <div>
+                        <strong>Source inspection</strong>
+                        <small>{sourceReady ? "Verified revision" : "Required"}</small>
+                      </div>
+                    </li>
+                    <li>
+                      <span>{serviceId ? "✓" : "•"}</span>
+                      <div>
+                        <strong>Service</strong>
+                        <small>{selectedService?.specification.service_name ?? "Choose a service"}</small>
+                      </div>
+                    </li>
+                    <li>
+                      <span>{developmentEnvironmentId && productionEnvironmentId ? "✓" : "•"}</span>
+                      <div>
+                        <strong>Environments</strong>
+                        <small>
+                          {developmentEnvironmentId && productionEnvironmentId
+                            ? "Development · Production"
+                            : "Persistent environments required"}
+                        </small>
+                      </div>
+                    </li>
+                    <li>
+                      <span>{verifiedServers.length >= 2 ? "✓" : "•"}</span>
+                      <div>
+                        <strong>Servers</strong>
+                        <small>{verifiedServers.length} of 2 verified targets</small>
+                      </div>
+                    </li>
+                  </ul>
+                </section>
+                <section className={styles.infrastructureNote}>
+                  <strong>Your infrastructure</strong>
+                  <p>No purchase is required. The selected servers remain yours.</p>
+                </section>
+              </aside>
+            </div>
+          )}
+          {stage !== "draft" && (
+            <>
+              <section
+                id="hosting-step-launch"
+                className={`panel settings-panel ${styles.stepPanel}`}
+                aria-labelledby="configuration-title"
+              >
+                <header className="panel-heading">
+                  <div>
+                    <div className="eyebrow">STEP 5 / LAUNCH</div>
+                    <h2 id="configuration-title">Configuration pull request</h2>
+                    <p>
+                      Ownlayer creates a pull request in your connected repository. Review and merge it in
+                      GitHub; deployment configuration is not applied automatically.
+                    </p>
+                  </div>
+                </header>
+                {onboarding?.configuration_pull_request_url && (
+                  <p>
+                    <a href={onboarding.configuration_pull_request_url} target="_blank" rel="noreferrer">
+                      Open configuration pull request ↗
+                    </a>
+                  </p>
+                )}
+                {stage === "blueprint_selected" && (
+                  <button
+                    className="primary-button"
+                    disabled={busy || !canManage}
+                    onClick={() => void publishConfiguration()}
+                  >
+                    {busy ? "Publishing…" : "Create configuration pull request"}
+                  </button>
+                )}
+                {["configuration_proposed", "configuration_accepted", "delivery_configured"].includes(
+                  stage,
+                ) && (
+                  <div className="request-form">
+                    <button
+                      className="secondary-button"
+                      disabled={busy}
+                      onClick={() => void refreshPullRequest()}
+                    >
+                      {busy ? "Checking…" : "Refresh GitHub review status"}
+                    </button>
+                    {pullRequest && (
+                      <>
+                        <p role="status">
+                          Pull request #{pullRequest.pull_request_number} ·{" "}
+                          {pullRequest.merged ? "Merged" : pullRequest.state} ·{" "}
+                          {pullRequest.approved_review_count} approvals ·{" "}
+                          {pullRequest.current_proposal_revision ? "Current proposal" : "Proposal changed"}
+                        </p>
+                        <dl className={styles.reviewFacts}>
+                          <div>
+                            <dt>Branch</dt>
+                            <dd className="mono">{pullRequest.head_branch}</dd>
+                          </div>
+                          <div>
+                            <dt>Current commit</dt>
+                            <dd className="mono">{pullRequest.head_commit_sha}</dd>
+                          </div>
+                          <div>
+                            <dt>Updated</dt>
+                            <dd>
+                              <time dateTime={pullRequest.updated_at}>
+                                {new Date(pullRequest.updated_at).toLocaleString()}
+                              </time>
+                            </dd>
+                          </div>
+                        </dl>
+                      </>
+                    )}
+                    {stage === "configuration_proposed" && (
+                      <button
+                        className="primary-button"
+                        disabled={
+                          busy || !pullRequest?.merged || !pullRequest.current_proposal_revision || !canManage
+                        }
+                        onClick={() => void acceptConfiguration()}
+                      >
+                        Accept merged configuration
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
+              <section
+                id="hosting-delivery-status"
+                className={`panel settings-panel ${styles.stepPanel}`}
+                aria-labelledby="delivery-title"
+              >
+                <header className="panel-heading">
+                  <div>
+                    <div className="eyebrow">STEP 5 / DELIVERY</div>
+                    <h2 id="delivery-title">Configure GitHub environments</h2>
+                    <p>
+                      After the configuration pull request is merged, Ownlayer configures development and
+                      production environments. Production delivery requires at least one reviewer.
+                    </p>
+                  </div>
+                </header>
+                {deliveryConfigured ? (
+                  <>
+                    <p className="tag">GitHub delivery environments configured</p>
+                    <dl className={styles.reviewFacts}>
+                      <div>
+                        <dt>Development server preparation</dt>
+                        <dd>
+                          {onboarding?.development_server_configuration_status?.replaceAll("_", " ") ??
+                            "Not reported"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Production server preparation</dt>
+                        <dd>
+                          {onboarding?.production_server_configuration_status?.replaceAll("_", " ") ??
+                            "Not reported"}
+                        </dd>
+                      </div>
+                      {onboarding?.development_server_configuration_operation_id && (
+                        <div>
+                          <dt>Development operation</dt>
+                          <dd className="mono">{onboarding.development_server_configuration_operation_id}</dd>
+                        </div>
+                      )}
+                      {onboarding?.production_server_configuration_operation_id && (
+                        <div>
+                          <dt>Production operation</dt>
+                          <dd className="mono">{onboarding.production_server_configuration_operation_id}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </>
+                ) : (
+                  <form
+                    className="request-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void setupDelivery();
+                    }}
+                  >
+                    <label>
+                      Production GitHub reviewer account IDs
+                      <input
+                        required
+                        value={reviewerIds}
+                        onChange={(event) => setReviewerIds(event.target.value)}
+                        placeholder="12345678, 87654321"
+                      />
+                    </label>
+                    <span className="field-hint">
+                      Enter GitHub numeric account IDs separated by commas. Reviewer lookup is not available
+                      in the here.
+                    </span>
+                    <button
+                      className="primary-button"
+                      disabled={busy || !canManage || stage !== "configuration_accepted"}
+                    >
+                      {busy ? "Configuring…" : "Configure delivery environments"}
+                    </button>
+                  </form>
+                )}
+              </section>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

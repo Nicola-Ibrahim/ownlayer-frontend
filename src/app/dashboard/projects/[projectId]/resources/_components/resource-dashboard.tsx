@@ -1,24 +1,12 @@
 "use client";
 import "./resource-presentation.module.css";
-import { ConnectionDialog } from "./connection-dialog";
-import { LeaseDialog } from "./lease-dialog";
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAccessibleDialog } from "@/components/ui/use-accessible-dialog";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentMinute } from "@/components/ui/use-current-minute";
 import Link from "next/link";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
-import type { Resource, ResourceOption } from "@/lib/api/contracts";
+import type { ResourceOption } from "@/lib/api/contracts";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useResources } from "./use-resources";
-import {
-  canManageResource as canManageResourceForUser,
-  getLeaseExtensionChoices,
-  requestResourceDeletion,
-  renewResourceLease,
-  resourceDeletionConfirmation,
-} from "./resource-lifecycle";
-import { useResourceConnection } from "./use-resource-connection";
-import { Icon } from "@/components/ui/icon";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requestResource } from "@/lib/api/resources";
 type PendingRequest = {
@@ -28,10 +16,18 @@ type PendingRequest = {
 
 const optionKey = (option: ResourceOption) =>
   `${option.template_id}:${option.version}:${option.target_id}:${option.size.id}`;
-const formatDate = (value: string) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+const formatRemaining = (value: string, now: number) => {
+  const remaining = Date.parse(value) - now;
+  if (remaining <= 0) return "Expired";
+  const minutes = Math.floor(remaining / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  if (days) return `Expires in ${days}d ${hours % 24}h`;
+  if (hours) return `Expires in ${hours}h ${minutes % 60}m`;
+  return `Expires in ${minutes}m`;
+};
 const formatBytes = (value: number) =>
-  value >= 1024 ** 3 ? `${(value / 1024 ** 3).toFixed(1)} GB` : `${Math.round(value / 1024 ** 2)} MB`;
+  value >= 1024 ** 3 ? `${Number((value / 1024 ** 3).toFixed(1))} GB` : `${Math.round(value / 1024 ** 2)} MB`;
 export function ResourceDashboard() {
   const { project, principal } = useWorkspace();
   const now = useCurrentMinute();
@@ -51,34 +47,22 @@ export function ResourceDashboard() {
     loading,
     refresh,
     loadMore,
-    updateResource,
     rememberOperation,
     retryStream,
   } = useResources();
   const [name, setName] = useState("");
   const [environment, setEnvironment] = useState("");
   const [optionValue, setOptionValue] = useState("");
-  const [ttl, setTtl] = useState(3600);
+  const [ttl, setTtl] = useState(14400);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [pendingRequest, setPendingRequest] = useState<PendingRequest | null>(null);
-  const [renewing, setRenewing] = useState<Resource | null>(null);
-  const [renewSeconds, setRenewSeconds] = useState(7200);
-  const dialogRef = useRef<HTMLElement | null>(null);
   const mounted = useRef(false);
   const selectedOption = useMemo(
     () => options.find((option) => optionKey(option) === optionValue),
     [options, optionValue],
   );
-  const {
-    connection,
-    loading: connectionLoading,
-    error: connectionError,
-    reveal: revealConnectionById,
-    close: closeConnection,
-  } = useResourceConnection(`${project?.project_id ?? ""}:${principal?.user_id ?? ""}`);
-  const showDialog = !!connection || !!renewing;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -108,23 +92,6 @@ export function ResourceDashboard() {
       active = false;
     };
   }, [project, options, optionValue]);
-  const closeDialogs = useCallback(() => {
-    closeConnection();
-    setRenewing(null);
-  }, [closeConnection, setRenewing]);
-  useAccessibleDialog(showDialog, dialogRef, closeDialogs);
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) {
-        closeConnection();
-        setRenewing(null);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [project?.project_id, principal?.user_id, closeConnection]);
 
   async function createResource(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -163,71 +130,17 @@ export function ResourceDashboard() {
       if (mounted.current && isApiGenerationCurrent(generation)) setBusy(false);
     }
   }
-  function revealConnection(resource: Resource) {
-    const allowed = resource.status === "ready" && resource.desired_state !== "deleted";
-    if (!allowed) return;
-    setNotice("");
-    setActionError("");
-    void revealConnectionById(resource.id);
-  }
-
-  async function renewResource() {
-    if (!renewing) return;
-    const generation = apiGeneration();
-    const resource = renewing;
-    setActionError("");
-    setNotice("");
-    setBusy(true);
-    setNotice("");
-    try {
-      const updated = await renewResourceLease(resource, renewSeconds);
-      if (!mounted.current || !isApiGenerationCurrent(generation)) return;
-      setRenewing(null);
-      updateResource(updated);
-      setNotice("Resource lease updated.");
-    } catch (cause) {
-      if (mounted.current && !isStaleRequest(cause) && isApiGenerationCurrent(generation))
-        setActionError(cause instanceof Error ? cause.message : "Lease update failed");
-    } finally {
-      if (mounted.current && isApiGenerationCurrent(generation)) setBusy(false);
-    }
-  }
-  async function deleteResource(resource: Resource) {
-    if (!window.confirm(resourceDeletionConfirmation(resource))) return;
-    const generation = apiGeneration();
-    setBusy(true);
-    setNotice("");
-    setActionError("");
-    try {
-      const accepted = await requestResourceDeletion(resource);
-      rememberOperation(accepted);
-      if (!mounted.current || !isApiGenerationCurrent(generation)) return;
-      setNotice(`Deletion requested for ${resource.display_name}. Cleanup status remains visible here.`);
-      await refresh();
-    } catch (cause) {
-      if (mounted.current && !isStaleRequest(cause) && isApiGenerationCurrent(generation))
-        setActionError(
-          `${cause instanceof Error ? cause.message : "Deletion request failed"}. The resource remains listed so cleanup can be retried.`,
-        );
-    } finally {
-      if (mounted.current && isApiGenerationCurrent(generation)) setBusy(false);
-    }
-  }
   return (
     <div className="content-wrap resource-route">
       <header className="page-heading">
         <div>
-          <div className="eyebrow">PROJECT / RESOURCES</div>
-          <h1>Your resources</h1>
-          <p>Approved development databases, operation status and lease expiry.</p>
+          <h1>Temporary resources</h1>
+          <p>Request approved development databases and track their lifecycle.</p>
         </div>
-        <span className="environment-pill">
-          {project?.environments.length ? "Environments available" : "No environments"}
-        </span>
       </header>
-      {(actionError || connectionError) && (
+      {actionError && (
         <p role="alert" className="alert error">
-          {actionError || connectionError}
+          {actionError}
           <button onClick={() => setActionError("")} aria-label="Dismiss">
             ×
           </button>
@@ -245,8 +158,8 @@ export function ResourceDashboard() {
         <section className="panel request-panel">
           <div className="panel-heading">
             <div>
-              <div className="eyebrow">RESOURCE CATALOG</div>
               <h2>Request a database</h2>
+              <p>Select an approved catalog option. Capacity and availability come from the backend.</p>
             </div>
           </div>
           {!project?.environments.length && (
@@ -282,46 +195,54 @@ export function ResourceDashboard() {
                     </option>
                   ))}
                 </select>
+                <span className="field-hint">Approved option from the resource catalog.</span>
               </label>
               {selectedOption && (
                 <div className="option-specs">
                   <span>
-                    <b>{selectedOption.size.cpu_millis / 1000}</b> vCPU
+                    <small>vCPU</small>
+                    <b>{selectedOption.size.cpu_millis / 1000}</b>
                   </span>
                   <span>
-                    <b>{formatBytes(selectedOption.size.memory_bytes)}</b> memory
+                    <small>Memory</small>
+                    <b>{formatBytes(selectedOption.size.memory_bytes)}</b>
                   </span>
                   <span>
-                    <b>{formatBytes(selectedOption.size.storage_bytes)}</b> storage
+                    <small>Storage</small>
+                    <b>{formatBytes(selectedOption.size.storage_bytes)}</b>
                   </span>
                 </div>
               )}
-              <label>
-                Resource name
-                <input
-                  required
-                  maxLength={100}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="e.g. checkout-feature-test"
-                />
-              </label>
-              <label>
-                Environment
-                <select
-                  required
-                  value={environment}
-                  onChange={(event) => setEnvironment(event.target.value)}
-                  disabled={!project?.environments.length}
-                >
-                  <option value="">Choose an environment</option>
-                  {project?.environments.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="resource-fields">
+                <label>
+                  Resource name
+                  <input
+                    required
+                    maxLength={100}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="e.g. checkout-feature-test"
+                  />
+                  <span className="field-hint">Required · Max 100 characters</span>
+                </label>
+                <label>
+                  Environment
+                  <select
+                    required
+                    value={environment}
+                    onChange={(event) => setEnvironment(event.target.value)}
+                    disabled={!project?.environments.length}
+                  >
+                    <option value="">Choose an environment</option>
+                    {project?.environments.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="field-hint">Project environment</span>
+                </label>
+              </div>
               <label>
                 Lifetime
                 <select
@@ -355,7 +276,10 @@ export function ResourceDashboard() {
                 </span>
               </label>
               <div className="form-footer">
-                <span className="policy-note">Database and stored data are removed at expiry.</span>
+                <div className="policy-note" role="note">
+                  <strong>Temporary data</strong>
+                  <span>The database and stored data are removed at expiry.</span>
+                </div>
                 <button
                   className="primary-button"
                   type="submit"
@@ -367,7 +291,7 @@ export function ResourceDashboard() {
                     !selectedOption?.requestable
                   }
                 >
-                  {busy ? "Working…" : "Request database →"}
+                  {busy ? "Working…" : "Request database"}
                 </button>
               </div>
             </form>
@@ -375,173 +299,91 @@ export function ResourceDashboard() {
             <p className="notice-box muted">Your project role does not include resource request access.</p>
           )}
         </section>
-        <section className="panel resources-panel">
-          <div className="panel-heading resources-heading">
-            <div>
-              <div className="eyebrow">PROJECT ENVIRONMENTS</div>
-              <h2>
-                Active resources <span className="count">{resources.length}</span>
-              </h2>
+        <aside className="resource-aside">
+          <section className="panel resources-panel">
+            <div className="panel-heading resources-heading">
+              <div>
+                <h2>Active resources</h2>
+              </div>
             </div>
-            <button className="refresh-button" onClick={() => void refresh()} aria-label="Refresh resources">
-              <Icon name="refresh" />
-            </button>
-          </div>
-          {resourceError && (
-            <p role="alert" className="failure-line">
-              Resources unavailable: {resourceError}{" "}
-              <button type="button" onClick={() => void refresh()}>
-                Retry
-              </button>
-            </p>
-          )}
-          {loading && resources.length === 0 && <p role="status">Loading resources…</p>}
-          {!loading && !resourceError && resources.length === 0 && (
-            <p className="empty-state">
-              No resources yet. Requested resources will appear with their status and expiry.
-            </p>
-          )}
-          <div className="resource-list">
-            {resources.map((resource) => {
-              const choices = getLeaseExtensionChoices(resource, options, now);
-              const ready = resource.status === "ready" && resource.desired_state !== "deleted";
-              return (
-                <article className="resource-card" key={resource.id}>
-                  <div className="resource-card-top">
-                    <div className="db-icon">
-                      <Icon name="database" size={19} />
+            {resourceError && (
+              <p role="alert" className="failure-line">
+                Resources unavailable: {resourceError}{" "}
+                <button type="button" onClick={() => void refresh()}>
+                  Retry
+                </button>
+              </p>
+            )}
+            {loading && resources.length === 0 && <p role="status">Loading resources…</p>}
+            {!loading && !resourceError && resources.length === 0 && (
+              <p className="empty-state">
+                No resources yet. Requested resources will appear with their status and expiry.
+              </p>
+            )}
+            <div className="resource-list">
+              {resources.map((resource) => {
+                return (
+                  <article className="resource-card" key={resource.id}>
+                    <div className="resource-card-top">
+                      <div className="resource-title">
+                        <Link href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}>
+                          <strong>{resource.display_name}</strong>
+                        </Link>
+                      </div>
+                      <StatusBadge variant="resource" status={resource.status}>
+                        {resource.status === "ready" ? "✓ Ready" : resource.status.replaceAll("_", " ")}
+                      </StatusBadge>
                     </div>
-                    <div className="resource-title">
-                      <Link href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}>
-                        <strong>{resource.display_name}</strong>
-                      </Link>
-                      <span>
-                        {resource.template_id.replaceAll("_", " ")} · {resource.target_id} ·{" "}
-                        {resource.size_id}
-                      </span>
-                    </div>
-                    <StatusBadge variant="resource" status={resource.status}>
-                      <i />
-                      {resource.status.replaceAll("_", " ")}
-                    </StatusBadge>
-                  </div>
-                  <div className="resource-meta">
-                    <span>
-                      <small>ENVIRONMENT</small>
-                      <b>
-                        {project?.environments.find((item) => item.id === resource.environment_id)?.name ??
-                          "Environment"}
-                      </b>
-                    </span>
-                    <span>
-                      <small>EXPIRES</small>
-                      <b>{formatDate(resource.expires_at)}</b>
-                    </span>
-                    <span>
-                      <small>RESOURCE ID</small>
-                      <b className="mono">{resource.id.slice(0, 8)}</b>
-                    </span>
-                  </div>
-                  {operations[resource.id] && (
-                    <div className={`operation-line operation-${operations[resource.id].status}`}>
-                      Operation {operations[resource.id].action} · {operations[resource.id].status}
-                      {operations[resource.id].error_code ? ` · ${operations[resource.id].error_code}` : ""} ·
-                      attempt {operations[resource.id].attempts} · updates{" "}
-                      {streamStates[operations[resource.id].id] ?? "not connected"}
-                      {["unavailable", "timed out"].includes(streamStates[operations[resource.id].id]) && (
-                        <button type="button" onClick={() => retryStream(operations[resource.id].id)}>
-                          Retry updates
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {resource.failure_code && (
-                    <div className="failure-line" role="status">
-                      Provisioning or cleanup needs attention · {resource.failure_code}. The resource remains
-                      tracked.
-                    </div>
-                  )}
-                  {connection?.resourceId === resource.id && (
-                    <div className="inline-connection">
-                      Connection is open in the secure dialog.{" "}
-                      <button onClick={() => void revealConnection(resource)}>Show again</button>
-                    </div>
-                  )}
-                  {canManageResourceForUser(resource, principal?.user_id, projectRole) ? (
-                    <div className="resource-actions">
-                      <button
-                        onClick={() => void revealConnection(resource)}
-                        disabled={!ready || busy || connectionLoading}
-                      >
-                        <Icon name="connect" /> <span>Connect</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          setRenewing(resource);
-                          setRenewSeconds(choices[0] ?? 0);
-                        }}
-                        disabled={!ready || busy || !choices.length}
-                      >
-                        <Icon name="clock" /> <span>Extend</span>
-                      </button>
-                      <button
-                        className="delete-action"
-                        onClick={() => void deleteResource(resource)}
-                        disabled={resource.status === "deleting" || busy}
-                      >
-                        <Icon name="trash" />{" "}
-                        <span>
-                          {resource.status === "deleting"
-                            ? "Deletion tracked"
-                            : resource.status === "cleanup_failed"
-                              ? "Retry cleanup"
-                              : "Delete"}
-                        </span>
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="field-hint">
-                      Lifecycle actions are available to the resource owner and project administrators.
+                    <p className="resource-description">
+                      {project?.environments.find((item) => item.id === resource.environment_id)?.name ??
+                        "Environment"}{" "}
+                      · {resource.template_id.replaceAll("_", " ")} · {resource.size_id}
                     </p>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-          {after && (
-            <button className="secondary-button" type="button" onClick={() => void loadMore()}>
-              Load more resources
-            </button>
-          )}
-          {error && <p role="status">{error}</p>}
-        </section>
+                    <p className="resource-expiry">{formatRemaining(resource.expires_at, now)}</p>
+                    {operations[resource.id] && (
+                      <div className={`operation-line operation-${operations[resource.id].status}`}>
+                        Operation {operations[resource.id].action} · {operations[resource.id].status}
+                        {operations[resource.id].error_code
+                          ? ` · ${operations[resource.id].error_code}`
+                          : ""}{" "}
+                        · attempt {operations[resource.id].attempts} · updates{" "}
+                        {streamStates[operations[resource.id].id] ?? "not connected"}
+                        {["unavailable", "timed out"].includes(streamStates[operations[resource.id].id]) && (
+                          <button type="button" onClick={() => retryStream(operations[resource.id].id)}>
+                            Retry updates
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {resource.failure_code && (
+                      <div className="failure-line" role="status">
+                        Provisioning or cleanup needs attention · {resource.failure_code}. The resource
+                        remains tracked.
+                      </div>
+                    )}
+                    <Link
+                      className="resource-view"
+                      href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}
+                    >
+                      View resource
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+            {after && (
+              <button className="secondary-button" type="button" onClick={() => void loadMore()}>
+                Load more resources
+              </button>
+            )}
+            {error && <p role="status">{error}</p>}
+          </section>
+          <section className="panel lease-policy" aria-labelledby="lease-policy-title">
+            <h2 id="lease-policy-title">Lease policy</h2>
+            <p>Choose a permitted lifetime. You can extend a ready resource within the catalog limit.</p>
+          </section>
+        </aside>
       </div>
-      {connection && (
-        <ConnectionDialog
-          details={connection.details}
-          dialogRef={dialogRef}
-          onClose={closeConnection}
-          onCopyResult={(copied) =>
-            setNotice(
-              copied
-                ? "Connection string copied. Handle it like a password."
-                : "Clipboard access was blocked. Select and copy manually.",
-            )
-          }
-        />
-      )}
-      {renewing && (
-        <LeaseDialog
-          resource={renewing}
-          choices={getLeaseExtensionChoices(renewing, options, now)}
-          seconds={renewSeconds}
-          busy={busy}
-          dialogRef={dialogRef}
-          onSecondsChange={setRenewSeconds}
-          onClose={() => setRenewing(null)}
-          onRenew={renewResource}
-        />
-      )}
     </div>
   );
 }

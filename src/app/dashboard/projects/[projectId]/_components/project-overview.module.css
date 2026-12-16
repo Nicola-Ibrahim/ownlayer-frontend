@@ -1,132 +1,255 @@
 .overview {
   display: grid;
-  gap: 24px;
-  padding-top: 32px;
+  gap: 20px;
 }
 
 .pageHeading {
-  min-height: 84px;
+  min-height: 75px;
   margin: 0;
 }
 
 .pageHeading :global(h1) {
+  margin-bottom: 5px;
+  color: var(--color-text);
   font-size: 32px;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  line-height: 44px;
+  letter-spacing: -0.04em;
 }
 
 .pageHeading :global(p) {
   max-width: 850px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
-.environmentSection {
-  min-width: 0;
-}
-
-.delivery :global(.panel-heading h2) {
-  font-size: 17px;
-  letter-spacing: -0.025em;
-}
-
-.environmentCards {
+.metrics {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
-.environmentCard {
-  display: flex;
+.metric {
+  display: grid;
   min-width: 0;
-  min-height: 224px;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
+  min-height: 124px;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
-.environmentCardHeading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.environmentCardHeading h3 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.environmentCard > p {
-  margin: 0;
+.metric > span,
+.metric > small {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 11px;
 }
 
-.environmentCard > .mono {
-  color: var(--color-text);
+.metric > span {
   font-size: 12px;
 }
 
-.environmentMeta {
+.metric .metricHeading {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  color: var(--color-text-muted);
-  font-size: 12px;
+  align-items: center;
+  gap: 8px;
 }
 
-.environmentCard > a {
-  margin-top: auto;
-  color: var(--color-brand);
-  font-size: 12px;
+.metricHeading :global(.nav-icon) {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
 }
 
-.summaryCards {
+.metric > strong {
+  font-size: 29px;
+  line-height: 40px;
+}
+
+.workspaceGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.586fr) minmax(230px, 1fr);
+  align-items: start;
+  gap: 20px;
 }
 
-.summaryCard {
-  display: flex;
+.environmentSection,
+.configuration {
   min-width: 0;
-  min-height: 164px;
-  flex-direction: column;
-  gap: 10px;
 }
 
-.summaryCard > header {
+.sectionHeading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  margin: 0 0 10px;
 }
 
-.summaryCard h2 {
+.sectionHeading h2,
+.configuration > h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.summaryCard header a,
-.delivery > :global(.panel-heading) > a {
+.sectionHeading > a,
+.configurationCard > span > span {
   color: var(--color-brand);
+  font-size: 11px;
+}
+
+.environmentRows {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.environmentRow {
+  display: grid;
+  min-height: 86px;
+  grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 1.1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.environmentRow:last-child {
+  border-bottom: 0;
+}
+
+.environmentIdentity,
+.environmentRelease {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.environmentIcon {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--color-surface-raised);
+}
+
+.environmentIcon :global(.nav-icon) {
+  width: 17px;
+  height: 17px;
+}
+
+.environmentIdentity h3,
+.environmentRelease strong {
+  overflow: hidden;
+  margin: 0;
   font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.summaryCard > p {
+.environmentIdentity p,
+.environmentIdentity small,
+.environmentRelease small {
+  overflow: hidden;
   margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 13px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.summaryCard > small {
-  color: var(--color-text-muted);
+.environmentRelease > a {
+  width: fit-content;
+  color: var(--color-brand);
+  font-size: 10px;
+}
+
+.environmentRelease .releaseLink {
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.configurationLabel {
+  color: var(--color-text-muted);
+}
+
+.environmentIdentity .mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+.configuration {
+  display: grid;
+  gap: 8px;
+}
+
+.configuration > h2 {
+  margin: 0 0 12px;
+}
+
+.configurationCard {
+  display: grid;
+  min-width: 0;
+  min-height: 118px;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.configurationCard:hover {
+  background: var(--color-surface-hover);
+}
+
+.configurationCard > span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.configurationLabel {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.configurationLabel :global(.nav-icon) {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+}
+
+.configurationCard > strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.configurationCard > small {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .delivery {
@@ -134,11 +257,26 @@
 }
 
 .delivery > :global(.panel-heading) {
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+}
+
+.delivery > :global(.panel-heading) h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.delivery > :global(.panel-heading) > a {
+  color: var(--color-brand);
+  font-size: 11px;
 }
 
 .deliveryPanel {
-  min-height: 192px;
+  min-height: 80px;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 .deliveryRows {
@@ -150,82 +288,202 @@
 
 .deliveryRow {
   display: grid;
-  min-height: 42px;
-  grid-template-columns: minmax(180px, 1.1fr) minmax(0, 1fr) 140px;
+  min-height: 56px;
+  grid-template-columns: 19px minmax(0, 320px) minmax(100px, 1fr) 120px 18px;
   align-items: center;
-  gap: 16px;
-  padding: 6px 0;
+  gap: 14px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--color-border);
-  font-size: 12px;
 }
 
 .deliveryRow:last-child {
   border-bottom: 0;
 }
 
-.deliveryRow > a {
+.deliveryRecord {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.deliveryRecord > a {
   overflow: hidden;
-  color: var(--color-text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.deliveryRow > span:nth-child(2) {
+.deliveryRecord > a {
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.deliveryRecord > small {
   overflow: hidden;
   color: var(--color-text-muted);
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.deliveryCommit {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deliveryArrow {
+  color: var(--color-text-muted);
+  font-size: 18px;
+  line-height: 25px;
 }
 
 .empty {
   margin: 0;
+  padding: 16px;
 }
 
 @media (max-width: 1050px) {
-  .summaryCards {
+  .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspaceGrid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
+  }
+}
+
+@media (min-width: 741px) {
+  .workspaceGrid {
+    margin-top: 8px;
+  }
+
+  .sectionHeading {
+    margin-bottom: 22px;
+  }
+
+  .delivery {
+    margin-top: 24px;
   }
 }
 
 @media (max-width: 740px) {
   .overview {
-    gap: 20px;
-    padding-top: 22px;
+    gap: 16px;
   }
-
   .pageHeading {
-    min-height: 0;
+    display: grid;
+    gap: 10px;
   }
-
   .pageHeading :global(h1) {
-    font-size: 25px;
+    margin-bottom: 0;
+    color: var(--color-text);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 44px;
   }
-
-  .environmentCards,
-  .summaryCards {
+  .pageHeading :global(.primary-button) {
+    width: 100%;
+    min-height: 44px;
+  }
+  .metrics {
+    gap: 10px;
+  }
+  .metric {
+    min-height: 118px;
+    align-content: start;
+    gap: 6px;
+    padding: 16px;
+  }
+  .metric > span {
+    font-size: 12px;
+  }
+  .metric > strong {
+    font-size: 29px;
+    line-height: 40px;
+  }
+  .metric > small {
+    font-size: 11px;
+  }
+  .metric:nth-child(3) {
+    min-height: 133px;
+  }
+  .workspaceGrid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
-
-  .environmentCard {
-    min-height: 0;
+  .environmentRow {
+    min-height: 163px;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 0 16px;
   }
-
-  .summaryCard {
-    min-height: 140px;
+  .environmentIdentity h3 {
+    font-size: 14px;
   }
-
+  .environmentIdentity p,
+  .environmentIdentity small,
+  .environmentRelease small {
+    font-size: 11px;
+  }
+  .environmentIdentity,
+  .environmentRelease {
+    gap: 2px;
+  }
+  .environmentIcon {
+    display: grid;
+    width: 100%;
+    height: 18px;
+    flex-basis: auto;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--color-surface-hover);
+  }
+  .environmentIcon :global(.nav-icon) {
+    width: 18px;
+    height: 18px;
+    color: var(--color-text-muted);
+  }
+  .environmentState {
+    width: 100%;
+  }
+  .environmentState :global(.status) {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 15px;
+    padding: 0 8px;
+    border: 0;
+    font-size: 11px;
+  }
   .deliveryRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 5px 10px;
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px;
   }
-
-  .deliveryRow > span:nth-child(2) {
-    grid-column: 1;
+  .deliveryRow > .nav-icon {
+    align-self: flex-start;
+  }
+  .deliveryRecord {
+    width: 100%;
+  }
+  .deliveryRecord > small {
     white-space: normal;
   }
-
-  .deliveryRow > .status {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .deliveryRow > :global(.status) {
+    display: flex;
+    width: 100%;
+    min-height: 15px;
+    justify-content: center;
+    padding: 0;
+    font-size: 11px;
+  }
+  .deliveryArrow {
+    align-self: flex-end;
+    margin-top: -12px;
   }
 }

@@ -44,6 +44,7 @@ test("source preparation reports backend inspection results for a selected repos
   };
   const envelope = { csrf_token: "fixture-token", principal: identity };
   let submitted: Record<string, unknown> | null = null;
+  let submittedCount = 0;
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -121,6 +122,7 @@ test("source preparation reports backend inspection results for a selected repos
       request.method() === "POST"
     ) {
       submitted = request.postDataJSON() as Record<string, unknown>;
+      submittedCount += 1;
       await route.fulfill({
         status: 202,
         contentType: "application/json",
@@ -161,11 +163,14 @@ test("source preparation reports backend inspection results for a selected repos
   });
 
   await page.goto(`/dashboard/projects/${projectId}/repositories/${repositoryId}`);
+  await page.getByText("Repository workflows and access").click();
   await page.getByRole("tab", { name: "Source inspection" }).click();
   await page.getByRole("button", { name: "Inspect source revision" }).click();
   await expect(page.getByText("Inspection complete")).toBeVisible();
-  await expect(page.getByText(/fastapi · FastAPI/i)).toBeVisible();
-  await expect(page.getByText("Dockerfile", { exact: true })).toBeVisible();
+  await expect(page.getByText("FastAPI", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Detected · Dockerfile/)).toBeVisible();
+  await page.getByRole("button", { name: "Inspect again" }).click();
+  await expect.poll(() => submittedCount).toBe(2);
   expect(submitted).toEqual({ ref: "main" });
 });
 
@@ -328,6 +333,7 @@ test("server registration clears the private key and gates runtime setup on veri
   });
 
   await page.goto(`/dashboard/projects/${projectId}/infrastructure`);
+  await page.getByRole("button", { name: "Register VPS" }).click();
   await page.getByLabel("Server name").fill("Development VPS");
   await page.getByLabel("Hostname or IP address").fill("dev.example.com");
   await page.getByLabel("SSH username").fill("ownlayer");

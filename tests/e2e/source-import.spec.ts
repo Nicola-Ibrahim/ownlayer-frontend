@@ -138,7 +138,9 @@ test("local source import reviews file risks before publishing the archive to Gi
     mimeType: "application/zip",
     buffer: Buffer.from("mock-zip-bytes"),
   });
-  await page.getByRole("button", { name: "Review archive", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Import local source" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Archive review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review files" })).toBeVisible();
   await expect(page.getByText("Filename checks are indicators only.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create private repository and connect" })).toBeDisabled();
   await page.getByRole("listitem").filter({ hasText: ".env" }).getByLabel("Exclude").check();
@@ -148,8 +150,24 @@ test("local source import reviews file risks before publishing the archive to Gi
     .getByLabel("Keep and acknowledge")
     .check();
   await expect(page.getByRole("button", { name: "Create private repository and connect" })).toBeEnabled();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    )
+    .toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const files = document.querySelector("[aria-label='Reviewed archive files']");
+        const form = document.querySelector("[class*='repositoryForm']");
+        return !!files && !!form && files.getBoundingClientRect().bottom <= form.getBoundingClientRect().top;
+      }),
+    )
+    .toBe(true);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("button", { name: "Create private repository and connect" }).click();
   await expect(page.getByRole("status").getByText(/customer-dev\/local-app was published/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inspect source" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View connected repositories" })).toBeVisible();
   expect(published).toBe(true);
 });

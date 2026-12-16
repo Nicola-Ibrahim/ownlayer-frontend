@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { listRepositories } from "@/lib/api/repositories";
+import { listConnectors } from "@/lib/api/integrations";
 import { disconnectProjectRepository } from "@/lib/api/integrations";
 import { useWorkspace } from "@/providers/workspace-provider";
-import type { ProjectRepository as Repository } from "@/lib/api/contracts";
+import type { ProjectConnector, ProjectRepository as Repository } from "@/lib/api/contracts";
 
 export function RepositoryList() {
   const { project, principal } = useWorkspace();
@@ -18,6 +19,7 @@ export function RepositoryList() {
       (membership) => membership.project_id === projectId && membership.role === "admin",
     ) ?? false;
   const [repositories, setRepositories] = useState<Repository[]>([]);
+  const [connectors, setConnectors] = useState<ProjectConnector[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -39,9 +41,13 @@ export function RepositoryList() {
       const generation = apiGeneration();
       setLoading(true);
       try {
-        const rows = await listRepositories(projectId, signal);
+        const [rows, connectorRows] = await Promise.all([
+          listRepositories(projectId, signal),
+          listConnectors(projectId, signal),
+        ]);
         if (!isApiGenerationCurrent(generation)) return;
         setRepositories(rows);
+        setConnectors(connectorRows);
         setError("");
       } catch (cause) {
         if (!isStaleRequest(cause) && !signal?.aborted && isApiGenerationCurrent(generation))
@@ -79,22 +85,16 @@ export function RepositoryList() {
 
   return (
     <div className={`content-wrap ${styles.page}`}>
-      <header className="page-heading">
+      <header className={`page-heading ${styles.heading}`}>
         <div>
-          <div className="eyebrow">{project?.name}</div>
           <h1>Repositories</h1>
-          <p>Connected source repositories and their default branches.</p>
+          <p>Manage connected project repositories and inspect their source configuration.</p>
         </div>
-        <div className="actions">
-          {canManage && (
-            <Link className="primary-button" href={`/dashboard/projects/${projectId}/integrations`}>
-              Connect repository
-            </Link>
-          )}
-          <button className="secondary-button" onClick={() => void load()}>
-            Refresh
-          </button>
-        </div>
+        {canManage && (
+          <Link className="primary-button" href={`/dashboard/projects/${projectId}/integrations`}>
+            Connect repository
+          </Link>
+        )}
       </header>
       {error && (
         <p className="alert error" role="alert">
@@ -109,78 +109,84 @@ export function RepositoryList() {
           {notice}
         </p>
       )}
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <div className="eyebrow">SOURCE CONTROL</div>
-            <h2>Connected repositories</h2>
+      <div className={styles.repositoryLayout}>
+        <section className={`panel ${styles.repositoryPanel}`} aria-label="Connected repositories">
+          <div className={styles.repositoryToolbar}>
+            <input
+              className="search"
+              type="search"
+              aria-label="Search repositories"
+              placeholder="Search repositories"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <small>{repositories.length} connected repositories</small>
           </div>
-        </div>
-        <div className="toolbar">
-          <input
-            className="search"
-            type="search"
-            aria-label="Search repositories"
-            placeholder="Search repositories…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <small>{repositories.length} connected</small>
-        </div>
-        {loading ? (
-          <p role="status">Loading repositories…</p>
-        ) : visible.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Repository</th>
-                  <th>Provider</th>
-                  <th>Default branch</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((repository) => (
-                  <tr key={repository.id}>
-                    <td>
-                      <Link href={`/dashboard/projects/${projectId}/repositories/${repository.id}`}>
-                        {repository.slug}
-                      </Link>{" "}
-                      ·{" "}
-                      <a href={repository.web_url} target="_blank" rel="noreferrer">
-                        Provider ↗
-                      </a>
-                    </td>
-                    <td>{repository.provider}</td>
-                    <td className="mono">{repository.default_branch}</td>
-                    <td className={styles.actionsCell}>
-                      {canManage && (
-                        <button
-                          className="secondary-button"
-                          disabled={busy}
-                          onClick={() => void disconnect(repository)}
-                        >
-                          Disconnect
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="empty-state">
-            {repositories.length
-              ? "No repositories match your search."
-              : "No repositories connected. Connect GitHub in Integrations to discover repositories."}
-          </div>
-        )}
-        <p>
-          <Link href={`/dashboard/projects/${projectId}/integrations`}>Manage integrations →</Link>
-        </p>
-      </section>
+          {loading ? (
+            <p role="status">Loading repositories…</p>
+          ) : visible.length ? (
+            <div className={styles.repositoryCards}>
+              {visible.map((repository) => (
+                <article className={styles.repositoryCard} key={repository.id}>
+                  <div className={styles.repositoryIdentity}>
+                    <strong>{repository.slug}</strong>
+                    <small>
+                      {repository.provider} · {repository.default_branch}
+                    </small>
+                  </div>
+                  <span className={styles.connectedState}>
+                    ✓ {repository.connected ? "Connected" : "Disconnected"}
+                  </span>
+                  <div className={styles.repositoryActions}>
+                    <Link
+                      className="secondary-button"
+                      href={`/dashboard/projects/${projectId}/repositories/${repository.id}`}
+                    >
+                      {repository.capabilities?.can_read ? "Inspect source" : "Open repository"}
+                    </Link>
+                    {canManage && (
+                      <button
+                        className="secondary-button"
+                        disabled={busy}
+                        onClick={() => void disconnect(repository)}
+                      >
+                        Disconnect
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">
+              {repositories.length
+                ? "No repositories match your search."
+                : "No repositories connected. Connect GitHub to discover repositories."}
+            </div>
+          )}
+        </section>
+        <aside className={styles.accountPanel}>
+          <h2>GitHub App</h2>
+          <p>Verified GitHub connection for this project.</p>
+          {connectors.some((connector) => connector.connected) ? (
+            <>
+              <span className={styles.connectedState}>✓ Connected</span>
+              <dl>
+                <dt>Account</dt>
+                <dd>{connectors.find((connector) => connector.connected)?.account}</dd>
+              </dl>
+            </>
+          ) : (
+            <p className="empty-state">No GitHub account is connected.</p>
+          )}
+          <Link className="secondary-button" href={`/dashboard/projects/${projectId}/integrations`}>
+            Manage connections
+          </Link>
+          <Link className="secondary-button" href={`/dashboard/projects/${projectId}/integrations`}>
+            Import local ZIP
+          </Link>
+        </aside>
+      </div>
     </div>
   );
 }

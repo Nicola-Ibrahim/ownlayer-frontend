@@ -2,37 +2,113 @@
   container-type: inline-size;
 }
 
-.connectionPanel,
-.connections,
-.repositories {
+.workflowGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(250px, 0.88fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.hiddenHeading {
+  display: none;
+}
+
+.archiveWorkflowGrid {
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr);
+}
+
+.archiveWorkflowGrid .providerCard,
+.archiveWorkflowGrid .accessNote {
+  display: none;
+}
+
+.archiveWorkflowGrid .sideColumn {
+  display: contents;
+}
+
+.providerCard,
+.sideColumn {
   min-width: 0;
 }
 
-.connectionPanel :global(.panel-heading) {
+.providerCard {
+  padding: 16px;
+}
+
+.cardHeading,
+.repositoryHeading {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.connectionPanel :global(.panel-heading p) {
-  margin: 8px 0 0;
-  color: var(--color-text-muted);
-  font-size: 13px;
+.cardHeading h2,
+.repositoryHeading h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
 }
 
-.connectionNote {
-  margin: 20px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-muted);
+.cardHeading :global(.secondary-button) {
+  white-space: nowrap;
+}
+
+.sideColumn {
+  display: grid;
+  gap: 14px;
+}
+
+.accessNote {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.accessNoteBody {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-info-subtle);
+}
+
+.accessNote strong {
+  color: var(--color-info);
   font-size: 12px;
 }
 
+.accessNote p {
+  margin: 6px 0 0;
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.repositorySection {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.repositoryHeading {
+  margin-bottom: 10px;
+}
+
+.repositoryHeading span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
 .connectionRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--color-border);
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
 }
 
 .connectionRow:last-child,
@@ -42,9 +118,13 @@
 
 .connectionDetails {
   display: grid;
-  flex: 1 1 220px;
+  grid-column: 1;
   gap: 5px;
   min-width: 0;
+}
+
+.connectionDetails strong {
+  font-size: 18px;
 }
 
 .connectionDetails strong,
@@ -55,7 +135,30 @@
 .connectionDetails small,
 .repositoryRow small {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
+}
+
+.connectionActions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.connectionActions button {
+  min-height: 44px;
+}
+
+.connectionActions :global(.primary-button) {
+  min-width: 198px;
+  width: 198px;
+}
+
+.connectionActions :global(.delete-action) {
+  min-width: 143px;
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 25%, var(--color-border));
+  background: var(--color-danger-subtle);
 }
 
 .connectedState,
@@ -66,7 +169,26 @@
   font-weight: 550;
 }
 
+.connectionRow > .connectedState,
+.connectionRow > .disconnectedState {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.connectionRow > .connectedState {
+  display: inline-flex;
+  min-width: 134px;
+  min-height: 32px;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: var(--color-success-subtle);
+}
+
 .connectedState {
+  justify-self: start;
   color: var(--color-success);
   background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface));
 }
@@ -105,8 +227,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
 }
 
 .repositoryRow > span {
@@ -115,21 +239,190 @@
   gap: 5px;
 }
 
-.repositoryActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+.connectedRepositoryRow {
+  min-height: 68px;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-selection);
+}
+
+.repositoryCheck {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-brand-subtle);
+  color: var(--color-success);
+}
+
+.connectedRepositoryInfo {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+
+.connectedRepositoryInfo strong {
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.selectedState {
+  min-width: 80px;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--color-brand-subtle);
+  color: var(--color-success);
+  font-size: 11px;
+}
+
+.repositorySection > a {
+  margin-top: 10px;
 }
 
 .sourceImport {
   display: grid;
   gap: 16px;
+  padding: 18px;
+}
+
+.archiveReviewPage {
+  display: contents;
+}
+
+.archiveReviewPage > header {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+}
+
+.archiveReviewPage > header h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+}
+
+.archiveReviewPage > header p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.archiveReviewPage > .alert {
+  grid-column: 1 / -1;
+}
+
+.sourceImport > header p {
+  max-width: 28rem;
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.sourceImport > header h2,
+.sourceImport > header h1 {
+  font-size: 18px;
+}
+
+.sourceImport.archiveReviewPage > header h1 {
+  font-size: 26px;
+}
+
+.sourceImport.archiveReviewPage > header p {
+  font-size: 14px;
+  max-width: none;
+}
+
+.importTrigger {
+  justify-self: start;
+  width: auto;
+  min-width: 184px;
 }
 
 .sourceImportForm {
   display: grid;
   gap: 14px;
+}
+
+.archiveReviewPage .sourceImportForm {
+  grid-column: 1;
+  align-content: start;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.archiveAccount {
+  max-width: none !important;
+  gap: 6px !important;
+  font-size: 12px !important;
+}
+
+.archiveAccount select {
+  width: 100%;
+}
+
+.archiveAccount small,
+.archiveField > small {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.archiveField {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.archiveFileName {
+  display: flex;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.archiveFileName > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archiveFileName {
+  min-height: 42px;
+}
+
+.archiveFileName button {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--color-accent);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.archivePicker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
 }
 
 .sourceImportForm > label,
@@ -138,13 +431,6 @@
   max-width: 520px;
   gap: 6px;
   font-size: 12px;
-}
-
-.archiveMeta {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
 }
 
 .review {
@@ -157,25 +443,30 @@
   background: var(--color-surface-subtle);
 }
 
-.reviewSummary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  align-items: baseline;
-  font-size: 12px;
-}
-
-.reviewSummary span {
-  color: var(--color-text-muted);
+.review > h2 {
+  margin: 0;
+  font-size: 16px;
 }
 
 .importWarning {
+  display: grid;
+  gap: 6px;
   margin: 0;
   padding: 12px;
   border-left: 3px solid var(--color-warning);
   background: color-mix(in srgb, var(--color-warning) 9%, var(--color-surface));
   color: var(--color-text);
   font-size: 12px;
+}
+
+.importWarning strong {
+  color: var(--color-warning);
+  font-size: 12px;
+}
+
+.importWarning p {
+  margin: 0;
+  line-height: 1.45;
 }
 
 .fileReview {
@@ -266,20 +557,199 @@
   justify-self: start;
 }
 
+.archiveSummary {
+  grid-column: 2;
+  align-self: start;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.archiveSummary h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.archiveSummary > p {
+  margin: 8px 0 14px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.archiveSummary dl {
+  display: grid;
+  margin: 0;
+}
+
+.archiveSummary dl > div {
+  display: grid;
+  gap: 5px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.archiveSummary dt {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.archiveSummary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.archiveReviewPage .review {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.archiveReviewPage .fileReview {
+  max-height: none;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.archiveReviewPage .fileReviewRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, auto);
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 0;
+}
+
+.archiveReviewPage .fileDecisions {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.fileDecisionLabel {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.fileDecisionBar {
+  display: flex;
+  min-height: 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.fileDecisionConfirmed {
+  color: var(--color-success);
+  background: var(--color-brand-subtle);
+}
+
+.fileDecisionPending {
+  color: var(--color-warning);
+  background: var(--color-warning-subtle);
+}
+
 @container (max-width: 640px) {
-  .connectionPanel :global(.panel-heading),
+  .workflowGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .archiveWorkflowGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .archiveReviewPage .sourceImportForm,
+  .archiveSummary {
+    grid-column: 1;
+  }
+
+  .archiveReviewPage .fileReviewRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .archiveReviewPage .fileDecisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .archiveSummary {
+    margin-bottom: 16px;
+  }
+
+  .cardHeading,
+  .repositoryHeading {
+    align-items: flex-start;
+  }
+
   .connectionRow,
   .repositoryRow {
     align-items: flex-start;
   }
 
-  .connectionPanel :global(.panel-heading),
   .repositoryRow {
     flex-direction: column;
   }
 
-  .repositoryActions {
-    justify-content: flex-start;
+  .connectedRepositoryRow {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .connectionRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .connectionDetails {
+    grid-column: 1;
+  }
+
+  .connectionRow > .connectedState,
+  .connectionRow > .disconnectedState {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .connectionActions {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connectionActions :global(.primary-button) {
+    width: 198px;
+  }
+
+  .connectionActions :global(.delete-action) {
+    width: 100%;
+  }
+
+  .page > :global(.page-heading) > :global(.secondary-button) {
+    width: 100%;
+  }
+
+  .page > :global(.page-heading) {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .page > :global(.page-heading) h1 {
+    font-size: 26px;
+    line-height: 35px;
+  }
+
+  .page > :global(.page-heading) p {
+    font-size: 14px;
+  }
+
+  .cardHeading h2,
+  .sourceImport > header h2 {
+    font-size: 18px;
   }
 
   .fileReviewRow {

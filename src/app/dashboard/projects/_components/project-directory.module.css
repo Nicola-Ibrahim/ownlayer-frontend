@@ -1,54 +1,138 @@
 .directory {
   display: grid;
   align-content: start;
-  gap: 20px;
+  gap: 24px;
 }
 
 .directory > header {
   margin-bottom: 0;
 }
 
+.directory > header h1 {
+  font-size: 32px;
+  line-height: 44px;
+}
+
+.directory > header :global(.primary-button) {
+  min-width: 148px;
+}
+
+.directoryToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.searchLabel input {
+  width: min(100%, 242px);
+  min-height: 36px;
+}
+
+.projectCount {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
 .projectGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 242px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
   align-items: start;
 }
 
 .projectCard {
-  min-height: 102px;
-  padding: 14px;
+  display: grid;
+  min-height: 190px;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: 18px;
+}
+
+.projectGrid > .projectCard {
+  margin-top: 0;
+}
+
+.projectIcon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--color-brand);
+  background: var(--color-brand-subtle);
+}
+
+.projectIcon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 
 .projectLink {
   display: grid;
-  gap: 7px;
+  min-width: 0;
+  align-content: center;
+  gap: 4px;
   color: var(--color-text);
   text-decoration: none;
 }
 
 .projectLink h2,
 .emptyCard h2 {
+  overflow: hidden;
   margin: 0;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.projectLink span,
 .projectLink small,
-.emptyCard p {
+.projectMeta {
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
-.projectLink:focus-visible {
+.projectLink:focus-visible,
+.openProject:focus-visible {
   border-radius: var(--radius-sm);
   outline: 2px solid var(--color-accent);
-  outline-offset: 4px;
+  outline-offset: 3px;
+}
+
+.projectMeta {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.projectMeta > span:last-child {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--color-surface-raised);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.openProject {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-brand);
+  font-size: 13px;
 }
 
 .projectCard:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  border-color: color-mix(in srgb, var(--color-brand) 30%, var(--color-border));
   background: var(--color-surface-raised);
 }
 
@@ -60,6 +144,8 @@
 
 .emptyCard p {
   margin: 7px 0 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -92,8 +178,41 @@
   width: min(190px, 100%);
 }
 
-@media (max-width: 560px) {
+@media (max-width: 1000px) {
   .projectGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 740px) {
+  .directory > header h1 {
+    font-size: 26px;
+    line-height: 44px;
+  }
+  .projectGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .directory > header {
+    display: grid;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .directory > header :global(.primary-button) {
+    width: 100%;
+    min-height: 44px;
+  }
+  .projectGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .searchLabel,
+  .searchLabel input {
+    width: 100%;
+  }
+  .searchLabel {
+    display: block;
+  }
+  .directoryToolbar {
+    display: grid;
+    gap: 10px;
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
+import styles from "./repository-detail.module.css";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -21,32 +22,6 @@ import type { ProjectRepository as Repository, Workflow } from "@/lib/api/contra
 type Member = RepositoryMember;
 type Tab = "workflows" | "source" | "access";
 
-const formatSourceSize = (bytes: number) =>
-  bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
-
-function SourcePathList({ title, paths }: { title: string; paths: string[] }) {
-  return (
-    <dl className="detail-facts">
-      <div>
-        <dt>{title}</dt>
-        <dd>
-          {paths.length ? (
-            <ul>
-              {paths.map((path) => (
-                <li className="mono" key={path}>
-                  {path}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            "None detected"
-          )}
-        </dd>
-      </div>
-    </dl>
-  );
-}
-
 export function RepositoryDetail({ id }: { id: string }) {
   const { project, principal } = useWorkspace();
   const projectId = project?.project_id ?? "";
@@ -55,7 +30,7 @@ export function RepositoryDetail({ id }: { id: string }) {
   const [repo, setRepo] = useState<Repository | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
-  const [tab, setTab] = useState<Tab>("workflows");
+  const [tab, setTab] = useState<Tab>("source");
   const [loading, setLoading] = useState(true);
   const [loadedScope, setLoadedScope] = useState("");
   const [workflowError, setWorkflowError] = useState("");
@@ -194,8 +169,7 @@ export function RepositoryDetail({ id }: { id: string }) {
     };
   }, [projectId, preparation]);
 
-  async function prepareSource(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function inspectSource() {
     const ref = sourceRef.trim() || repo?.default_branch || "";
     if (!project || !repo || !ref) return;
     setPreparationLoading(true);
@@ -218,6 +192,11 @@ export function RepositoryDetail({ id }: { id: string }) {
     } finally {
       setPreparationLoading(false);
     }
+  }
+
+  async function prepareSource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await inspectSource();
   }
 
   async function changeMember(member: Member, role?: "editor" | "viewer") {
@@ -307,10 +286,7 @@ export function RepositoryDetail({ id }: { id: string }) {
   const visibleRepo = loadedScope === `${projectId}:${id}` ? repo : null;
   const canDispatch = canManageAccess || visibleRepo?.capabilities?.can_dispatch_workflows === true;
   return (
-    <div className="content-wrap">
-      <p>
-        <Link href={`/dashboard/projects/${projectId}/repositories`}>← Repositories</Link>
-      </p>
+    <div className={`content-wrap ${styles.page}`}>
       {error && (
         <p className="alert error" role="alert">
           {error}
@@ -334,56 +310,45 @@ export function RepositoryDetail({ id }: { id: string }) {
         <>
           <header className="page-heading">
             <div>
-              <div className="eyebrow">{visibleRepo.provider} / REPOSITORY</div>
-              <h1>{visibleRepo.slug}</h1>
-              <p>
-                Connected repository · default branch{" "}
-                <span className="mono">{visibleRepo.default_branch}</span>
-              </p>
-            </div>
-            <div className="actions">
-              <a className="secondary-button" href={visibleRepo.web_url} target="_blank" rel="noreferrer">
-                Open provider ↗
-              </a>
+              <h1>Inspect connected source</h1>
+              <p>Review source preparation and confirm the application runtime.</p>
             </div>
           </header>
-          <div className="repo-summary panel">
-            <span>
-              <small>PROVIDER</small>
-              <strong>{visibleRepo.provider}</strong>
-            </span>
-            <span>
-              <small>DEFAULT BRANCH</small>
-              <strong className="mono">{visibleRepo.default_branch}</strong>
-            </span>
-            <span>
-              <small>ACCESS MODEL</small>
-              <strong>Repository-specific</strong>
-            </span>
-          </div>
-          <div
-            className="tabs"
-            role="tablist"
-            aria-label="Repository sections"
-            onKeyDown={moveTabWithArrowKeys}
+          <nav className={styles.steps} aria-label="Project setup progress">
+            <Link href={`/dashboard/projects/${projectId}/integrations`} className={styles.completeStep}>
+              <span>✓</span>
+              <strong>Authorize GitHub</strong>
+              <small>Complete</small>
+            </Link>
+            <Link href={`/dashboard/projects/${projectId}/repositories`} className={styles.completeStep}>
+              <span>✓</span>
+              <strong>Select repository</strong>
+              <small>Complete</small>
+            </Link>
+            <div className={styles.currentStep} aria-current="step">
+              <span>3</span>
+              <strong>Inspect source</strong>
+              <small>Current</small>
+            </div>
+          </nav>
+          <section className={styles.mobileProgress} aria-label="Inspect source, step 3 of 3">
+            <header>
+              <strong>Inspect source</strong>
+              <small>Step 3 of 3</small>
+              <span>In progress</span>
+            </header>
+            <div className={styles.progressSegments} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+          </section>
+          <section
+            id={`repository-panel-${tab}`}
+            role={tab === "source" ? "region" : "tabpanel"}
+            aria-label={tab === "source" ? "Source inspection" : undefined}
+            aria-labelledby={tab === "source" ? undefined : `repository-tab-${tab}`}
           >
-            {tabs.map(({ id: tabId, label }) => (
-              <button
-                key={tabId}
-                type="button"
-                role="tab"
-                id={`repository-tab-${tabId}`}
-                aria-selected={tab === tabId}
-                aria-controls={`repository-panel-${tabId}`}
-                tabIndex={tab === tabId ? 0 : -1}
-                className={tab === tabId ? "active" : ""}
-                onClick={() => setTab(tabId)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <section id={`repository-panel-${tab}`} role="tabpanel" aria-labelledby={`repository-tab-${tab}`}>
             {tab === "workflows" && (
               <section className="panel">
                 <header className="panel-heading">
@@ -454,127 +419,206 @@ export function RepositoryDetail({ id }: { id: string }) {
               </section>
             )}
             {tab === "source" && (
-              <section className="panel">
-                <header className="panel-heading">
-                  <div>
-                    <div className="eyebrow">SOURCE PREPARATION</div>
-                    <h2>Inspect repository source</h2>
-                    <p>
-                      Inspect a revision for application framework, manifests, Dockerfiles and existing
-                      delivery configuration. Source files remain in your repository.
+              <div className={styles.inspectionLayout}>
+                <section className={`panel ${styles.detectedConfig}`}>
+                  <header className="panel-heading">
+                    <div>
+                      <h2>Detected configuration</h2>
+                      <p>Review the source inspection before configuring a service.</p>
+                    </div>
+                    {preparation?.inspection && <span className="tag">✓ Inspection complete</span>}
+                  </header>
+                  {preparationError && (
+                    <p className="alert error" role="alert">
+                      {preparationError}
                     </p>
-                  </div>
-                  {preparation && <span className="tag">{preparation.status}</span>}
-                </header>
-                {preparationError && (
-                  <p className="alert error" role="alert">
-                    {preparationError}
-                  </p>
-                )}
-                {preparationLoading && !preparation ? <p role="status">Loading source inspection…</p> : null}
-                <form className="request-form" onSubmit={prepareSource}>
-                  <label>
-                    Git reference
-                    <input
-                      required
-                      maxLength={255}
-                      value={sourceRef || visibleRepo.default_branch}
-                      onChange={(event) => setSourceRef(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Application entry point{" "}
-                    <span className="field-hint">Optional. Use module:app if detection is ambiguous.</span>
-                    <input
-                      maxLength={255}
-                      placeholder="app.main:app"
-                      value={applicationModule}
-                      onChange={(event) => setApplicationModule(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Dependency manifest path{" "}
-                    <span className="field-hint">Optional repository-relative path.</span>
-                    <input
-                      maxLength={255}
-                      placeholder="pyproject.toml"
-                      value={manifestPath}
-                      onChange={(event) => setManifestPath(event.target.value)}
-                    />
-                  </label>
-                  <button
-                    className="primary-button"
-                    disabled={
-                      preparationLoading || ["pending", "running"].includes(preparation?.status ?? "")
-                    }
-                  >
-                    {preparationLoading ? "Inspecting…" : "Inspect source revision"}
-                  </button>
-                </form>
-                {preparation && (
-                  <>
-                    <p className="field-hint">
-                      Preparation ID <span className="mono">{preparation.preparation_id}</span>
-                    </p>
-                    <p role="status">
-                      {preparation.status === "succeeded"
-                        ? "Inspection complete"
-                        : preparation.status === "failed"
-                          ? `Inspection failed${preparation.failure_code ? ` · ${preparation.failure_code}` : ""}`
-                          : preparation.status === "cancelled"
-                            ? "Inspection cancelled"
-                            : "Inspection is running"}{" "}
-                      · ref <span className="mono">{preparation.requested_ref}</span>
-                    </p>
-                    {preparation.inspection && (
-                      <>
-                        <dl className="detail-facts">
-                          <div>
-                            <dt>Revision</dt>
-                            <dd className="mono">{preparation.inspection.commit_sha.slice(0, 12)}</dd>
-                          </div>
-                          <div>
-                            <dt>Application</dt>
-                            <dd>
-                              {preparation.inspection.application_type}
-                              {preparation.inspection.detected_frameworks.length
-                                ? ` · ${preparation.inspection.detected_frameworks.join(", ")}`
-                                : ""}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>Archive size</dt>
-                            <dd>{formatSourceSize(preparation.inspection.expanded_size_bytes)}</dd>
-                          </div>
-                        </dl>
-                        <SourcePathList title="Dockerfiles" paths={preparation.inspection.dockerfile_paths} />
-                        <SourcePathList
-                          title="Dependency manifests"
-                          paths={preparation.inspection.dependency_manifest_paths}
+                  )}
+                  {preparationLoading && !preparation ? (
+                    <p role="status">Loading source inspection…</p>
+                  ) : null}
+                  {preparation?.inspection ? (
+                    <>
+                      <dl className={styles.detectedGrid}>
+                        <div>
+                          <dt>Repository</dt>
+                          <dd>{visibleRepo.slug}</dd>
+                        </div>
+                        <div>
+                          <dt>Revision</dt>
+                          <dd>
+                            {visibleRepo.default_branch} · {preparation.inspection.commit_sha.slice(0, 7)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Framework</dt>
+                          <dd>
+                            {preparation.inspection.detected_frameworks.join(", ") ||
+                              preparation.inspection.application_type}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Manifest</dt>
+                          <dd>{preparation.inspection.dependency_manifest_paths[0] ?? "Not detected"}</dd>
+                        </div>
+                        <div>
+                          <dt>Application module</dt>
+                          <dd>{preparation.inspection.application_module ?? "Not detected"}</dd>
+                        </div>
+                        <div>
+                          <dt>Dockerfile</dt>
+                          <dd>
+                            {preparation.inspection.dockerfile_paths[0]
+                              ? `Detected · ${preparation.inspection.dockerfile_paths[0]}`
+                              : "Not detected"}
+                          </dd>
+                        </div>
+                      </dl>
+                      {preparation.inspection.warnings.length ? (
+                        <div className="notice">
+                          <strong>Inspection warnings</strong>
+                          <ul>
+                            {preparation.inspection.warnings.map((warning) => (
+                              <li key={warning}>{warning}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                        <div className={styles.reviewNote}>
+                          <strong>Review source before generating configuration</strong>
+                          <p>
+                            Keep the existing Dockerfile. Enter missing values explicitly if inspection is
+                            ambiguous.
+                          </p>
+                        </div>
+                      )}
+                      <div className={`actions ${styles.inspectionActions}`}>
+                        <Link className="primary-button" href={`/dashboard/projects/${projectId}/services`}>
+                          Configure service
+                        </Link>
+                        <button
+                          className="secondary-button"
+                          disabled={preparationLoading || ["pending", "running"].includes(preparation.status)}
+                          onClick={() => void inspectSource()}
+                        >
+                          {preparationLoading ? "Inspecting…" : "Inspect again"}
+                        </button>
+                      </div>
+                      <details className={styles.reinspect}>
+                        <summary>Inspect a custom revision</summary>
+                        <form className="request-form" onSubmit={prepareSource}>
+                          <label>
+                            Git reference
+                            <input
+                              required
+                              maxLength={255}
+                              value={sourceRef || visibleRepo.default_branch}
+                              onChange={(event) => setSourceRef(event.target.value)}
+                            />
+                          </label>
+                          <label>
+                            Application entry point{" "}
+                            <span className="field-hint">
+                              Optional. Use module:app if detection is ambiguous.
+                            </span>
+                            <input
+                              maxLength={255}
+                              placeholder="app.main:app"
+                              value={applicationModule}
+                              onChange={(event) => setApplicationModule(event.target.value)}
+                            />
+                          </label>
+                          <label>
+                            Dependency manifest path{" "}
+                            <span className="field-hint">Optional repository-relative path.</span>
+                            <input
+                              maxLength={255}
+                              placeholder="pyproject.toml"
+                              value={manifestPath}
+                              onChange={(event) => setManifestPath(event.target.value)}
+                            />
+                          </label>
+                          <button
+                            className="secondary-button"
+                            disabled={
+                              preparationLoading || ["pending", "running"].includes(preparation.status)
+                            }
+                          >
+                            {preparationLoading ? "Inspecting…" : "Inspect source revision"}
+                          </button>
+                        </form>
+                      </details>
+                    </>
+                  ) : (
+                    <form className="request-form" onSubmit={prepareSource}>
+                      <p>
+                        Inspect a revision for frameworks, manifests, Dockerfiles and delivery configuration.
+                        Source files remain in your repository.
+                      </p>
+                      <label>
+                        Git reference
+                        <input
+                          required
+                          maxLength={255}
+                          value={sourceRef || visibleRepo.default_branch}
+                          onChange={(event) => setSourceRef(event.target.value)}
                         />
-                        <SourcePathList
-                          title="Existing CI workflows"
-                          paths={preparation.inspection.ci_workflow_paths}
+                      </label>
+                      <label>
+                        Application entry point{" "}
+                        <span className="field-hint">
+                          Optional. Use module:app if detection is ambiguous.
+                        </span>
+                        <input
+                          maxLength={255}
+                          placeholder="app.main:app"
+                          value={applicationModule}
+                          onChange={(event) => setApplicationModule(event.target.value)}
                         />
-                        <SourcePathList
-                          title="Deployment configuration"
-                          paths={preparation.inspection.deployment_configuration_paths}
+                      </label>
+                      <label>
+                        Dependency manifest path{" "}
+                        <span className="field-hint">Optional repository-relative path.</span>
+                        <input
+                          maxLength={255}
+                          placeholder="pyproject.toml"
+                          value={manifestPath}
+                          onChange={(event) => setManifestPath(event.target.value)}
                         />
-                        {preparation.inspection.warnings.length > 0 && (
-                          <div className="notice">
-                            <strong>Inspection warnings</strong>
-                            <ul>
-                              {preparation.inspection.warnings.map((warning, index) => (
-                                <li key={`${index}-${warning}`}>{warning}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </>
-                )}
-              </section>
+                      </label>
+                      <button
+                        className="primary-button"
+                        disabled={
+                          preparationLoading || ["pending", "running"].includes(preparation?.status ?? "")
+                        }
+                      >
+                        {preparationLoading ? "Inspecting…" : "Inspect source revision"}
+                      </button>
+                    </form>
+                  )}
+                </section>
+                <aside className={styles.preparationPanel}>
+                  <h2>Source preparation</h2>
+                  <p>The inspection result belongs to a repository revision.</p>
+                  <dl>
+                    <div>
+                      <dt>Revision</dt>
+                      <dd>{preparation?.inspection?.commit_sha.slice(0, 7) ?? visibleRepo.default_branch}</dd>
+                    </div>
+                    <div>
+                      <dt>State</dt>
+                      <dd>
+                        {preparation?.status === "succeeded"
+                          ? "Completed"
+                          : (preparation?.status ?? "Not inspected")}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Next step</dt>
+                      <dd>Configure service</dd>
+                    </div>
+                  </dl>
+                </aside>
+              </div>
             )}
             {tab === "access" && (
               <section className="panel">
@@ -673,6 +717,34 @@ export function RepositoryDetail({ id }: { id: string }) {
               </section>
             )}
           </section>
+          <details className={styles.repositoryTools} open={tab !== "source"}>
+            <summary>Repository workflows and access</summary>
+            <div
+              className="tabs"
+              role="tablist"
+              aria-label="Repository tools"
+              onKeyDown={moveTabWithArrowKeys}
+            >
+              {tabs.map(({ id: tabId, label }) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  role="tab"
+                  id={`repository-tab-${tabId}`}
+                  aria-selected={tab === tabId}
+                  aria-controls={`repository-panel-${tabId}`}
+                  tabIndex={tab === tabId ? 0 : -1}
+                  className={tab === tabId ? "active" : ""}
+                  onClick={() => setTab(tabId)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <a href={visibleRepo.web_url} target="_blank" rel="noreferrer">
+              Open repository in GitHub ↗
+            </a>
+          </details>
         </>
       )}
     </div>

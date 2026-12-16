@@ -1,3 +1,7 @@
+.hostingHeading {
+  margin-top: 8px;
+}
+
 .stepper {
   margin: 22px 0;
   overflow: hidden;
@@ -10,7 +14,7 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
-  padding: 8px;
+  padding: 4px;
   list-style: none;
 }
 
@@ -20,12 +24,12 @@
 
 .stepper a {
   display: grid;
-  min-height: 78px;
+  min-height: 42px;
   grid-template-columns: 28px minmax(0, 1fr);
   align-content: center;
   align-items: center;
   gap: 2px 9px;
-  padding: 10px;
+  padding: 8px;
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   font-size: 12px;
@@ -56,23 +60,276 @@
   font-size: 10px;
 }
 
-.stepComplete .stepNumber {
-  border-color: var(--color-success);
+.stepComplete a {
   color: var(--color-success);
 }
 
+.stepComplete .stepNumber {
+  border-color: var(--color-success);
+  color: var(--color-success);
+  background: var(--color-success-subtle);
+}
+
 .stepActive a {
-  background: transparent;
+  background: var(--color-surface-raised);
   color: var(--color-brand);
 }
 
 .stepActive .stepNumber {
   border-color: var(--color-brand);
   color: var(--color-brand);
+  background: var(--color-brand-subtle);
 }
 
 .stepPanel {
   scroll-margin-top: 24px;
+}
+
+.blueprintLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 0.98fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.blueprintLayout > .stepPanel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px;
+}
+
+.blueprintLayout .stepPanel > :global(.panel-heading) {
+  margin-bottom: 12px;
+}
+
+.blueprintLayout .stepPanel > :global(.panel-heading h2) {
+  font-size: 17px;
+}
+
+.blueprintLayout .stepPanel .blueprintForm {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: none;
+  gap: 10px 16px;
+  margin-top: 0;
+}
+
+.blueprintForm > label[id="hosting-step-source"],
+.blueprintForm > .field-hint,
+.blueprintForm > a,
+.blueprintForm > .blueprintActions {
+  grid-column: 1 / -1;
+}
+
+.blueprintForm > .field-hint {
+  max-width: none;
+  margin: -4px 0 0;
+  font-size: 11px;
+}
+
+.blueprintActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.blueprintActions > :global(.primary-button) {
+  min-width: 180px;
+  min-height: 44px;
+}
+
+.blueprintActions > :global(.secondary-button) {
+  min-width: 160px;
+  min-height: 44px;
+}
+
+.blueprintSummary {
+  display: grid;
+  gap: 12px;
+}
+
+.prerequisiteCard {
+  margin: 0;
+  padding: 24px;
+}
+
+.prerequisiteCard h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.prerequisiteCard ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prerequisiteCard li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.prerequisiteCard li > span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--color-brand);
+  background: var(--color-brand-subtle);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.prerequisiteCard li > div {
+  display: grid;
+  gap: 4px;
+}
+
+.prerequisiteCard li strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.prerequisiteCard li small {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.infrastructureNote {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  background: var(--color-success-subtle);
+  font-size: 12px;
+}
+
+.infrastructureNote strong {
+  color: var(--color-success);
+}
+
+.infrastructureNote p {
+  margin: 0;
+  line-height: 18px;
+}
+
+.preflightLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 0.98fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.preflightCard,
+.projectContext {
+  margin: 0;
+  padding: 24px;
+}
+
+.preflightCard h2,
+.projectContext h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.preflightCard > p,
+.projectContext > p {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.preflightSteps {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preflightSteps li {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.preflightSteps h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preflightSteps li p {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.preflightSteps li a {
+  flex: 0 0 auto;
+  min-width: 158px;
+  min-height: 44px;
+}
+
+.preflightNotice {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  font-size: 12px;
+}
+
+.preflightNotice strong {
+  color: var(--color-brand);
+}
+
+.preflightNotice p {
+  margin: 0;
+  line-height: 18px;
+}
+
+.preflightCard > button {
+  min-width: 208px;
+  min-height: 44px;
+}
+
+.projectContext dl {
+  margin: 14px 0 0;
+}
+
+.projectContext dl > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.projectContext dt {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.projectContext dd {
+  margin: 0;
+  font-size: 13px;
 }
 
 .reviewFacts {
@@ -101,6 +358,24 @@
 }
 
 @media (max-width: 760px) {
+  .preflightLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .preflightCard,
+  .projectContext {
+    padding: 16px;
+  }
+  .preflightSteps li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .preflightSteps li a {
+    width: 100%;
+  }
+  .preflightCard > button {
+    width: 100%;
+  }
   .stepper ol {
     grid-template-columns: 1fr;
     gap: 2px;
@@ -108,6 +383,17 @@
 
   .stepper a {
     min-height: 52px;
+  }
+  .blueprintLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .blueprintLayout > .stepPanel,
+  .prerequisiteCard {
+    padding: 16px;
+  }
+  .blueprintLayout .stepPanel .blueprintForm {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

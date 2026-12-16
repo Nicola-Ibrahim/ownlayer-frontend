@@ -7,6 +7,7 @@ import type { DeploymentSpecification, ProjectService } from "@/lib/api/services
 import { listRepositories } from "@/lib/api/repositories";
 import type { ProjectRepository } from "@/lib/api/contracts";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { StatusBadge } from "@/components/ui/status-badge";
 import styles from "./service-manager.module.css";
 
 const cpuOptions = [250, 500, 1000, 2000];
@@ -29,6 +30,7 @@ export function ServiceManager() {
   const [previewLifetime, setPreviewLifetime] = useState("0");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -93,6 +95,10 @@ export function ServiceManager() {
   async function createService(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!projectId || !repositoryId || !canConfigure) return;
+    if (!reviewing) {
+      setReviewing(true);
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -116,6 +122,7 @@ export function ServiceManager() {
         created,
       ]);
       setServiceName("");
+      setReviewing(false);
       setNotice("Service configuration saved.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save service configuration");
@@ -148,7 +155,7 @@ export function ServiceManager() {
             Loading services…
           </article>
         ) : services.length ? (
-          services.slice(0, 2).map((service) => {
+          services.map((service) => {
             const source = repositories.find((item) => item.id === service.source_repository_id);
             const activeEnvironments = service.active_releases
               .map(
@@ -158,40 +165,54 @@ export function ServiceManager() {
             return (
               <article className={styles.summaryCard} key={service.service_id}>
                 <h2>{service.specification.service_name}</h2>
-                <p>{source?.slug ?? "Connected repository"}</p>
+                <p>
+                  Port {service.specification.port} · {source?.slug ?? "Connected repository"}
+                </p>
                 <small>
-                  {service.specification.dockerfile} · port {service.specification.port}
+                  {service.specification.dockerfile} · {source?.default_branch ?? "default branch"} ·{" "}
+                  {service.specification.health_check.path}
                 </small>
-                <small>
-                  {activeEnvironments.length
-                    ? `Active release · ${activeEnvironments.join(", ")}`
-                    : `Configuration revision ${service.configuration_revision}`}
-                </small>
+                <StatusBadge variant="resource" status={activeEnvironments.length ? "ready" : "neutral"}>
+                  {activeEnvironments.length ? "Active" : "Configured"}
+                </StatusBadge>
               </article>
             );
           })
         ) : null}
-        {!loading && services.length === 0 && repositories.length === 0 && (
+        {!loading && services.length === 0 && (
           <article className={`${styles.summaryCard} ${styles.emptyCard}`}>
             <h2>No services yet</h2>
-            <p>Connect a repository and add its first deployable service.</p>
-            <Link href={`/dashboard/projects/${projectId}/integrations`}>Connect source code</Link>
+            <p>
+              {repositories.length
+                ? "Configure a deployable service from a connected repository."
+                : "Connect a repository before adding a deployable service."}
+            </p>
+            <Link
+              href={
+                repositories.length
+                  ? "#service-configuration"
+                  : `/dashboard/projects/${projectId}/integrations`
+              }
+            >
+              {repositories.length ? "Configure service" : "Connect source code"}
+            </Link>
           </article>
         )}
         {repositories.length ? (
           <article className={styles.summaryCard}>
             <h2>{repositories[0].slug}</h2>
             <p>Connected GitHub repository</p>
-            <small>Default branch · {repositories[0].default_branch}</small>
+            <small>
+              {repositories[0].default_branch} ·{" "}
+              {services.some((service) => service.source_repository_id === repositories[0].id)
+                ? "Dockerfile configured"
+                : "Default branch"}
+            </small>
+            <StatusBadge variant="resource" status="ready">
+              Connected
+            </StatusBadge>
           </article>
         ) : null}
-        {!loading && services.length < 2 && repositories.length > 0 && (
-          <article className={`${styles.summaryCard} ${styles.emptyCard}`}>
-            <h2>{services.length ? "Add another service" : "No services yet"}</h2>
-            <p>Configure a deployable component from this repository.</p>
-            <a href="#service-configuration">Configure service</a>
-          </article>
-        )}
       </section>
       {canConfigure ? (
         <section
@@ -328,9 +349,29 @@ export function ServiceManager() {
                 </div>
                 <p className="field-hint">Runtime values and secret references cannot be managed here yet.</p>
               </details>
-              <button className="primary-button" disabled={busy || !repositoryId || !serviceName.trim()}>
-                {busy ? "Saving…" : "Save service configuration"}
-              </button>
+              {reviewing && (
+                <div className={styles.reviewSummary} role="status">
+                  <strong>Review service settings</strong>
+                  <span>
+                    {serviceName} · {selectedRepository?.slug} · {dockerfile} · port {port} · {healthPath}
+                  </span>
+                </div>
+              )}
+              <div className={styles.formActions}>
+                {reviewing && (
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setReviewing(false)}
+                  >
+                    Back to editing
+                  </button>
+                )}
+                <button className="primary-button" disabled={busy || !repositoryId || !serviceName.trim()}>
+                  {busy ? "Saving…" : reviewing ? "Save service configuration" : "Review service settings"}
+                </button>
+              </div>
             </form>
           )}
         </section>

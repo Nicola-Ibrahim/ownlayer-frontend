@@ -16,6 +16,7 @@ export function ProjectDirectory() {
   const [createOpen, setCreateOpen] = useState(false);
   const [creationStep, setCreationStep] = useState<"organization" | "project">("organization");
   const [createError, setCreateError] = useState("");
+  const [search, setSearch] = useState("");
   const router = useRouter();
   async function chooseOrganization(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,9 +62,18 @@ export function ProjectDirectory() {
     <div className={`content-wrap ${styles.directory}`}>
       <header className="page-heading">
         <div>
-          <h1>Your projects</h1>
-          <p>Choose an existing project or begin a new guided hosting setup.</p>
+          <h1>Projects</h1>
+          <p>Manage the projects in your workspace.</p>
         </div>
+        <button
+          className="primary-button"
+          aria-expanded={createOpen}
+          aria-controls={createOpen ? "project-create-form" : undefined}
+          onClick={() => setCreateOpen((open) => !open)}
+          disabled={loading}
+        >
+          {createOpen ? "Close project form" : "Create project"}
+        </button>
       </header>
       {createOpen && (
         <form
@@ -188,6 +198,24 @@ export function ProjectDirectory() {
           {error} <button onClick={() => void refresh()}>Retry</button>
         </p>
       )}
+      <div className={styles.directoryToolbar}>
+        <label className={styles.searchLabel}>
+          <input
+            type="search"
+            aria-label="Search projects"
+            placeholder="Search projects…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <span className={styles.projectCount}>
+          {
+            projects.filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase()))
+              .length
+          }{" "}
+          projects
+        </span>
+      </div>
       {!loading && !error && !projects.length && (
         <div className={`panel ${styles.emptyCard}`}>
           <h2>No projects yet</h2>
@@ -195,34 +223,40 @@ export function ProjectDirectory() {
         </div>
       )}
       <div className={styles.projectGrid}>
-        {projects.map((project) => {
-          const membership = principal?.memberships.find((item) => item.project_id === project.project_id);
-          return (
-            <article className={`panel ${styles.projectCard}`} key={project.project_id}>
-              <Link className={styles.projectLink} href={`/dashboard/projects/${project.project_id}`}>
-                <h2>{project.name}</h2>
-                <span>
-                  {project.environments.length} environment{project.environments.length === 1 ? "" : "s"}
+        {projects
+          .filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase()))
+          .map((project) => {
+            const membership = principal?.memberships.find((item) => item.project_id === project.project_id);
+            return (
+              <article className={`panel ${styles.projectCard}`} key={project.project_id}>
+                <span className={styles.projectIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="8" height="8" rx="1" />
+                    <rect x="13" y="3" width="8" height="8" rx="1" />
+                    <rect x="3" y="13" width="8" height="8" rx="1" />
+                    <rect x="13" y="13" width="8" height="8" rx="1" />
+                  </svg>
                 </span>
-                <small>
-                  {organizations.find((org) => org.organization_id === project.organization_id)?.name ??
-                    "Organization"}
-                  {membership?.role ? ` · ${membership.role}` : ""}
-                </small>
-              </Link>
-            </article>
-          );
-        })}
+                <Link className={styles.projectLink} href={`/dashboard/projects/${project.project_id}`}>
+                  <h2>{project.name}</h2>
+                  <small>
+                    {organizations.find((org) => org.organization_id === project.organization_id)?.name ??
+                      "Workspace"}
+                  </small>
+                </Link>
+                <div className={styles.projectMeta}>
+                  <span>
+                    {project.environments.length} environment{project.environments.length === 1 ? "" : "s"}
+                  </span>
+                  <span>{membership?.role ?? "Member"}</span>
+                </div>
+                <Link className={styles.openProject} href={`/dashboard/projects/${project.project_id}`}>
+                  Open project <span aria-hidden="true">→</span>
+                </Link>
+              </article>
+            );
+          })}
       </div>
-      <button
-        className="primary-button"
-        aria-expanded={createOpen}
-        aria-controls={createOpen ? "project-create-form" : undefined}
-        onClick={() => setCreateOpen((open) => !open)}
-        disabled={loading}
-      >
-        {createOpen ? "Close project form" : "Create project"}
-      </button>
     </div>
   );
 }

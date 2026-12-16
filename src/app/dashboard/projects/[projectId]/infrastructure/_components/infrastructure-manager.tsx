@@ -13,6 +13,7 @@ import {
 import type { CustomerServer, ServerOperation } from "@/lib/api/infrastructure";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { TerraformManager } from "./terraform-manager";
+import styles from "./infrastructure-manager.module.css";
 
 type OperationKind = "verification" | "configuration";
 type ActiveOperation = { kind: OperationKind; value: ServerOperation };
@@ -49,6 +50,8 @@ export function InfrastructureManager() {
   const [username, setUsername] = useState("");
   const [fingerprint, setFingerprint] = useState("");
   const [privateKey, setPrivateKey] = useState("");
+  const [showRegistration, setShowRegistration] = useState(false);
+  const [terraformFocused, setTerraformFocused] = useState(false);
 
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
@@ -195,19 +198,27 @@ export function InfrastructureManager() {
   }
 
   return (
-    <div className="content-wrap">
-      <header className="page-heading">
+    <div className={`content-wrap ${styles.page} ${terraformFocused ? styles.terraformFocusedPage : ""}`}>
+      <header className={`page-heading ${styles.heading} ${terraformFocused ? styles.hiddenHeading : ""}`}>
         <div>
-          <div className="eyebrow">PROJECT / INFRASTRUCTURE</div>
           <h1>Customer infrastructure</h1>
-          <p>
-            Register and verify a Linux server in your {organization?.name ?? "organization"} before
-            installing Ownlayer’s approved runtime.
-          </p>
+          <p>Manage verified customer-owned VPS targets and approved runtime configuration.</p>
         </div>
-        <button className="secondary-button" onClick={() => void refresh()} disabled={loading}>
-          Refresh
-        </button>
+        <div className={styles.headingActions}>
+          <button className="secondary-button" onClick={() => void refresh()} disabled={loading}>
+            Refresh
+          </button>
+          {canManage && (
+            <button
+              className="primary-button"
+              onClick={() => setShowRegistration((shown) => !shown)}
+              aria-expanded={showRegistration}
+              aria-controls="register-server-panel"
+            >
+              {showRegistration ? "Close registration" : "Register VPS"}
+            </button>
+          )}
+        </div>
       </header>
       {error && (
         <p className="alert error" role="alert">
@@ -223,8 +234,12 @@ export function InfrastructureManager() {
         <p className="notice">Organization administrators can register and configure customer servers.</p>
       )}
 
-      {canManage && (
-        <section className="panel settings-panel" aria-labelledby="register-server-title">
+      {canManage && showRegistration && !terraformFocused && (
+        <section
+          id="register-server-panel"
+          className={`panel settings-panel ${styles.registration}`}
+          aria-labelledby="register-server-title"
+        >
           <header className="panel-heading">
             <div>
               <div className="eyebrow">CUSTOMER-OWNED VPS</div>
@@ -311,97 +326,104 @@ export function InfrastructureManager() {
         </section>
       )}
 
-      <section className="panel overview-list" aria-labelledby="servers-title">
-        <header className="panel-heading">
-          <div>
-            <div className="eyebrow">INFRASTRUCTURE ASSIGNMENTS</div>
-            <h2 id="servers-title">Servers</h2>
-          </div>
-          <span>{servers.length} registered</span>
-        </header>
-        {loading ? (
-          <p role="status">Loading organization servers…</p>
-        ) : servers.length ? (
-          <div className="grid">
-            {servers.map((server) => {
-              const operation = operations[server.server_id];
-              const configurationSucceeded =
-                operation?.kind === "configuration" && operation.value.status === "succeeded";
-              return (
-                <article className="panel" key={server.server_id}>
-                  <header className="panel-heading">
-                    <div>
-                      <h3>{server.name}</h3>
-                      <p>
-                        {server.hostname}:{server.port} · {server.username}
+      <div className={`${styles.infrastructureGrid} ${terraformFocused ? styles.terraformFocusedGrid : ""}`}>
+        <section className={`panel overview-list ${styles.serversPanel}`} aria-labelledby="servers-title">
+          <header className="panel-heading">
+            <div>
+              <h2 id="servers-title">Registered servers</h2>
+            </div>
+            <span>{servers.length} registered</span>
+          </header>
+          {loading ? (
+            <p role="status">Loading organization servers…</p>
+          ) : servers.length ? (
+            <div className="grid">
+              {servers.map((server) => {
+                const operation = operations[server.server_id];
+                const configurationSucceeded =
+                  operation?.kind === "configuration" && operation.value.status === "succeeded";
+                return (
+                  <article className="panel" key={server.server_id}>
+                    <header className="panel-heading">
+                      <div>
+                        <h3>{server.name}</h3>
+                        <p>
+                          {server.hostname}:{server.port} · {server.username}
+                        </p>
+                      </div>
+                      <span className="tag">{server.status.replaceAll("_", " ")}</span>
+                    </header>
+                    {server.inspection && (
+                      <dl className="detail-facts">
+                        <div>
+                          <dt>System</dt>
+                          <dd>
+                            {server.inspection.distribution} {server.inspection.os_version} ·{" "}
+                            {server.inspection.architecture}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Capacity</dt>
+                          <dd>
+                            {server.inspection.cpu_count} CPU · {formatBytes(server.inspection.memory_bytes)}{" "}
+                            memory · {formatBytes(server.inspection.available_storage_bytes)} available
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Docker</dt>
+                          <dd>{server.inspection.docker_version ?? "Not detected"}</dd>
+                        </div>
+                      </dl>
+                    )}
+                    {operation && (
+                      <p role="status">
+                        {operation.kind === "verification" ? "Verification" : "Runtime configuration"}:{" "}
+                        {operationLabel(operation.value)}
+                        {operation.value.status === "failed"
+                          ? ". Review the server details and retry when ready."
+                          : ""}
                       </p>
+                    )}
+                    <div className="toolbar">
+                      {server.status === "pending_verification" && (
+                        <button
+                          className="secondary-button"
+                          disabled={busy || !!(operation && operationIsActive(operation.value))}
+                          onClick={() => void beginOperation(server, "verification")}
+                        >
+                          Verify server
+                        </button>
+                      )}
+                      {server.status === "verified" && !configurationSucceeded && (
+                        <button
+                          className="primary-button"
+                          disabled={
+                            busy ||
+                            !!(operation?.kind === "configuration" && operationIsActive(operation.value))
+                          }
+                          onClick={() => void beginOperation(server, "configuration")}
+                        >
+                          Install approved runtime
+                        </button>
+                      )}
+                      {configurationSucceeded && <span className="tag">Runtime configured</span>}
                     </div>
-                    <span className="tag">{server.status.replaceAll("_", " ")}</span>
-                  </header>
-                  {server.inspection && (
-                    <dl className="detail-facts">
-                      <div>
-                        <dt>System</dt>
-                        <dd>
-                          {server.inspection.distribution} {server.inspection.os_version} ·{" "}
-                          {server.inspection.architecture}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Capacity</dt>
-                        <dd>
-                          {server.inspection.cpu_count} CPU · {formatBytes(server.inspection.memory_bytes)}{" "}
-                          memory · {formatBytes(server.inspection.available_storage_bytes)} available
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Docker</dt>
-                        <dd>{server.inspection.docker_version ?? "Not detected"}</dd>
-                      </div>
-                    </dl>
-                  )}
-                  {operation && (
-                    <p role="status">
-                      {operation.kind === "verification" ? "Verification" : "Runtime configuration"}:{" "}
-                      {operationLabel(operation.value)}
-                      {operation.value.status === "failed"
-                        ? ". Review the server details and retry when ready."
-                        : ""}
-                    </p>
-                  )}
-                  <div className="toolbar">
-                    {server.status === "pending_verification" && (
-                      <button
-                        className="secondary-button"
-                        disabled={busy || !!(operation && operationIsActive(operation.value))}
-                        onClick={() => void beginOperation(server, "verification")}
-                      >
-                        Verify server
-                      </button>
-                    )}
-                    {server.status === "verified" && !configurationSucceeded && (
-                      <button
-                        className="primary-button"
-                        disabled={
-                          busy ||
-                          !!(operation?.kind === "configuration" && operationIsActive(operation.value))
-                        }
-                        onClick={() => void beginOperation(server, "configuration")}
-                      >
-                        Install approved runtime
-                      </button>
-                    )}
-                    {configurationSucceeded && <span className="tag">Runtime configured</span>}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="empty-state">No customer servers are registered in this organization.</p>
-        )}
-      </section>
-      <TerraformManager />
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="empty-state">No customer servers are registered in this organization.</p>
+          )}
+        </section>
+        <aside className={styles.aside}>
+          <TerraformManager isFocused={terraformFocused} onFocusChange={setTerraformFocused} />
+          <section className={`panel ${styles.handover}`} aria-labelledby="infrastructure-handover-heading">
+            <h2 id="infrastructure-handover-heading">Management handover</h2>
+            <p>Revoking management access does not destroy your servers, repositories or persistent data.</p>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

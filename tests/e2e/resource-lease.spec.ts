@@ -82,6 +82,8 @@ test("resource lease renewal updates the resource from the synchronous response"
     else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = { templates: [template] };
     else if (pathname === `/api/v1/projects/${projectId}/resources` && url.searchParams.get("limit") === "25")
       body = { items: [currentResource], next_cursor: null };
+    else if (pathname === `/api/v1/resources/${resourceId}` && request.method() === "GET")
+      body = currentResource;
     else if (pathname === `/api/v1/resources/${resourceId}/renew` && request.method() === "POST") {
       const renewalBody = request.postDataJSON() as { expected_revision: number; expires_at: string };
       renewalBodies.push(renewalBody);
@@ -101,12 +103,13 @@ test("resource lease renewal updates the resource from the synchronous response"
   await page.goto(`/dashboard/projects/${projectId}/resources`);
   const readyState = page.locator(".status-ready").first();
   await expect(readyState).toHaveCSS("color", "rgb(87, 201, 155)");
-  await expect(readyState).toHaveCSS("background-color", "rgb(32, 52, 49)");
-  await expect(readyState.locator(".status-icon")).toHaveText("✓");
+  await expect(readyState).toHaveCSS("background-color", "rgb(40, 69, 56)");
+  await expect(readyState.locator(".status-icon")).toHaveCSS("background-color", "rgb(87, 201, 155)");
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(readyState).toHaveCSS("color", "rgb(8, 121, 82)");
   await expect(readyState).toHaveCSS("background-color", "rgb(215, 234, 227)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.getByRole("link", { name: "View resource" }).click();
   await page.getByRole("button", { name: /Extend/ }).click();
   await page.getByRole("button", { name: "Update lease" }).click();
 
@@ -199,9 +202,9 @@ test("resource requests poll the supported operation status route when the backe
   await page.getByRole("button", { name: "Request database" }).click();
   await expect(page.getByText(/Operation provision · pending/)).toBeVisible();
   const pendingState = page.locator(".status-pending").first();
-  await expect(pendingState).toHaveCSS("color", "rgb(162, 170, 184)");
+  await expect(pendingState).toHaveCSS("color", "rgb(180, 190, 201)");
   expect(await pendingState.evaluate((badge) => getComputedStyle(badge, "::before").backgroundColor)).toBe(
-    "rgb(162, 170, 184)",
+    "rgb(180, 190, 201)",
   );
   expect(operationReads).toBeGreaterThan(0);
   expect(eventRouteRequests).toBe(0);

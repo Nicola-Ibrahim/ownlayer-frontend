@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MAX_SOURCE_ARCHIVE_BYTES, publishSourceImport, reviewSourceImport } from "@/lib/api/repositories";
 import type { ProjectConnector } from "@/lib/api/contracts";
 import type { SourceImportReview, SourceImportWarning } from "@/lib/api/repositories";
 import styles from "./integration-manager.module.css";
 
 const warningLabels: Record<SourceImportWarning, string> = {
-  environment_file: "Environment file",
+  environment_file: "Potential secret",
   private_key_or_certificate: "Private key or certificate",
   database_or_dump_file: "Database or dump file",
   credential_named_file: "Credential named file",
@@ -29,11 +29,13 @@ export function SourceImport({
   connectors,
   canManage,
   onPublished,
+  onWorkflowModeChange,
 }: {
   projectId: string;
   connectors: ProjectConnector[];
   canManage: boolean;
   onPublished: () => Promise<void>;
+  onWorkflowModeChange: (reviewMode: boolean) => void;
 }) {
   const connected = connectors.filter((connector) => connector.connected);
   const [connectorId, setConnectorId] = useState("");
@@ -49,14 +51,15 @@ export function SourceImport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const archiveInput = useRef<HTMLInputElement>(null);
 
-  const reviewArchive = async () => {
-    if (!archive || !activeConnectorId || !canManage) return;
+  const reviewArchive = async (targetArchive: File | null = archive) => {
+    if (!targetArchive || !activeConnectorId || !canManage) return;
     setError("");
     setNotice("");
     setBusy(true);
     try {
-      const result = await reviewSourceImport(projectId, activeConnectorId, archive);
+      const result = await reviewSourceImport(projectId, activeConnectorId, targetArchive);
       setReview(result);
       setExcludedPaths(
         new Set(
@@ -106,6 +109,7 @@ export function SourceImport({
       setNotice(`${result.slug} was published as a private GitHub repository and connected to this project.`);
       setArchive(null);
       setReview(null);
+      onWorkflowModeChange(false);
       setRepositoryName("");
       setDescription("");
       await onPublished();
@@ -124,13 +128,23 @@ export function SourceImport({
   const hasIncludedFiles = !!review && review.files.some((file) => !excludedPaths.has(file.path));
   const repositoryNameValid = /^[A-Za-z0-9_.-]{1,100}$/.test(repositoryName);
 
+  const archiveReviewMode = archive !== null;
+
   return (
-    <section className={`panel overview-list ${styles.sourceImport}`} aria-labelledby="source-import-heading">
+    <section
+      className={`panel overview-list ${styles.sourceImport} ${archiveReviewMode ? styles.archiveReviewPage : ""}`}
+      aria-labelledby="source-import-heading"
+    >
       <header className="panel-heading">
         <div>
-          <div className="eyebrow">LOCAL SOURCE</div>
-          <h2 id="source-import-heading">Import a source archive</h2>
-          <p>Review every file before creating a private repository in the connected GitHub account.</p>
+          <h1 id="source-import-heading">
+            {archiveReviewMode ? "Import local source" : "Import a source archive"}
+          </h1>
+          <p>
+            {archiveReviewMode
+              ? "Review a ZIP archive before creating a private repository in your connected GitHub account."
+              : "Review a ZIP archive and publish a new private repository to the connected GitHub account."}
+          </p>
         </div>
       </header>
       {notice && (
@@ -149,83 +163,116 @@ export function SourceImport({
         <p className="empty-state">Connect GitHub before importing local source.</p>
       ) : (
         <div className={styles.sourceImportForm}>
-          <label>
-            GitHub account
-            <select
-              value={activeConnectorId}
-              onChange={(event) => {
-                setConnectorId(event.target.value);
-                setReview(null);
-                setArchive(null);
-              }}
-            >
-              {connected.map((connector) => (
-                <option key={connector.id} value={connector.id}>
-                  {connector.account}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            ZIP archive
-            <input
-              type="file"
-              accept=".zip,application/zip"
-              onChange={(event) => {
-                const file = event.target.files?.[0] ?? null;
-                setArchive(file);
-                setReview(null);
-                setExcludedPaths(new Set());
-                setApprovedPaths(new Set());
-                setRepositoryName(file ? repositoryNameFromFile(file.name) : "");
-                setError(
-                  file && !file.name.toLowerCase().endsWith(".zip")
-                    ? "Choose a ZIP archive."
-                    : file && file.size > MAX_SOURCE_ARCHIVE_BYTES
-                      ? "The archive exceeds the 50 MB upload limit."
-                      : "",
-                );
-              }}
-            />
-          </label>
-          {archive && (
-            <p className={styles.archiveMeta}>
-              {archive.name} · {(archive.size / 1024 / 1024).toFixed(2)} MB · held only in this page until you
-              leave
-            </p>
+          {(connected.length > 1 || archiveReviewMode) && (
+            <label className={archiveReviewMode ? styles.archiveAccount : ""}>
+              GitHub account
+              <select
+                value={activeConnectorId}
+                disabled={connected.length === 1}
+                onChange={(event) => {
+                  setConnectorId(event.target.value);
+                  setReview(null);
+                  setArchive(null);
+                  onWorkflowModeChange(false);
+                }}
+              >
+                {connected.map((connector) => (
+                  <option key={connector.id} value={connector.id}>
+                    {connector.account}
+                  </option>
+                ))}
+              </select>
+              {archiveReviewMode && <small>Connected GitHub account</small>}
+            </label>
           )}
-          <button
-            className="secondary-button"
-            disabled={
-              busy ||
-              !archive ||
-              !activeConnectorId ||
-              archive.size > MAX_SOURCE_ARCHIVE_BYTES ||
-              !archive.name.toLowerCase().endsWith(".zip")
-            }
-            onClick={() => void reviewArchive()}
-          >
-            {busy && !review ? "Reviewing archive…" : review ? "Review archive again" : "Review archive"}
-          </button>
+          <input
+            ref={archiveInput}
+            className={styles.archivePicker}
+            type="file"
+            accept=".zip,application/zip"
+            aria-label="Choose ZIP archive"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              setArchive(file);
+              setReview(null);
+              onWorkflowModeChange(file !== null);
+              setExcludedPaths(new Set());
+              setApprovedPaths(new Set());
+              setRepositoryName(file ? repositoryNameFromFile(file.name) : "");
+              const fileError =
+                file && !file.name.toLowerCase().endsWith(".zip")
+                  ? "Choose a ZIP archive."
+                  : file && file.size > MAX_SOURCE_ARCHIVE_BYTES
+                    ? "The archive exceeds the 50 MB upload limit."
+                    : "";
+              setError(fileError);
+              if (file && !fileError) void reviewArchive(file);
+            }}
+          />
+          {archive && (
+            <div className={styles.archiveField}>
+              <label htmlFor="archive-file-name">ZIP archive</label>
+              <div className={styles.archiveFileName} id="archive-file-name">
+                <span>
+                  {archive.name} · {(archive.size / 1024 / 1024).toFixed(1)} MB
+                </span>
+                <button type="button" disabled={busy} onClick={() => archiveInput.current?.click()}>
+                  Choose file
+                </button>
+              </div>
+              <small>Maximum 50 MB</small>
+            </div>
+          )}
+          {!archive && (
+            <button
+              className={`primary-button ${styles.importTrigger}`}
+              onClick={() => archiveInput.current?.click()}
+            >
+              Import local ZIP
+            </button>
+          )}
+          {archive &&
+            !review &&
+            (busy ? (
+              <p className="field-hint" role="status">
+                Reviewing archive…
+              </p>
+            ) : (
+              <button className="secondary-button" onClick={() => void reviewArchive()}>
+                Review files
+              </button>
+            ))}
           {review && (
             <div className={styles.review}>
-              <div className={styles.reviewSummary}>
-                <strong>{review.files.length} files</strong>
-                <span>{(review.expanded_size_bytes / 1024 / 1024).toFixed(2)} MB expanded</span>
-                <span className="mono">Archive SHA-256 · {review.archive_sha256}</span>
+              <h2>Review files</h2>
+              <div className={styles.importWarning}>
+                <strong>Review potentially sensitive files</strong>
+                <p>{review.warning}</p>
               </div>
-              <p className={styles.importWarning}>{review.warning}</p>
               <div className={styles.fileReview} role="list" aria-label="Reviewed archive files">
                 {review.files.map((file) => {
                   const excluded = excludedPaths.has(file.path);
                   const approved = approvedPaths.has(file.path);
+                  const decisionLabel = !file.warnings.length
+                    ? excluded
+                      ? "Excluded"
+                      : "Included"
+                    : excluded
+                      ? `${warningLabels[file.warnings[0]]} · Excluded`
+                      : approved
+                        ? `${warningLabels[file.warnings[0]]} · Acknowledged`
+                        : `${warningLabels[file.warnings[0]]} · Review required`;
                   return (
                     <article role="listitem" className={styles.fileReviewRow} key={file.path}>
                       <div className={styles.fileIdentity}>
                         <code>{file.path}</code>
-                        <small>
-                          {file.size_bytes.toLocaleString()} bytes · SHA-256 {file.sha256}
-                        </small>
+                        <small className={styles.fileDecisionLabel}>{decisionLabel}</small>
+                        <span
+                          className={`${styles.fileDecisionBar} ${excluded || approved || !file.warnings.length ? styles.fileDecisionConfirmed : styles.fileDecisionPending}`}
+                          aria-hidden="true"
+                        >
+                          {excluded || approved || !file.warnings.length ? "✓" : "!"}
+                        </span>
                         {file.warnings.length > 0 && (
                           <ul className={styles.warningList}>
                             {file.warnings.map((warning) => (
@@ -304,10 +351,44 @@ export function SourceImport({
                 >
                   {busy ? "Publishing archive…" : "Create private repository and connect"}
                 </button>
+                <button className="secondary-button" disabled={busy} onClick={() => void reviewArchive()}>
+                  Review again
+                </button>
               </div>
             </div>
           )}
         </div>
+      )}
+      {archiveReviewMode && (
+        <aside className={styles.archiveSummary} aria-labelledby="archive-summary-heading">
+          <h2 id="archive-summary-heading">Archive review</h2>
+          <p>Publish only after required warnings are excluded or explicitly acknowledged.</p>
+          <dl>
+            <div>
+              <dt>Source</dt>
+              <dd>{archive.name}</dd>
+            </div>
+            <div>
+              <dt>Target</dt>
+              <dd>
+                {connected.find((item) => item.id === activeConnectorId)?.account ?? "GitHub account"} /{" "}
+                {repositoryName || "new-repository"}
+              </dd>
+            </div>
+            <div>
+              <dt>Visibility</dt>
+              <dd>Private</dd>
+            </div>
+            <div>
+              <dt>Review</dt>
+              <dd>
+                {review
+                  ? `${review.files.length} files · ${excludedPaths.size} excluded · ${approvedPaths.size} acknowledged`
+                  : "Review pending"}
+              </dd>
+            </div>
+          </dl>
+        </aside>
       )}
     </section>
   );

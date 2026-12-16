@@ -15,30 +15,33 @@ Figma is the visual source of truth. Backend contracts are the functional source
 
 ## Approved screen inventory
 
-The Figma file contains the public landing and demo, the authentication and GitHub connection journey, and paired dark/light workspace screens. Use these frames when updating the matching routes:
+The current Figma file has five pages: Foundations, Shared components, Product screens, Components & states, and Responsive screens. Product screens include paired dark/light variants, onboarding and operational states; the Responsive screens page covers the mobile versions and navigation drawer. Use these current frames when updating routes:
 
-| Experience                          | Figma frames                                                                                         | Frontend route                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Public landing                      | `18:2`, `32:641`                                                                                     | `/`                                                             |
-| Sign in / invitation acceptance     | `41:553`, `41:583`, `41:898`, `41:928`                                                               | `/login`, `/accept-invitation`                                  |
-| Workspace, project and GitHub setup | `41:612`, `41:639`, `41:668`, `41:691`, `41:715`, `41:876` and light counterparts `41:957`–`41:1221` | project directory, project source-control and repository routes |
-| Source inspection                   | `41:747`, `41:1092`                                                                                  | project repository detail                                       |
-| VPS registration                    | `41:789`, `41:1134`; workspace infrastructure `32:369`, `32:1162`                                    | project infrastructure                                          |
-| Hosting architecture and approval   | `18:146`, `19:29`, `19:80`, `19:134`, `32:762`, `32:806`, `32:851`, `32:903`, `41:844`, `41:1189`    | project hosting setup                                           |
-| Project overview                    | `18:53`, `32:690`                                                                                    | project overview                                                |
-| Services                            | `32:225`, `32:1090`                                                                                  | project services                                                |
-| Environments                        | `32:302`, `32:1126`                                                                                  | project environments                                            |
-| Delivery and logs                   | `32:448`, `32:1201`                                                                                  | project delivery                                                |
-| Settings and access                 | `32:514`, `32:1237`                                                                                  | project settings                                                |
-| Project directory                   | `32:569`, `32:1273`                                                                                  | `/dashboard/projects`                                           |
-| Public demo                         | `32:44`, `32:960`                                                                                    | `/demo`                                                         |
-| Shared states and components        | `30:2`                                                                                               | shared UI components and tokens                                 |
+| Experience                          | Figma frames                                                                                              | Frontend route                                              |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Public landing                      | `18:2`, `32:641`; mobile `32:619`, `32:1327`                                                              | `/`                                                         |
+| Sign in / invitation acceptance     | `41:553`, `41:583`, `41:898`, `41:928`; mobile `86:32`–`86:145`                                           | `/login`, `/accept-invitation`                              |
+| Workspace, project and GitHub setup | `41:612`–`41:715`, `41:876`, light `41:957`–`41:1060`; mobile `86:182`–`86:301`, `86:650`–`86:1492`       | project directory, source control and repository routes     |
+| Source control account and archive  | `78:3501`, `78:3727`, `78:4575`, `78:4984`; mobile `86:1252`–`86:1320`, `86:2114`, `86:2201`              | project integrations                                        |
+| Connected repositories and inspect  | `78:3953`, `78:4162`, `41:747`, `41:1092`; mobile `86:1596`–`86:1849`                                     | project repository list and detail                          |
+| Project directory                   | `62:2`, `62:667`; mobile `84:114`, `84:218`                                                               | `/dashboard/projects`                                       |
+| Project overview                    | `62:173`, `62:838`; mobile `19:193`, `32:1301`                                                            | project overview                                            |
+| Services / environments             | `32:225`, `32:1090`, `32:302`, `32:1126`; mobile `86:358`–`86:655`                                        | project services and environments                           |
+| VPS registration and operations     | `32:369`, `32:1162`, `41:789`, `41:1134`, `76:3135`–`76:3750`; mobile `86:3294`–`86:3799`                 | project infrastructure                                      |
+| AWS Terraform workflow              | `78:1113`–`78:3267`; mobile `86:5664`–`86:6690`                                                           | project infrastructure, optional Terraform wizard           |
+| Hosting and delivery approval       | `18:146`–`19:134`, `32:762`–`32:903`, `41:844`, `41:1189`, `76:2645`–`78:872`; mobile `86:3874`–`86:5529` | project hosting and delivery                                |
+| Delivery and logs                   | `32:448`, `32:1201`; mobile `86:738`, `86:821`                                                            | project delivery                                            |
+| Project settings and access         | `62:479`, `63:23`, `32:514`, `32:1237`; mobile `86:904`–`86:1044`                                         | project settings, general, environments, members and access |
+| Temporary resource lifecycle        | `75:495`–`75:4239`; mobile `84:874`–`84:1106`, `86:2288`–`86:3189`                                        | project resources                                           |
+| Demo project onboarding             | `32:44`, `32:960`; mobile `86:6798`–`86:7309`                                                             | supported project setup; no standalone `/demo` page         |
+| Foundations / components / states   | `0:1`, `3:346`, `30:2`                                                                                    | design tokens and shared UI states                          |
+| Mobile workspace navigation         | `86:7388`, `86:7492`                                                                                      | responsive authenticated navigation                         |
 
-The prototype interactions define the intended journey between screens. Several frames contain illustrative demo data and simulated actions; authenticated pages must replace those with backend responses and must never simulate a successful operation.
+The prototype interactions define the intended journey between screens. Frames use illustrative data and simulated transitions; authenticated pages must use backend responses and must never simulate a successful operation. The standalone `/demo` and `/preview` routes are retired. The landing page's Explore demo action opens the read-only sample workspace in development and sign-in in production; the sample uses actual dashboard routes and components.
 
 ## Typography and color
 
-Use Geist Sans for interface text and Geist Mono for technical values, logs and identifiers. The Ownlayer brand is mint (#70E1B5 in dark mode, #087952 in light mode) for the wordmark, brand labels, links and primary actions. Primary page and card headings use the text color shown in Product Screens. Use indigo for selected navigation and informational states (#8BA7FA dark, #345DC7 light). Follow the Figma component variant for each focus state. Light and dark themes use semantic tokens in `src/styles/tokens.css`, including the approved semantic status surface colors. Operational success, warning and failure colors remain distinct from the brand and navigation colors where the Figma variables distinguish them. Pending states stay neutral, and active work uses the information color.
+Use Geist Sans for interface text and Geist Mono for technical values, logs and identifiers. The Ownlayer brand is mint (#70E1B5 in dark mode, #087952 in light mode) for brand actions and labels. Indigo (#8BA7FA dark, #345DC7 light) is reserved for selected navigation, focus and information. The Foundations page is authoritative for semantic tokens: dark background #20242A, surface #2A3038, subtle surface #252A32, raised surface #303742, hover #353E49, border #3C4652, text #F1F4F7 and muted text #B4BEC9; light theme is defined in `src/styles/tokens.css`. Follow the Figma typography scale, spacing and component variants. Operational status colors stay distinct from brand and navigation colors.
 
 ## Layout and components
 

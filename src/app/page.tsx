@@ -6,19 +6,21 @@ const stages = [
   {
     number: "01",
     title: "Connect",
-    description: "Authorize GitHub and choose the repositories that belong to your project.",
+    description: "Import an existing repository or publish your local project to GitHub.",
   },
   {
     number: "02",
     title: "Configure",
-    description: "Review your services, environments and proposed hosting configuration.",
+    description: "Connect your VPS and review the proposed architecture and files.",
   },
   {
     number: "03",
     title: "Deploy",
-    description: "Build once, promote releases and keep your infrastructure portable as you operate.",
+    description: "Build once, promote releases and keep your infrastructure portable.",
   },
 ];
+const demoHref =
+  process.env.NODE_ENV === "development" ? "/dashboard/projects/sample-project?sample=1" : "/login";
 
 export default function Home() {
   return (
@@ -33,18 +35,32 @@ export default function Home() {
           <a href="#architecture">Documentation</a>
         </nav>
         <div className={styles.headerActions}>
-          <Link
-            className={`primary-button ${styles.cta}`}
-            href="mailto:beta@ownlayer.com?subject=Ownlayer%20beta%20access"
-          >
-            Request beta access
-          </Link>
+          <div className={styles.desktopActions}>
+            <Link className={`secondary-button ${styles.demoButton}`} href={demoHref}>
+              Explore demo
+            </Link>
+            <Link
+              className={`primary-button ${styles.cta}`}
+              href="mailto:beta@ownlayer.com?subject=Ownlayer%20beta%20access"
+            >
+              Request beta access
+            </Link>
+          </div>
+          <div className={styles.mobileActions}>
+            <ThemeToggle labelled compact />
+            <Link className={styles.signIn} href="/login">
+              Sign in
+            </Link>
+          </div>
         </div>
       </header>
 
       <section className={styles.hero} id="product" aria-labelledby="hero-title">
         <div className={styles.positioning}>
-          <p className={styles.eyebrow}>PRIVATE BETA&nbsp; / &nbsp;BRING YOUR OWN SERVER</p>
+          <p className={styles.eyebrow}>
+            <span className={styles.desktopEyebrow}>PRIVATE BETA&nbsp; / &nbsp;BRING YOUR OWN SERVER</span>
+            <span className={styles.mobileEyebrow}>Private beta</span>
+          </p>
           <h1 id="hero-title">
             <span>Your code.</span>
             <span>Your infrastructure.</span>
@@ -61,9 +77,9 @@ export default function Home() {
             >
               Request beta access
             </Link>
-            <a className={`secondary-button ${styles.demoButton}`} href="#how-it-works">
-              How it works
-            </a>
+            <Link className={`secondary-button ${styles.demoButton}`} href={demoHref}>
+              Explore demo
+            </Link>
           </div>
         </div>
 
@@ -71,24 +87,18 @@ export default function Home() {
           <p className={styles.architectureLabel}>DEPLOYMENT PLAN / 01</p>
           <h2 id="architecture-title">Source to production</h2>
           <div className={styles.sourceFlow} aria-label="GitHub to build and test to GHCR">
-            <span>GitHub</span>
-            <span className={styles.flowArrow} aria-hidden="true">
-              →
-            </span>
-            <span>Build &amp; test</span>
-            <span className={styles.flowArrow} aria-hidden="true">
-              →
-            </span>
-            <span>GHCR</span>
+            <strong className={styles.sourceLabel}>Source</strong>
+            <span className={styles.flowPath}>GitHub → Build &amp; test → GHCR</span>
           </div>
           <div className={styles.environments}>
-            <article className={styles.environment}>
+            <article className={`${styles.environment} ${styles.environmentDevelopment}`}>
               <h3>Development VPS</h3>
               <p>HTTPS / reverse proxy</p>
               <p>FastAPI → PostgreSQL</p>
+              <p className={styles.environmentMobileSummary}>HTTPS / FastAPI / PostgreSQL</p>
               <span>Development deploy via GitHub Actions</span>
             </article>
-            <article className={styles.environment}>
+            <article className={`${styles.environment} ${styles.environmentProduction}`}>
               <h3>Production VPS</h3>
               <p>HTTPS / reverse proxy</p>
               <p>FastAPI → PostgreSQL</p>
@@ -120,11 +130,7 @@ export default function Home() {
 
       <footer className={styles.footer}>
         <span>ownlayer&nbsp; / &nbsp;Customer-owned deployment automation</span>
-        <div className={styles.footerActions}>
-          <Link href="/login">Sign in</Link>
-          <ThemeToggle />
-          <span>Concept · Private beta</span>
-        </div>
+        <span className={styles.footerConcept}>Concept · Private beta</span>
       </footer>
     </main>
   );

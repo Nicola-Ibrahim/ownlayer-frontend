@@ -235,7 +235,7 @@
   max-width: 860px;
 }
 :global(.settings-panel .request-form) {
-  max-width: 560px;
+  max-width: 500px;
 }
 :global(.repo-summary) {
   display: flex;
@@ -321,13 +321,13 @@
 :global(.status) {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: 5px;
   color: var(--color-text-muted);
   background: color-mix(in srgb, var(--color-text-muted) 12%, var(--color-surface));
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   text-transform: capitalize;
   white-space: nowrap;
@@ -344,16 +344,18 @@
 }
 :global(.status-icon) {
   display: inline-grid;
-  flex: 0 0 10px;
+  flex: 0 0 6px;
   place-items: center;
-  width: 10px;
-  height: 10px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 :global(.status-icon)::before {
   content: none !important;
+}
+:global(.status-icon) {
+  font-size: 0;
 }
 :global(.status:has(.status-icon))::before {
   content: none !important;
@@ -363,6 +365,10 @@
 :global(.status-green) {
   color: var(--color-success);
   background: var(--color-success-subtle);
+}
+:global(.status-neutral) {
+  color: var(--color-text-muted);
+  background: var(--color-surface-subtle);
 }
 :global(.status-ready::before),
 :global(.status-succeeded::before),
@@ -404,7 +410,6 @@
   line-height: 1;
 }
 :global(.status-provisioning),
-:global(.status-deleting),
 :global(.status-running),
 :global(.status-in_progress),
 :global(.status-blue) {
@@ -412,7 +417,6 @@
   background: var(--color-info-subtle);
 }
 :global(.status-provisioning::before),
-:global(.status-deleting::before),
 :global(.status-running::before),
 :global(.status-in_progress::before),
 :global(.status-blue::before) {
@@ -423,6 +427,8 @@
 }
 :global(.status-approval_required),
 :global(.status-awaiting_approval),
+:global(.status-provisioning),
+:global(.status-deleting),
 :global(.status-amber) {
   color: var(--color-warning);
   background: var(--color-warning-subtle);
@@ -430,14 +436,14 @@
 :global(.primary-button),
 :global(.secondary-button) {
   display: inline-flex;
-  min-height: 36px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 7px 12px;
+  padding: 10px 12px;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 550;
   line-height: 1.4;
   white-space: nowrap;
@@ -470,17 +476,18 @@
   width: auto;
   max-width: 100%;
   min-height: 38px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
+  font-size: 13px;
   color: var(--color-text);
   background: var(--color-surface);
 }
 :global(input:focus-visible),
 :global(select:focus-visible),
 :global(textarea:focus-visible) {
-  border-color: var(--color-brand);
-  outline: 1px solid var(--color-brand);
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
   outline-offset: 0;
 }
 :global(input[aria-invalid="true"]),
@@ -709,68 +716,15 @@
     max-width: 100%;
     overflow-x: clip;
   }
-  :global(.shell) {
-    display: block;
-    width: 100%;
-  }
-  :global(.sidebar) {
-    position: relative;
-    width: 100%;
-    height: auto;
-    padding: 12px 14px;
-    overflow: visible;
-    overflow-x: hidden;
-  }
-  :global(.sidebar .brand) {
-    margin: 0;
-    padding: 0 2px 4px;
-  }
-  :global(.sidebar .switcher) {
-    display: grid;
-    grid-template-columns: 95px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    padding: 2px 0;
-  }
-  :global(.switcher small),
-  :global(.nav-label) {
-    padding: 0;
-  }
-  :global(.sidebar .nav) {
-    display: flex;
-    width: 100%;
-    gap: 4px;
-    overflow-x: auto;
-    padding: 3px 0 5px;
-  }
-  :global(.sidebar .nav .nav-item) {
-    flex: 0 0 auto;
-    width: auto;
-    min-width: max-content;
-    min-height: 36px;
-    padding: 8px 10px;
-    white-space: nowrap;
-  }
-  :global(.sidebar-bottom) {
-    padding-top: 10px;
-  }
-  :global(.topbar) {
-    position: relative;
-    height: 52px;
-    padding: 0 14px;
-  }
-  :global(.breadcrumb) {
-    gap: 6px;
-    font-size: 11px;
-  }
   :global(.content-wrap) {
-    padding: 22px 16px 40px;
+    padding: 16px 16px 40px;
   }
   :global(.page-heading) {
     flex-wrap: wrap;
   }
   :global(.page-heading h1) {
-    font-size: 25px;
+    font-size: 29px;
+    line-height: 35px;
   }
   :global(.cols2),
   :global(.identity-columns),

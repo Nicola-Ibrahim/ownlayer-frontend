@@ -7,7 +7,6 @@ import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api
 import {
   connectProjectRepository,
   disconnectConnector,
-  disconnectProjectRepository,
   listAvailableRepositories,
   listConnectors,
   startGithubAuthorization,
@@ -47,6 +46,7 @@ export function IntegrationManager() {
   const [discoveryLoading, setDiscoveryLoading] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [archiveReviewMode, setArchiveReviewMode] = useState(false);
 
   const connectedRepositories = useMemo(
     () => repositories.filter((repository) => repository.connected),
@@ -168,33 +168,22 @@ export function IntegrationManager() {
     }
   }
 
-  async function disconnectRepository(repository: ProjectRepository) {
-    if (!canManage || !window.confirm(`Disconnect ${repository.slug} from this project?`)) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await disconnectProjectRepository(projectId, repository.id);
-      setNotice(`${repository.slug} disconnected from this project.`);
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not disconnect repository");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className={`content-wrap ${styles.page}`}>
-      <header className="page-heading">
+      <header className={`page-heading ${archiveReviewMode ? styles.hiddenHeading : ""}`}>
         <div>
-          <div className="eyebrow">PROJECT / SOURCE CONTROL</div>
           <h1>Source control</h1>
-          <p>Authorize GitHub, then choose which repositories are connected to this project.</p>
+          <p>Manage authorized GitHub connections and connect repositories.</p>
         </div>
-        <button className="secondary-button" onClick={() => void load()} disabled={loading}>
-          Refresh
-        </button>
+        {canManage && (
+          <button
+            className="secondary-button"
+            onClick={() => void connectGithub()}
+            disabled={authorizationBusy}
+          >
+            {authorizationBusy ? "Opening GitHub…" : "Connect GitHub ↗"}
+          </button>
+        )}
       </header>
       {error && (
         <p className="alert error" role="alert">
@@ -207,182 +196,155 @@ export function IntegrationManager() {
         </p>
       )}
 
-      <section className={`panel ${styles.connectionPanel}`} aria-labelledby="github-heading">
-        <div className="panel-heading">
-          <div>
-            <div className="eyebrow">SOURCE PROVIDER</div>
-            <h2 id="github-heading">GitHub</h2>
-            <p>Continue on GitHub to grant the permissions requested for this project.</p>
-          </div>
-          {canManage ? (
-            <button
-              className="primary-button"
-              onClick={() => void connectGithub()}
-              disabled={authorizationBusy}
-            >
-              {authorizationBusy
-                ? "Opening GitHub…"
-                : connectors.some((connector) => connector.connected)
-                  ? "Connect another GitHub account"
-                  : "Connect GitHub"}
-            </button>
-          ) : (
-            <p className="field-hint">Only project administrators can manage provider connections.</p>
-          )}
-        </div>
-        <p className={styles.connectionNote}>
-          Ownlayer never asks you to paste a GitHub access token. GitHub handles authorization directly.
-        </p>
-      </section>
-
-      <section className={`panel overview-list ${styles.connections}`} aria-labelledby="connections-heading">
-        <header className="panel-heading">
-          <div>
-            <div className="eyebrow">AUTHORIZED PROVIDERS</div>
-            <h2 id="connections-heading">Connections</h2>
-          </div>
-        </header>
-        {loading ? (
-          <p role="status">Loading GitHub connections…</p>
-        ) : connectors.length ? (
-          connectors.map((connector) => (
-            <div className={styles.connectionRow} key={connector.id}>
-              <div className={styles.connectionDetails}>
-                <strong>
-                  {connector.provider} · {connector.account}
-                </strong>
-                <small>
-                  {connector.connected
-                    ? `Connected ${new Date(connector.connected_at).toLocaleString()}`
-                    : "Authorization needs to be completed again."}
-                </small>
-              </div>
-              <span className={connector.connected ? styles.connectedState : styles.disconnectedState}>
-                {connector.connected ? "Connected" : "Disconnected"}
-              </span>
-              {canManage && connector.connected && (
-                <button
-                  className="secondary-button"
-                  disabled={discoveryLoading === connector.id}
-                  onClick={() => void discover(connector)}
-                  aria-expanded={selected === connector.id}
-                >
-                  {discoveryLoading === connector.id ? "Loading repositories…" : "Choose repositories"}
-                </button>
-              )}
-              {canManage && connector.connected && (
-                <button
-                  className="secondary-button"
-                  disabled={busy}
-                  onClick={() => void removeConnector(connector)}
-                >
-                  Disconnect
-                </button>
-              )}
-              {selected === connector.id && (
-                <div className={styles.availableRepos}>
-                  {discoveryLoading === connector.id ? (
-                    <p role="status">Loading repositories from GitHub…</p>
-                  ) : available[connector.id]?.length ? (
-                    <>
-                      <label className={styles.repositorySearch}>
-                        Search available repositories
-                        <input
-                          type="search"
-                          value={repositorySearch}
-                          onChange={(event) => setRepositorySearch(event.target.value)}
-                          placeholder="Search by repository name"
-                        />
-                      </label>
-                      {available[connector.id]
-                        .filter((repository) =>
+      <div className={`${styles.workflowGrid} ${archiveReviewMode ? styles.archiveWorkflowGrid : ""}`}>
+        <section className={`panel ${styles.providerCard}`} aria-labelledby="connections-heading">
+          <header className={styles.cardHeading}>
+            <h2 id="connections-heading">GitHub connections</h2>
+          </header>
+          {loading ? (
+            <p role="status">Loading GitHub connections…</p>
+          ) : connectors.length ? (
+            connectors.map((connector) => (
+              <div className={styles.connectionRow} key={connector.id}>
+                <div className={styles.connectionDetails}>
+                  <strong>{connector.account}</strong>
+                  <small>
+                    {connector.connected
+                      ? "GitHub App · verified account"
+                      : "Authorization needs to be completed again."}
+                  </small>
+                </div>
+                <span className={connector.connected ? styles.connectedState : styles.disconnectedState}>
+                  {connector.connected ? "✓ Connected" : "Disconnected"}
+                </span>
+                {canManage && connector.connected && (
+                  <div className={styles.connectionActions}>
+                    <button
+                      className="primary-button"
+                      disabled={discoveryLoading === connector.id}
+                      onClick={() => void discover(connector)}
+                      aria-expanded={selected === connector.id}
+                    >
+                      {discoveryLoading === connector.id ? "Loading repositories…" : "Discover repositories"}
+                    </button>
+                    <button
+                      className="secondary-button delete-action"
+                      disabled={busy}
+                      onClick={() => void removeConnector(connector)}
+                    >
+                      Disconnect
+                    </button>
+                  </div>
+                )}
+                {selected === connector.id && (
+                  <div className={styles.availableRepos}>
+                    {discoveryLoading === connector.id ? (
+                      <p role="status">Loading repositories from GitHub…</p>
+                    ) : available[connector.id]?.length ? (
+                      <>
+                        <label className={styles.repositorySearch}>
+                          Search available repositories
+                          <input
+                            type="search"
+                            value={repositorySearch}
+                            onChange={(event) => setRepositorySearch(event.target.value)}
+                            placeholder="Search by repository name"
+                          />
+                        </label>
+                        {available[connector.id]
+                          .filter((repository) =>
+                            `${repository.slug} ${repository.default_branch}`
+                              .toLowerCase()
+                              .includes(repositorySearch.toLowerCase()),
+                          )
+                          .map((repository) => (
+                            <div className={styles.repositoryRow} key={repository.provider_repository_id}>
+                              <span>
+                                <strong>{repository.slug}</strong>
+                                <small>
+                                  {repository.private ? "Private" : "Public"} · {repository.default_branch}
+                                </small>
+                              </span>
+                              <button
+                                className="secondary-button"
+                                disabled={busy}
+                                onClick={() => void connectRepository(connector, repository)}
+                              >
+                                Connect repository
+                              </button>
+                            </div>
+                          ))}
+                        {!available[connector.id].some((repository) =>
                           `${repository.slug} ${repository.default_branch}`
                             .toLowerCase()
                             .includes(repositorySearch.toLowerCase()),
-                        )
-                        .map((repository) => (
-                          <div className={styles.repositoryRow} key={repository.provider_repository_id}>
-                            <span>
-                              <strong>{repository.slug}</strong>
-                              <small>
-                                {repository.private ? "Private" : "Public"} · {repository.default_branch}
-                              </small>
-                            </span>
-                            <button
-                              className="secondary-button"
-                              disabled={busy}
-                              onClick={() => void connectRepository(connector, repository)}
-                            >
-                              Connect repository
-                            </button>
-                          </div>
-                        ))}
-                      {!available[connector.id].some((repository) =>
-                        `${repository.slug} ${repository.default_branch}`
-                          .toLowerCase()
-                          .includes(repositorySearch.toLowerCase()),
-                      ) && <p className="empty-state">No repositories match this search.</p>}
-                    </>
-                  ) : discoveryLoaded[connector.id] ? (
-                    <p className="empty-state">No additional repositories are available.</p>
-                  ) : null}
-                </div>
-              )}
-            </div>
-          ))
-        ) : (
-          <div className="empty-state">No GitHub connection is authorized for this project.</div>
-        )}
-      </section>
-
-      <section
-        className={`panel overview-list ${styles.repositories}`}
-        aria-labelledby="repositories-heading"
-      >
-        <header className="panel-heading">
-          <div>
-            <div className="eyebrow">PROJECT SOURCE</div>
-            <h2 id="repositories-heading">Connected repositories</h2>
-          </div>
-          <span>{connectedRepositories.length} connected</span>
-        </header>
-        {loading ? (
-          <p role="status">Loading connected repositories…</p>
-        ) : connectedRepositories.length ? (
-          connectedRepositories.map((repository) => (
-            <div className={styles.repositoryRow} key={repository.id}>
-              <span>
-                <strong>{repository.slug}</strong>
-                <small>
-                  {repository.provider} · default branch {repository.default_branch}
-                </small>
-              </span>
-              <div className={styles.repositoryActions}>
-                <Link
-                  className="secondary-button"
-                  href={`/dashboard/projects/${encodeURIComponent(projectId)}/repositories/${encodeURIComponent(repository.id)}`}
-                >
-                  Inspect source
-                </Link>
-                {canManage && (
-                  <button
-                    className="secondary-button"
-                    disabled={busy}
-                    onClick={() => void disconnectRepository(repository)}
-                  >
-                    Disconnect
-                  </button>
+                        ) && <p className="empty-state">No repositories match this search.</p>}
+                      </>
+                    ) : discoveryLoaded[connector.id] ? (
+                      <p className="empty-state">No additional repositories are available.</p>
+                    ) : null}
+                  </div>
                 )}
               </div>
-            </div>
-          ))
-        ) : (
-          <div className="empty-state">
-            Connect GitHub, then choose a repository to add it to this project.
+            ))
+          ) : (
+            <div className="empty-state">No GitHub account is connected to this project yet.</div>
+          )}
+          <div className={styles.repositorySection}>
+            <header className={styles.repositoryHeading}>
+              <h3 id="repositories-heading">Connected project repositories</h3>
+            </header>
+            {loading ? (
+              <p role="status">Loading connected repositories…</p>
+            ) : connectedRepositories.length ? (
+              connectedRepositories.map((repository) => (
+                <div
+                  className={`${styles.repositoryRow} ${styles.connectedRepositoryRow}`}
+                  key={repository.id}
+                >
+                  <span className={styles.repositoryCheck} aria-hidden="true">
+                    ✓
+                  </span>
+                  <span className={styles.connectedRepositoryInfo}>
+                    <strong>{repository.slug}</strong>
+                    <small>
+                      {repository.provider} · {repository.default_branch} · connected
+                    </small>
+                  </span>
+                  <span className={styles.selectedState}>Selected</span>
+                </div>
+              ))
+            ) : (
+              <div className="empty-state">
+                Connect GitHub, then choose a repository to add it to this project.
+              </div>
+            )}
+            {!!connectedRepositories.length && (
+              <Link
+                className="secondary-button"
+                href={`/dashboard/projects/${encodeURIComponent(projectId)}/repositories`}
+              >
+                View connected repositories
+              </Link>
+            )}
           </div>
-        )}
-      </section>
-      <SourceImport projectId={projectId} connectors={connectors} canManage={canManage} onPublished={load} />
+        </section>
+        <aside className={styles.sideColumn}>
+          <SourceImport
+            projectId={projectId}
+            connectors={connectors}
+            canManage={canManage}
+            onPublished={load}
+            onWorkflowModeChange={setArchiveReviewMode}
+          />
+          <section className={styles.accessNote}>
+            <div className={styles.accessNoteBody}>
+              <strong>Repository-level access</strong>
+              <p>Ownlayer only lists repositories returned by the verified GitHub connection.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

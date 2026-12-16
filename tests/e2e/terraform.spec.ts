@@ -167,18 +167,20 @@ test("enabled Terraform requires AWS charge acknowledgement and applies only the
 
   await page.goto(`/dashboard/projects/${projectId}/infrastructure`);
   await expect(page.getByRole("heading", { name: "AWS Terraform" })).toBeVisible();
+  await page.getByRole("button", { name: "Open AWS Terraform" }).click();
   await page.getByLabel("IAM role ARN").fill("arn:aws:iam::123456789012:role/ownlayer");
   await page.getByLabel("External ID").fill("customer-external-id-123");
   await page.getByLabel("AWS region").fill("eu-central-1");
   await page.getByLabel("Customer S3 state bucket").fill("ownlayer-state-fixture");
   await page.getByRole("button", { name: "Verify AWS connection" }).click();
   await expect(page.getByText(/AWS account 123456789012 verified/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prepare infrastructure stack" })).toBeVisible();
   expect(connectionCreated).toBe(true);
   expect(connectionRequestBody).toMatchObject({
     role_arn: "arn:aws:iam::123456789012:role/ownlayer",
     external_id: "customer-external-id-123",
   });
-  await expect(page.getByLabel("External ID")).toHaveValue("");
+  await expect(page.getByLabel("External ID")).toHaveCount(0);
 
   await page.getByLabel("Stack name").fill("fixture-stack");
   await page.getByLabel("SSH public key").fill("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFixturePublicKey");
@@ -193,7 +195,7 @@ test("enabled Terraform requires AWS charge acknowledgement and applies only the
     database_storage_gib: 100,
   });
 
-  await page.getByRole("button", { name: "Request plan" }).click();
+  await page.getByRole("button", { name: "Create plan" }).click();
   await expect(page.getByText("1 to add")).toBeVisible();
   const approve = page.getByRole("button", { name: "Approve reviewed plan and apply" });
   await expect(approve).toBeDisabled();

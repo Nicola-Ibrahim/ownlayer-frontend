@@ -24,6 +24,8 @@ import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { getProjectOnboarding } from "@/lib/api/repositories";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import styles from "./managed-delivery.module.css";
 
 const activeBuildStatuses = new Set(["queued", "running"]);
 const activeDeploymentStatuses = new Set(["requested", "deploying", "verifying"]);
@@ -50,6 +52,7 @@ export function ManagedDelivery({
   isProjectAdmin: boolean;
 }) {
   const { project } = useWorkspace();
+  const sampleMode = isSampleWorkspaceEnabled();
   const projectId = project?.project_id ?? "";
   const repositoryId = repository.id;
   const [services, setServices] = useState<ProjectService[]>([]);
@@ -62,12 +65,14 @@ export function ManagedDelivery({
   const [environmentId, setEnvironmentId] = useState("");
   const [buildLogs, setBuildLogs] = useState<BuildLogs | null>(null);
   const [deploymentLogs, setDeploymentLogs] = useState<ManagedDeploymentLogs | null>(null);
+  const [summaryLogs, setSummaryLogs] = useState<{ deploymentId: string; content: string } | null>(null);
   const [selectedDeploymentId, setSelectedDeploymentId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const streamControllers = useRef(new Map<string, AbortController>());
+  const controlsRef = useRef<HTMLDetailsElement>(null);
   const currentUserRole = repository.capabilities?.role;
   const selectedService = services.find((item) => item.service_id === serviceId);
   const canMutate = isProjectAdmin || currentUserRole === "editor";
@@ -89,6 +94,43 @@ export function ManagedDelivery({
     (item) => item.status === "succeeded" && item.service_id === serviceId,
   );
   const selectedBuild = successfulBuilds[0];
+  const latestDeployment = [...managedDeployments].sort(
+    (left, right) => Date.parse(right.created_at) - Date.parse(left.created_at),
+  )[0];
+  const releaseDeployment =
+    [...managedDeployments]
+      .sort((left, right) => Date.parse(right.created_at) - Date.parse(left.created_at))
+      .find((item) => item.status === "ready") ?? latestDeployment;
+  const outputDeployment = releaseDeployment;
+  const outputDeploymentId = outputDeployment?.id ?? "";
+  const outputDeploymentGeneration = outputDeployment?.generation ?? 0;
+  const releaseBuild = builds.find((item) => item.id === releaseDeployment?.build_id) ?? builds[0];
+  const recentOperations = [
+    ...managedDeployments
+      .filter((item) => item.id !== releaseDeployment?.id)
+      .map((item) => ({
+        id: item.id,
+        label:
+          sampleMode && item.status === "requested"
+            ? "Approval required"
+            : sampleMode && item.status === "deploying"
+              ? "Running"
+              : item.status,
+        status: item.status,
+      })),
+    ...builds
+      .filter((item) => item.status === "queued" || item.status === "running")
+      .map((item) => ({
+        id: item.id,
+        label: item.status === "queued" ? "Queued" : "Running",
+        status: item.status,
+      })),
+  ].slice(0, 2);
+  const productionPromotion =
+    managedDeployments.find((item) => {
+      const environment = project?.environments.find((candidate) => candidate.id === item.environment_id);
+      return environment?.name === "development" && item.status === "ready";
+    }) ?? null;
   const canDeploy =
     canMutate &&
     onboardingStage === "delivery_configured" &&
@@ -144,6 +186,21 @@ export function ManagedDelivery({
   }, [refresh]);
 
   useEffect(() => {
+    if (!outputDeploymentId) return;
+    const controller = new AbortController();
+    void getManagedDeploymentLogs(projectId, repositoryId, outputDeploymentId, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted)
+          setSummaryLogs({ deploymentId: outputDeploymentId, content: result.content });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSummaryLogs({ deploymentId: outputDeploymentId, content: "" });
+      });
+    return () => controller.abort();
+  }, [outputDeploymentGeneration, outputDeploymentId, projectId, repositoryId]);
+
+  useEffect(() => {
+    if (sampleMode) return;
     const controllers = streamControllers.current;
     const activeBuilds = activeBuildIds ? activeBuildIds.split(",").map((id) => ({ id })) : [];
     for (const [key, controller] of controllers) {
@@ -209,9 +266,10 @@ export function ManagedDelivery({
         }
       }
     };
-  }, [activeBuildIds, projectId, repositoryId]);
+  }, [activeBuildIds, projectId, repositoryId, sampleMode]);
 
   useEffect(() => {
+    if (sampleMode) return;
     const controllers = streamControllers.current;
     const activeDeployments = activeDeploymentIds ? activeDeploymentIds.split(",").map((id) => ({ id })) : [];
     for (const [key, controller] of controllers) {
@@ -281,7 +339,7 @@ export function ManagedDelivery({
         }
       }
     };
-  }, [activeDeploymentIds, projectId, repositoryId]);
+  }, [activeDeploymentIds, projectId, repositoryId, sampleMode]);
 
   useEffect(() => {
     const controllers = streamControllers.current;
@@ -395,303 +453,427 @@ export function ManagedDelivery({
     );
 
   return (
-    <section className="panel settings-panel" aria-labelledby="managed-delivery-title">
-      <header className="panel-heading">
-        <div>
-          <div className="eyebrow">OWNLAYER DELIVERY</div>
-          <h2 id="managed-delivery-title">Builds and customer deployments</h2>
-          <p>
-            Build immutable artifacts and request delivery to configured persistent environments. GitHub
-            protected environments may require reviewer approval.
-          </p>
-        </div>
-        <button className="secondary-button" onClick={() => void refresh()}>
-          Refresh
-        </button>
-      </header>
-      {error && (
-        <p className="alert error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="alert success" role="status">
-          {notice}
-        </p>
-      )}
-      {!canMutate && (
-        <p className="notice">
-          Build and deployment changes are limited to project admins and developers. Your access is checked
-          when you request each action.
-        </p>
-      )}
-      {!repositoryServices.length ? (
-        <p className="empty-state">Register a service for this repository before creating a build.</p>
-      ) : (
-        <form className="request-form" onSubmit={createBuild}>
-          <label>
-            Service
-            <select value={serviceId} onChange={(event) => setServiceId(event.target.value)} required>
-              <option value="">Select service</option>
-              {repositoryServices.map((service) => (
-                <option key={service.service_id} value={service.service_id}>
-                  {service.specification.service_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Source branch or revision
-            <input
-              required
-              value={sourceRef}
-              onChange={(event) => setSourceRef(event.target.value)}
-              placeholder="main"
-            />
-          </label>
-          <label>
-            Build architecture
-            <select
-              value={architecture}
-              onChange={(event) => setArchitecture(event.target.value as typeof architecture)}
-            >
-              <option value="linux_amd64">Linux amd64</option>
-              <option value="linux_arm64">Linux arm64</option>
-            </select>
-          </label>
-          {selectedService && (
-            <p className="field-hint">
-              Uses {selectedService.specification.dockerfile} with build context{" "}
-              {selectedService.specification.build_context} from the registered service configuration.
+    <div className={styles.presentation}>
+      <div className={styles.releaseRow}>
+        {releaseDeployment && (
+          <article className={styles.releaseCard} aria-label="Latest release">
+            <h2>
+              Release ·{" "}
+              {project?.environments.find((item) => item.id === releaseDeployment.environment_id)?.name ??
+                "deployment"}
+            </h2>
+            <p>
+              Commit {releaseDeployment.source_commit_sha.slice(0, 8)} ·{" "}
+              {releaseBuild?.execution_strategy === "customer_github_actions"
+                ? "GitHub Actions"
+                : "Ownlayer delivery"}
             </p>
-          )}
-          <button
-            className="primary-button"
-            disabled={busy || !canMutate || !selectedService || !sourceRef.trim()}
+            <p className={styles.releaseMeta}>
+              {releaseBuild?.artifact_digest ? "Immutable artifact · " : ""}
+              {releaseDeployment.status === "ready" ? "health verified" : releaseDeployment.status}
+            </p>
+            <span
+              className={`${styles.state} ${releaseDeployment.status === "ready" ? styles.healthy : releaseDeployment.status === "failed" ? styles.failed : releaseDeployment.status === "requested" ? styles.pending : styles.running}`}
+            >
+              {releaseDeployment.status === "ready"
+                ? "✓  Healthy"
+                : `${releaseDeployment.status === "failed" ? "!" : "↻"}  ${releaseDeployment.status}`}
+            </span>
+          </article>
+        )}
+        {!releaseDeployment && releaseBuild && (
+          <article className={styles.releaseCard} aria-label="Latest build">
+            <h2>Build {releaseBuild.id.slice(0, 8)}</h2>
+            <p>Commit {releaseBuild.source_commit_sha.slice(0, 8)} · Ownlayer build</p>
+            <p className={styles.releaseMeta}>Immutable artifact · {releaseBuild.status}</p>
+            <span
+              className={`${styles.state} ${releaseBuild.status === "succeeded" ? styles.healthy : styles.running}`}
+            >
+              {releaseBuild.status === "succeeded" ? "✓  Healthy" : `↻  ${releaseBuild.status}`}
+            </span>
+          </article>
+        )}
+        {recentOperations.map((operation) => (
+          <span
+            className={`${styles.state} ${operation.status === "failed" ? styles.failed : operation.status === "requested" || operation.status === "queued" ? styles.pending : styles.running}`}
+            key={operation.id}
           >
-            Queue build
-          </button>
-        </form>
-      )}
-      {builds.length ? (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Build</th>
-                <th>Status</th>
-                <th>Source revision</th>
-                <th>Execution</th>
-                <th>Artifact</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {builds.map((build) => (
-                <tr key={build.id}>
-                  <td className="mono">
-                    {build.id.slice(0, 8)} · gen {build.generation}
-                  </td>
-                  <td>
-                    <span
-                      className={`status ${build.status === "succeeded" ? "status-green" : build.status === "failed" ? "status-red" : "status-blue"}`}
-                    >
-                      {build.status}
-                    </span>
-                  </td>
-                  <td className="mono">{build.source_commit_sha.slice(0, 12)}</td>
-                  <td>
-                    {build.execution_strategy === "hub_managed"
-                      ? "Ownlayer managed"
-                      : "Customer GitHub Actions"}
-                  </td>
-                  <td className="mono">{build.artifact_digest ?? "—"}</td>
-                  <td>
-                    <div className="actions">
-                      <button className="secondary-button" onClick={() => void showBuildLogs(build.id)}>
-                        Logs
-                      </button>
-                      {(build.status === "failed" || build.status === "cancelled") && canMutate && (
-                        <button
-                          className="secondary-button"
-                          disabled={busy}
-                          onClick={async () => {
-                            setBusy(true);
-                            try {
-                              await retryBuild(projectId, repositoryId, build.id);
-                              await refresh();
-                            } catch (cause) {
-                              setError(cause instanceof Error ? cause.message : "Retry failed");
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                        >
-                          Retry
-                        </button>
-                      )}
-                      {activeBuildStatuses.has(build.status) && canMutate && (
-                        <button
-                          className="secondary-button"
-                          disabled={busy}
-                          onClick={async () => {
-                            if (!window.confirm("Cancel this build?")) return;
-                            setBusy(true);
-                            try {
-                              await cancelBuild(projectId, repositoryId, build.id);
-                              await refresh();
-                            } catch (cause) {
-                              setError(cause instanceof Error ? cause.message : "Cancellation failed");
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="empty-state">
-          No builds yet. Queue a build to create an immutable artifact from a resolved source revision.
-        </p>
-      )}
-      {buildLogs && (
-        <section aria-label="Build logs">
-          <h3>Build logs · generation {buildLogs.generation}</h3>
-          <pre className="log-output">{buildLogs.content || "No build output is available."}</pre>
-        </section>
-      )}
-      <hr />
-      <h3>Persistent environment delivery</h3>
-      {onboardingStage !== "delivery_configured" && (
-        <p className="notice">
-          Configure the approved GitHub delivery workflow in{" "}
-          <Link href={`/dashboard/projects/${projectId}/hosting`}>Hosting setup</Link> before deploying.
-          Delivery stays disabled until this prerequisite is complete.
-        </p>
-      )}
-      {!environments.length ? (
-        <p className="empty-state">
-          Create persistent development and production environments before deploying.
-        </p>
-      ) : (
-        <div className="request-form">
-          <label>
-            Target environment
-            <select value={environmentId} onChange={(event) => setEnvironmentId(event.target.value)}>
-              <option value="">Select configured environment</option>
-              {environments.map((environment) => (
-                <option value={environment.id} key={environment.id}>
-                  {environment.name}
-                  {environment.domain ? ` · ${environment.domain}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="field-hint">
-            {selectedEnvironment?.customer_server_id
-              ? `Assigned customer server ${selectedEnvironment.customer_server_id.slice(0, 8)}.`
-              : "This environment has no customer server assigned yet."}
-          </p>
-          <button
-            className="primary-button"
-            disabled={busy || !canDeploy || !selectedBuild}
-            onClick={() => selectedBuild && void deploy(selectedBuild)}
-          >
-            {busy
-              ? "Submitting…"
-              : `Deploy latest successful build${selectedEnvironment?.name === "production" ? " to production" : " to development"}`}
-          </button>
-        </div>
-      )}
-      {managedDeployments.length ? (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Deployment</th>
-                <th>Environment</th>
-                <th>Status</th>
-                <th>Source</th>
-                <th>Endpoint</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {managedDeployments.map((deployment) => {
-                const environment = project?.environments.find(
-                  (item) => item.id === deployment.environment_id,
-                );
+            {operation.status === "failed"
+              ? "!"
+              : operation.status === "requested" || operation.status === "queued"
+                ? "•"
+                : "↻"}
+            &nbsp; {operation.label}
+          </span>
+        ))}
+        {!releaseDeployment && !releaseBuild && (
+          <p className={styles.empty}>No releases are available yet.</p>
+        )}
+      </div>
+
+      <section className={styles.outputPanel} aria-labelledby="delivery-output-title">
+        <h2 id="delivery-output-title">
+          {outputDeployment ? `Operation ${outputDeployment.id.slice(0, 8)}` : "Execution output"}
+        </h2>
+        <p>Deployment output · timestamps and explicit status labels · credentials redacted</p>
+        {summaryLogs &&
+        outputDeployment &&
+        summaryLogs.deploymentId === outputDeployment.id &&
+        summaryLogs.content ? (
+          <pre className={styles.outputLines}>
+            {summaryLogs.content
+              .split(/\r?\n/)
+              .filter(Boolean)
+              .map((line, index) => {
+                const match = line.match(/^(\d{2}:\d{2}:\d{2})\s+(.+)$/);
                 return (
-                  <tr key={deployment.id}>
-                    <td className="mono">
-                      {deployment.id.slice(0, 8)} · gen {deployment.generation}
-                    </td>
-                    <td>{environment?.name ?? deployment.environment_id.slice(0, 8)}</td>
-                    <td>
-                      <span
-                        className={`status ${deployment.status === "ready" ? "status-green" : deployment.status === "failed" ? "status-red" : "status-blue"}`}
-                      >
-                        {deployment.status}
-                      </span>
-                    </td>
-                    <td className="mono">{deployment.source_commit_sha.slice(0, 12)}</td>
-                    <td>
-                      {deployment.endpoint ? (
-                        <a href={deployment.endpoint} target="_blank" rel="noreferrer">
-                          Open endpoint ↗
-                        </a>
-                      ) : (
-                        (deployment.failure_code ?? "—")
-                      )}
-                    </td>
-                    <td>
-                      <div className="actions">
-                        <button
-                          className="secondary-button"
-                          onClick={() => void showDeploymentLogs(deployment.id)}
-                        >
-                          Logs
-                        </button>
-                        {environment?.name === "development" && deployment.status === "ready" && (
-                          <button
-                            className="secondary-button"
-                            disabled={busy || !canMutate}
-                            onClick={() => void promote(deployment)}
-                          >
-                            Promote
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                  <span className={styles.outputLine} key={`${index}-${line}`}>
+                    {match ? (
+                      <>
+                        <time>{match[1]}</time>
+                        <span>{match[2]}</span>
+                      </>
+                    ) : (
+                      <span>{line}</span>
+                    )}
+                  </span>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="empty-state">No Ownlayer managed deployments are recorded for this repository.</p>
-      )}
-      {deploymentLogs && (
-        <section aria-label="Deployment logs">
-          <h3>
-            Deployment logs · {selectedDeploymentId.slice(0, 8)} · generation {deploymentLogs.generation}
-          </h3>
-          <pre className="log-output">{deploymentLogs.content || "No deployment output is available."}</pre>
+          </pre>
+        ) : (
+          <p className={styles.noOutput}>
+            {outputDeployment
+              ? "Deployment logs are not available for this release."
+              : "Build or deploy a revision to view its execution output."}
+          </p>
+        )}
+      </section>
+      <button
+        className={`primary-button ${styles.promotionButton}`}
+        onClick={() => {
+          if (!controlsRef.current) return;
+          controlsRef.current.open = true;
+          window.setTimeout(
+            () =>
+              document
+                .getElementById("managed-deployments")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+            0,
+          );
+        }}
+        disabled={!productionPromotion}
+        title={
+          productionPromotion
+            ? "Open the supported deployment promotion controls"
+            : "A healthy development deployment is required before promotion"
+        }
+      >
+        Review production promotion
+      </button>
+
+      <details className={styles.controls} ref={controlsRef}>
+        <summary>Build, workflow and deployment controls</summary>
+        <section className="panel settings-panel" aria-labelledby="managed-delivery-title">
+          <header className="panel-heading">
+            <div>
+              <div className="eyebrow">OWNLAYER DELIVERY</div>
+              <h2 id="managed-delivery-title">Builds and customer deployments</h2>
+              <p>
+                Build immutable artifacts and request delivery to configured persistent environments. GitHub
+                protected environments may require reviewer approval.
+              </p>
+            </div>
+            <button className="secondary-button" onClick={() => void refresh()}>
+              Refresh
+            </button>
+          </header>
+          {error && (
+            <p className="alert error" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p className="alert success" role="status">
+              {notice}
+            </p>
+          )}
+          {!canMutate && (
+            <p className="notice">
+              Build and deployment changes are limited to project admins and developers. Your access is
+              checked when you request each action.
+            </p>
+          )}
+          {!repositoryServices.length ? (
+            <p className="empty-state">Register a service for this repository before creating a build.</p>
+          ) : (
+            <form className="request-form" onSubmit={createBuild}>
+              <label>
+                Service
+                <select value={serviceId} onChange={(event) => setServiceId(event.target.value)} required>
+                  <option value="">Select service</option>
+                  {repositoryServices.map((service) => (
+                    <option key={service.service_id} value={service.service_id}>
+                      {service.specification.service_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Source branch or revision
+                <input
+                  required
+                  value={sourceRef}
+                  onChange={(event) => setSourceRef(event.target.value)}
+                  placeholder="main"
+                />
+              </label>
+              <label>
+                Build architecture
+                <select
+                  value={architecture}
+                  onChange={(event) => setArchitecture(event.target.value as typeof architecture)}
+                >
+                  <option value="linux_amd64">Linux amd64</option>
+                  <option value="linux_arm64">Linux arm64</option>
+                </select>
+              </label>
+              {selectedService && (
+                <p className="field-hint">
+                  Uses {selectedService.specification.dockerfile} with build context{" "}
+                  {selectedService.specification.build_context} from the registered service configuration.
+                </p>
+              )}
+              <button
+                className="primary-button"
+                disabled={busy || !canMutate || !selectedService || !sourceRef.trim()}
+              >
+                Queue build
+              </button>
+            </form>
+          )}
+          {builds.length ? (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Build</th>
+                    <th>Status</th>
+                    <th>Source revision</th>
+                    <th>Execution</th>
+                    <th>Artifact</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {builds.map((build) => (
+                    <tr key={build.id}>
+                      <td className="mono">
+                        {build.id.slice(0, 8)} · gen {build.generation}
+                      </td>
+                      <td>
+                        <span
+                          className={`status ${build.status === "succeeded" ? "status-green" : build.status === "failed" ? "status-red" : "status-blue"}`}
+                        >
+                          {build.status}
+                        </span>
+                      </td>
+                      <td className="mono">{build.source_commit_sha.slice(0, 12)}</td>
+                      <td>
+                        {build.execution_strategy === "hub_managed"
+                          ? "Ownlayer managed"
+                          : "Customer GitHub Actions"}
+                      </td>
+                      <td className="mono">{build.artifact_digest ?? "—"}</td>
+                      <td>
+                        <div className="actions">
+                          <button className="secondary-button" onClick={() => void showBuildLogs(build.id)}>
+                            Logs
+                          </button>
+                          {(build.status === "failed" || build.status === "cancelled") && canMutate && (
+                            <button
+                              className="secondary-button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setBusy(true);
+                                try {
+                                  await retryBuild(projectId, repositoryId, build.id);
+                                  await refresh();
+                                } catch (cause) {
+                                  setError(cause instanceof Error ? cause.message : "Retry failed");
+                                } finally {
+                                  setBusy(false);
+                                }
+                              }}
+                            >
+                              Retry
+                            </button>
+                          )}
+                          {activeBuildStatuses.has(build.status) && canMutate && (
+                            <button
+                              className="secondary-button"
+                              disabled={busy}
+                              onClick={async () => {
+                                if (!window.confirm("Cancel this build?")) return;
+                                setBusy(true);
+                                try {
+                                  await cancelBuild(projectId, repositoryId, build.id);
+                                  await refresh();
+                                } catch (cause) {
+                                  setError(cause instanceof Error ? cause.message : "Cancellation failed");
+                                } finally {
+                                  setBusy(false);
+                                }
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty-state">
+              No builds yet. Queue a build to create an immutable artifact from a resolved source revision.
+            </p>
+          )}
+          {buildLogs && (
+            <section aria-label="Build logs">
+              <h3>Build logs · generation {buildLogs.generation}</h3>
+              <pre className="log-output">{buildLogs.content || "No build output is available."}</pre>
+            </section>
+          )}
+          <hr />
+          <h3>Persistent environment delivery</h3>
+          {onboardingStage !== "delivery_configured" && (
+            <p className="notice">
+              Configure the approved GitHub delivery workflow in{" "}
+              <Link href={`/dashboard/projects/${projectId}/hosting`}>Hosting setup</Link> before deploying.
+              Delivery stays disabled until this prerequisite is complete.
+            </p>
+          )}
+          {!environments.length ? (
+            <p className="empty-state">
+              Create persistent development and production environments before deploying.
+            </p>
+          ) : (
+            <div className="request-form">
+              <label>
+                Target environment
+                <select value={environmentId} onChange={(event) => setEnvironmentId(event.target.value)}>
+                  <option value="">Select configured environment</option>
+                  {environments.map((environment) => (
+                    <option value={environment.id} key={environment.id}>
+                      {environment.name}
+                      {environment.domain ? ` · ${environment.domain}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="field-hint">
+                {selectedEnvironment?.customer_server_id
+                  ? `Assigned customer server ${selectedEnvironment.customer_server_id.slice(0, 8)}.`
+                  : "This environment has no customer server assigned yet."}
+              </p>
+              <button
+                className="primary-button"
+                disabled={busy || !canDeploy || !selectedBuild}
+                onClick={() => selectedBuild && void deploy(selectedBuild)}
+              >
+                {busy
+                  ? "Submitting…"
+                  : `Deploy latest successful build${selectedEnvironment?.name === "production" ? " to production" : " to development"}`}
+              </button>
+            </div>
+          )}
+          {managedDeployments.length ? (
+            <div className="table-scroll" id="managed-deployments">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Deployment</th>
+                    <th>Environment</th>
+                    <th>Status</th>
+                    <th>Source</th>
+                    <th>Endpoint</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {managedDeployments.map((deployment) => {
+                    const environment = project?.environments.find(
+                      (item) => item.id === deployment.environment_id,
+                    );
+                    return (
+                      <tr key={deployment.id}>
+                        <td className="mono">
+                          {deployment.id.slice(0, 8)} · gen {deployment.generation}
+                        </td>
+                        <td>{environment?.name ?? deployment.environment_id.slice(0, 8)}</td>
+                        <td>
+                          <span
+                            className={`status ${deployment.status === "ready" ? "status-green" : deployment.status === "failed" ? "status-red" : "status-blue"}`}
+                          >
+                            {deployment.status}
+                          </span>
+                        </td>
+                        <td className="mono">{deployment.source_commit_sha.slice(0, 12)}</td>
+                        <td>
+                          {deployment.endpoint ? (
+                            <a href={deployment.endpoint} target="_blank" rel="noreferrer">
+                              Open endpoint ↗
+                            </a>
+                          ) : (
+                            (deployment.failure_code ?? "—")
+                          )}
+                        </td>
+                        <td>
+                          <div className="actions">
+                            <button
+                              className="secondary-button"
+                              onClick={() => void showDeploymentLogs(deployment.id)}
+                            >
+                              Logs
+                            </button>
+                            {environment?.name === "development" && deployment.status === "ready" && (
+                              <button
+                                className="secondary-button"
+                                disabled={busy || !canMutate}
+                                onClick={() => void promote(deployment)}
+                              >
+                                Promote
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty-state">No Ownlayer managed deployments are recorded for this repository.</p>
+          )}
+          {deploymentLogs && (
+            <section aria-label="Deployment logs">
+              <h3>
+                Deployment logs · {selectedDeploymentId.slice(0, 8)} · generation {deploymentLogs.generation}
+              </h3>
+              <pre className="log-output">
+                {deploymentLogs.content || "No deployment output is available."}
+              </pre>
+            </section>
+          )}
+          <p className="field-hint">
+            Ownlayer managed deployment records are shown here. GitHub Actions deployment records remain in
+            the Provider deployments tab above.
+          </p>
         </section>
-      )}
-      <p className="field-hint">
-        Ownlayer managed deployment records are shown here. GitHub Actions deployment records remain in the
-        Provider deployments tab above.
-      </p>
-    </section>
+      </details>
+    </div>
   );
 }

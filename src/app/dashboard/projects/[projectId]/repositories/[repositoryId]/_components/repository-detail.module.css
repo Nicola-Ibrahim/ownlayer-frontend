@@ -1,0 +1,281 @@
+.page {
+  display: grid;
+  gap: 16px;
+  container-type: inline-size;
+}
+
+.page > p:first-child {
+  margin: 0;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobileProgress {
+  display: none;
+}
+
+.steps > a,
+.steps > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 9px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.steps > .currentStep {
+  border-color: var(--color-info-subtle);
+  background: var(--color-info-subtle);
+}
+
+.steps span {
+  display: grid;
+  grid-row: span 2;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-success-subtle);
+  color: var(--color-success);
+  font-size: 12px;
+}
+
+.steps .currentStep span {
+  background: var(--color-brand-subtle);
+  color: var(--color-brand);
+}
+
+.steps strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.steps small {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.repositoryTools {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.repositoryTools summary,
+.reinspect summary {
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.repositoryTools[open] .tabs {
+  margin-top: 10px;
+}
+
+.repositoryTools > a {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.inspectionLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(250px, 0.88fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.detectedConfig,
+.preparationPanel {
+  min-width: 0;
+  padding: 18px;
+}
+
+.detectedConfig > header h2,
+.preparationPanel h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.detectedConfig > header p,
+.preparationPanel > p {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.detectedGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.detectedGrid > div {
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.detectedGrid dt,
+.preparationPanel dt {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.detectedGrid dd,
+.preparationPanel dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.reviewNote {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-info-subtle);
+}
+
+.reviewNote strong {
+  color: var(--color-info);
+  font-size: 11px;
+}
+
+.reviewNote p {
+  margin: 5px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.reinspect {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.reinspect[open] summary {
+  margin-bottom: 12px;
+}
+
+.preparationPanel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.preparationPanel dl {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+}
+
+.preparationPanel dl > div {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+@container (max-width: 700px) {
+  .steps {
+    display: none;
+  }
+
+  .mobileProgress {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .mobileProgress header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+
+  .mobileProgress header strong {
+    font-size: 12px;
+  }
+
+  .mobileProgress header small {
+    color: var(--color-text-muted);
+    font-size: 10px;
+  }
+
+  .mobileProgress header span {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--color-success-subtle);
+    color: var(--color-success);
+    font-size: 10px;
+  }
+
+  .progressSegments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .progressSegments i {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-brand);
+  }
+
+  .inspectionLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspectionActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspectionActions > .secondary-button {
+    width: 100%;
+  }
+
+  .inspectionActions > .primary-button {
+    justify-self: start;
+    width: min(194px, 100%);
+  }
+}
+
+@container (max-width: 460px) {
+  .detectedGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding-top: 16px;
+  }
+
+  .page :global(.page-heading) {
+    margin-bottom: 0;
+  }
+}

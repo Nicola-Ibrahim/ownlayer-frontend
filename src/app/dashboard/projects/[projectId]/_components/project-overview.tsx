@@ -135,8 +135,9 @@ export function ProjectOverview() {
       const repository = repos.find((item) => item.id === deployment.repository_id);
       return {
         id: `deployment-${deployment.id}`,
-        title: `${environment?.name ?? "Deployment"} · ${deployment.source_commit_sha.slice(0, 7)}`,
-        summary: `${repository?.slug ?? "Connected repository"} · ${deployment.status.replaceAll("_", " ")}`,
+        title: `${environment?.name ?? "Deployment"} · deployment`,
+        summary: repository?.slug ?? "Connected repository",
+        commit: deployment.source_commit_sha.slice(0, 7),
         status: deployment.status,
         createdAt: deployment.created_at,
         href: `/dashboard/projects/${projectId}/delivery`,
@@ -145,8 +146,9 @@ export function ProjectOverview() {
     ...runs.map(({ run, repositorySlug }) => {
       return {
         id: `workflow-${run.id}`,
-        title: `${repositorySlug} · ${run.workflow_name}`,
-        summary: `${run.branch} · ${run.commit_sha.slice(0, 7)}`,
+        title: run.workflow_name,
+        summary: `${run.branch} · ${repos.find((item) => item.slug === repositorySlug)?.provider === "github" ? "GitHub Actions" : repositorySlug}`,
+        commit: run.commit_sha.slice(0, 7),
         status: run.conclusion ?? run.status,
         createdAt: run.created_at,
         href: `/dashboard/projects/${projectId}/delivery`,
@@ -158,6 +160,7 @@ export function ProjectOverview() {
             id: `configuration-pr-${onboarding.configuration_pull_request_number}`,
             title: `Configuration PR #${onboarding.configuration_pull_request_number}`,
             summary: onboarding.configuration_branch ?? "Hosting configuration",
+            commit: "",
             status: onboarding.stage,
             createdAt: null,
             href: onboarding.configuration_pull_request_url,
@@ -192,131 +195,169 @@ export function ProjectOverview() {
         </Link>
       </header>
 
-      <section className={styles.environmentSection} aria-label="Project environments">
-        {project?.environments.length ? (
-          <div className={styles.environmentCards}>
-            {project.environments.map((environment) => {
-              const server = servers.find((item) => item.server_id === environment.customer_server_id);
-              const activeRelease = services.flatMap((service) =>
-                service.active_releases
-                  .filter((release) => release.environment_id === environment.id)
-                  .map((release) => ({ service, release })),
-              )[0];
-              const releaseDeployment = activeRelease
-                ? managedDeployments.find((item) => item.id === activeRelease.release.deployment_id)
-                : undefined;
-              return (
-                <article className={styles.environmentCard} key={environment.id}>
-                  <div className={styles.environmentCardHeading}>
-                    <h3>{environment.name}</h3>
-                    {releaseDeployment && (
-                      <StatusBadge variant="resource" status={statusVariant(releaseDeployment.status)}>
-                        {releaseDeployment.status}
-                      </StatusBadge>
-                    )}
-                  </div>
-                  <p>{environment.domain ?? "Endpoint not assigned"}</p>
-                  <p className="mono">
-                    {activeRelease && releaseDeployment
-                      ? `${activeRelease.service.specification.service_name} · ${releaseDeployment.source_commit_sha.slice(0, 7)}`
-                      : activeRelease
-                        ? `Active release · ${activeRelease.service.specification.service_name}`
-                        : "No active release"}
-                  </p>
-                  <div className={styles.environmentMeta}>
-                    <span>
-                      {activeRelease
-                        ? `Port ${activeRelease.service.specification.port} · ${activeRelease.service.specification.dockerfile}`
-                        : environment.lifetime === "persistent"
-                          ? "Persistent environment"
-                          : "Temporary preview"}
-                    </span>
-                    <span>
-                      {environment.customer_server_id
-                        ? server
-                          ? `${server.name} · ${server.status.replaceAll("_", " ")}`
-                          : "Assigned customer server unavailable"
-                        : "No server assigned"}
-                    </span>
-                  </div>
-                  {activeRelease && (
-                    <Link href={`/dashboard/projects/${projectId}/delivery`}>View deployment</Link>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <p className={`empty-state ${styles.empty}`}>No environments configured yet.</p>
-        )}
+      <section className={styles.metrics} aria-label="Project summary">
+        <article className={styles.metric}>
+          <span className={styles.metricHeading}>
+            <span className="nav-icon icon-source" aria-hidden="true" />
+            Repositories
+          </span>
+          <strong>{repoLoading ? "—" : repos.length}</strong>
+          <small>{repos.length === 1 ? "Connected repository" : "Connected repositories"}</small>
+        </article>
+        <article className={styles.metric}>
+          <span className={styles.metricHeading}>
+            <span className="nav-icon icon-services" aria-hidden="true" />
+            Services
+          </span>
+          <strong>{serviceLoading ? "—" : services.length}</strong>
+          <small>
+            {serviceError
+              ? "Service data unavailable"
+              : services.length === 1
+                ? "Deployable service"
+                : "Deployable services"}
+          </small>
+        </article>
+        <article className={styles.metric}>
+          <span className={styles.metricHeading}>
+            <span className="nav-icon icon-environments" aria-hidden="true" />
+            Environments
+          </span>
+          <strong>{project?.environments.length ?? 0}</strong>
+          <small>
+            {project?.environments.filter((environment) => environment.lifetime === "persistent").length ?? 0}{" "}
+            persistent ·{" "}
+            {project?.environments.filter((environment) => environment.lifetime === "ephemeral").length ?? 0}{" "}
+            preview
+          </small>
+        </article>
+        <article className={styles.metric}>
+          <span className={styles.metricHeading}>
+            <span className="nav-icon icon-hosting" aria-hidden="true" />
+            Verified VPS
+          </span>
+          <strong>{serverLoading ? "—" : verifiedAssignedServers.size}</strong>
+          <small>Assigned customer server</small>
+        </article>
       </section>
 
-      <div className={styles.summaryCards}>
-        <section className={`panel ${styles.summaryCard}`} aria-labelledby="overview-source-heading">
-          <header>
-            <h2 id="overview-source-heading">Source control</h2>
+      <div className={styles.workspaceGrid}>
+        <section className={styles.environmentSection} aria-label="Project environments">
+          <header className={styles.sectionHeading}>
+            <h2>Environments</h2>
+            <Link href={`/dashboard/projects/${projectId}/environments`}>
+              Manage environments <span aria-hidden="true">›</span>
+            </Link>
           </header>
-          {repoLoading ? (
-            <p role="status">Loading repositories…</p>
-          ) : repoError ? (
-            <p role="status">Repository summary unavailable.</p>
-          ) : repos.length ? (
-            <>
-              <p>{repos[0].slug}</p>
-              <small>
-                {repos.length} connected {repos.length === 1 ? "repository" : "repositories"}
-              </small>
-            </>
+          {project?.environments.length ? (
+            <div className={styles.environmentRows}>
+              {project.environments.map((environment) => {
+                const server = servers.find((item) => item.server_id === environment.customer_server_id);
+                const activeRelease = services.flatMap((service) =>
+                  service.active_releases
+                    .filter((release) => release.environment_id === environment.id)
+                    .map((release) => ({ service, release })),
+                )[0];
+                const releaseDeployment = activeRelease
+                  ? managedDeployments.find((item) => item.id === activeRelease.release.deployment_id)
+                  : undefined;
+                return (
+                  <article className={styles.environmentRow} key={environment.id}>
+                    <span className={styles.environmentIcon} aria-hidden="true">
+                      <span className="nav-icon icon-environment" />
+                    </span>
+                    <div className={styles.environmentIdentity}>
+                      <h3>{environment.name}</h3>
+                      <p className="mono">{environment.domain ?? "Endpoint not assigned"}</p>
+                      <small>
+                        {environment.customer_server_id && server
+                          ? `${server.name} · ${server.status.replaceAll("_", " ")}`
+                          : "No server assigned"}
+                      </small>
+                    </div>
+                    <div className={styles.environmentRelease}>
+                      {activeRelease ? (
+                        <Link
+                          className={styles.releaseLink}
+                          href={`/dashboard/projects/${projectId}/delivery`}
+                        >
+                          {releaseDeployment
+                            ? `${activeRelease.service.specification.service_name} · ${releaseDeployment.source_commit_sha.slice(0, 7)}`
+                            : `Active release · ${activeRelease.service.specification.service_name}`}
+                        </Link>
+                      ) : (
+                        <strong>No active release</strong>
+                      )}
+                      <small>
+                        {environment.lifetime === "persistent" ? "Persistent" : "Temporary preview"}
+                      </small>
+                    </div>
+                    <div className={styles.environmentState}>
+                      <StatusBadge
+                        variant="resource"
+                        status={releaseDeployment ? statusVariant(releaseDeployment.status) : "pending"}
+                      >
+                        {releaseDeployment ? releaseDeployment.status.replaceAll("_", " ") : "No release"}
+                      </StatusBadge>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           ) : (
-            <p>No repositories connected yet.</p>
+            <p className={`empty-state ${styles.empty}`}>No environments configured yet.</p>
           )}
         </section>
 
-        <section className={`panel ${styles.summaryCard}`} aria-labelledby="overview-services-heading">
-          <header>
-            <h2 id="overview-services-heading">Services</h2>
-          </header>
-          {serviceLoading ? (
-            <p role="status">Loading services…</p>
-          ) : serviceError ? (
-            <p role="status">Service summary unavailable.</p>
-          ) : services.length ? (
-            <>
-              <p>
-                {services[0].specification.service_name} · port {services[0].specification.port}
-              </p>
-              <small>
-                {services.length} deployable {services.length === 1 ? "service" : "services"}
-              </small>
-            </>
-          ) : (
-            <p>No deployable services configured.</p>
-          )}
-        </section>
-
-        <section className={`panel ${styles.summaryCard}`} aria-labelledby="overview-infrastructure-heading">
-          <header>
-            <h2 id="overview-infrastructure-heading">Infrastructure</h2>
-          </header>
-          {serverLoading ? (
-            <p role="status">Loading infrastructure…</p>
-          ) : serverError ? (
-            <p role="status">Infrastructure summary unavailable.</p>
-          ) : (
-            <>
-              <p>
-                {verifiedAssignedServers.size} verified VPS{" "}
-                {verifiedAssignedServers.size === 1 ? "target" : "targets"}
-              </p>
-              <small>Customer-owned infrastructure</small>
-            </>
-          )}
-        </section>
+        <aside className={styles.configuration} aria-labelledby="overview-configuration-heading">
+          <h2 id="overview-configuration-heading">Configuration</h2>
+          <Link className={styles.configurationCard} href={`/dashboard/projects/${projectId}/integrations`}>
+            <span>
+              <span className={styles.configurationLabel}>
+                <span className="nav-icon icon-source-card" aria-hidden="true" />
+                Source control
+              </span>
+              <span aria-hidden="true">›</span>
+            </span>
+            <strong>
+              {repoLoading ? "Loading repositories…" : (repos[0]?.slug ?? "Connect a repository")}
+            </strong>
+            <small>
+              {repoError
+                ? "Repository details unavailable"
+                : repos[0]
+                  ? `GitHub · ${repos[0].default_branch ?? "connected"} · connected`
+                  : "No repository connected"}
+            </small>
+          </Link>
+          <Link className={styles.configurationCard} href={`/dashboard/projects/${projectId}/infrastructure`}>
+            <span>
+              <span className={styles.configurationLabel}>
+                <span className="nav-icon icon-hosting-card" aria-hidden="true" />
+                Hosting &amp; infrastructure
+              </span>
+              <span aria-hidden="true">›</span>
+            </span>
+            <strong>
+              {serverLoading
+                ? "Checking customer servers…"
+                : (servers.find((server) => server.status === "verified")?.name ?? "Customer VPS")}
+            </strong>
+            <small>
+              {serverError
+                ? "Infrastructure status unavailable"
+                : verifiedAssignedServers.size
+                  ? "Verified · delivery configured"
+                  : "No verified server assigned"}
+            </small>
+          </Link>
+        </aside>
       </div>
 
       <section className={styles.delivery} aria-labelledby="overview-delivery-heading">
         <header className="panel-heading">
           <h2 id="overview-delivery-heading">Recent delivery</h2>
+          <Link href={`/dashboard/projects/${projectId}/delivery`}>View delivery ›</Link>
         </header>
         <div className={`panel ${styles.deliveryPanel}`}>
           {deploymentError || runError ? (
@@ -329,17 +370,24 @@ export function ProjectOverview() {
                 const external = row.href.startsWith("https://");
                 return (
                   <li className={styles.deliveryRow} key={row.id}>
-                    {external ? (
-                      <a href={row.href} target="_blank" rel="noreferrer">
-                        {row.title}
-                      </a>
-                    ) : (
-                      <Link href={row.href}>{row.title}</Link>
-                    )}
-                    <span>{row.summary}</span>
+                    <span className="nav-icon icon-delivery-card" aria-hidden="true" />
+                    <div className={styles.deliveryRecord}>
+                      {external ? (
+                        <a href={row.href} target="_blank" rel="noreferrer">
+                          {row.title}
+                        </a>
+                      ) : (
+                        <Link href={row.href}>{row.title}</Link>
+                      )}
+                      <small>{row.summary}</small>
+                    </div>
+                    <code className={styles.deliveryCommit}>{row.commit}</code>
                     <StatusBadge variant="resource" status={statusVariant(row.status)}>
                       {row.status.replaceAll("_", " ")}
                     </StatusBadge>
+                    <span className={styles.deliveryArrow} aria-hidden="true">
+                      ›
+                    </span>
                   </li>
                 );
               })}

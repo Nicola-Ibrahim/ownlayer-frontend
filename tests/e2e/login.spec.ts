@@ -40,21 +40,22 @@ const envelope = {
 
 test("landing to sign-in keeps the dark form styling", async ({ page }) => {
   await page.goto("/");
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Sign in to Ownlayer" })).toBeVisible();
   await expect(page.locator("[aria-labelledby='login-title']")).toHaveCSS(
     "background-color",
-    "rgb(21, 24, 29)",
+    "rgb(42, 48, 56)",
   );
   const username = page.getByLabel("Username");
   await expect
     .poll(() => username.evaluate((input) => input.getBoundingClientRect().width))
     .toBeLessThanOrEqual(310);
   await username.focus();
-  await expect(username).toHaveCSS("outline-color", "rgb(112, 225, 181)");
+  await expect(username).toHaveCSS("outline-color", "rgb(139, 167, 250)");
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await username.focus();
-  await expect(username).toHaveCSS("outline-color", "rgb(8, 121, 82)");
+  await expect(username).toHaveCSS("outline-color", "rgb(52, 93, 199)");
 });
 
 test("login remains usable during backend outage and reports rejected credentials", async ({ page }) => {
@@ -145,7 +146,11 @@ test("successful login loads the authorized project directory", async ({ page })
   await page.getByRole("button", { name: /Sign in/ }).click();
 
   await expect(page).toHaveURL(/\/dashboard\/projects$/);
-  await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fixture Project" })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("missing");
+  await expect(page.getByRole("heading", { name: "Fixture Project" })).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("Fixture");
   await expect(page.getByRole("heading", { name: "Fixture Project" })).toBeVisible();
   await page.getByRole("button", { name: "Create project" }).click();
   await page.getByLabel("Organization for new project").selectOption(project.organization_id);
@@ -157,6 +162,11 @@ test("successful login loads the authorized project directory", async ({ page })
     .toBeLessThanOrEqual(310);
   await expect(page.getByRole("button", { name: "Create project" })).toHaveCSS("width", "280px");
   await expect(page.getByRole("button", { name: "Back" })).toHaveCSS("width", "190px");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: "Close project form" })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
 });
 
 test("project switching updates the active project from the authorized project list", async ({ page }) => {
@@ -207,6 +217,22 @@ test("project switching updates the active project from the authorized project l
       });
       return;
     }
+    if (pathname === `/api/v1/projects/${project.project_id}`) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(project),
+      });
+      return;
+    }
+    if (pathname === `/api/v1/projects/${secondProject.project_id}`) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(secondProject),
+      });
+      return;
+    }
     if (pathname.endsWith("/members")) {
       await route.fulfill({ status: 403, contentType: "application/json", body: '{"detail":"Forbidden"}' });
       return;
@@ -215,13 +241,15 @@ test("project switching updates the active project from the authorized project l
   });
 
   await page.goto("/dashboard/projects");
+  await page.locator(`[href="/dashboard/projects/${project.project_id}"]`).last().click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.project_id}$`));
+  await expect(page.getByRole("heading", { name: project.name, exact: true })).toBeVisible();
   const switcher = page.getByLabel("Switch project");
-  await expect(switcher).toHaveValue("");
-  await switcher.selectOption(project.project_id);
   await expect(switcher).toHaveValue(project.project_id);
   await switcher.selectOption(secondProject.project_id);
   await expect(switcher).toHaveValue(secondProject.project_id);
-  await expect(page.locator(".user-copy").getByText(secondProject.name, { exact: true })).toBeVisible();
+  await expect(page.locator(".user-copy").getByText("test-user", { exact: true })).toBeVisible();
+  await expect(page.locator(".user-copy").getByText("My account", { exact: true })).toBeVisible();
 });
 
 test("organization and project setup reaches official GitHub authorization", async ({ page }) => {
@@ -317,7 +345,7 @@ test("organization and project setup reaches official GitHub authorization", asy
   await page.getByLabel("Project name").fill("New Project");
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.project_id}$`));
-  await page.getByRole("link", { name: "Source control" }).click();
+  await page.getByRole("link", { name: "Source control", exact: true }).click();
   await page.getByRole("button", { name: "Connect GitHub" }).click();
   await expect(page).toHaveURL("https://github.com/apps/ownlayer/installations/new?state=opaque");
 });
@@ -439,12 +467,12 @@ test("GitHub repositories can be discovered, searched and associated with a proj
   });
 
   await page.goto(`/dashboard/projects/${project.project_id}/integrations`);
-  await page.getByRole("button", { name: "Choose repositories" }).click();
+  await page.getByRole("button", { name: "Discover repositories" }).click();
   await expect(page.getByText("owner/private-app", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Connect repository" }).click();
   await expect(
     page.getByRole("status").getByText("owner/private-app connected to this project."),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Connected repositories" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inspect source" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connected project repositories" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View connected repositories" })).toBeVisible();
 });

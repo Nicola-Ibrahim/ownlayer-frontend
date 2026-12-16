@@ -88,6 +88,9 @@
   width: 100%;
   max-width: 310px;
   height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
 }
 
 .fieldHint {

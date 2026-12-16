@@ -6,16 +6,20 @@ test("Ownlayer landing stays readable across themes and mobile widths", async ({
   await expect(
     page.getByRole("heading", { name: "Your code. Your infrastructure. Your control." }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
-  await expect(page.getByRole("link", { name: "Explore demo" })).toHaveCount(0);
-  await expect(page.getByText(/as you operate/i)).toBeVisible();
-
-  await page.getByRole("button", { name: "Switch to light theme" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(250, 250, 250)");
+  await expect(page.getByRole("link", { name: "Explore demo" })).toHaveCount(2);
+  await expect(page.locator("header").getByRole("link", { name: "Explore demo" })).toHaveAttribute(
+    "href",
+    "/dashboard/projects/sample-project?sample=1",
+  );
+  await expect(
+    page.getByText("Build once, promote releases and keep your infrastructure portable."),
+  ).toBeVisible();
 
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(250, 250, 250)");
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth,

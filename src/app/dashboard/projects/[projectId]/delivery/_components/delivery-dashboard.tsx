@@ -189,22 +189,11 @@ export function DeliveryDashboard() {
   ];
   return (
     <div className={`content-wrap ${styles.page}`}>
-      <header className="page-heading">
+      <header className={`page-heading ${styles.heading}`}>
         <div>
-          <div className="eyebrow">{project?.name}</div>
           <h1>Delivery</h1>
-          <p>GitHub Actions workflows, run logs, and deployment status.</p>
+          <p>Customer-owned GitHub Actions workflows and immutable release history.</p>
         </div>
-        <button
-          className="secondary-button"
-          onClick={async () => {
-            const rows = await loadRepositories();
-            if (rows.some((item) => item.id === selectedRepositoryId))
-              await loadDelivery(undefined, selectedRepositoryId);
-          }}
-        >
-          Refresh
-        </button>
       </header>
       {error && (
         <p className="alert error" role="alert">
@@ -216,86 +205,250 @@ export function DeliveryDashboard() {
           {notice}
         </p>
       )}
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <div className="eyebrow">GITHUB ACTIONS</div>
-            <h2>Repository delivery</h2>
-          </div>
-        </div>
-        {loadingRepositories ? (
-          <p role="status">Loading repositories…</p>
-        ) : !repositories.length ? (
-          <p className="empty-state">Connect a repository before viewing delivery data.</p>
-        ) : (
-          <label>
-            Repository
-            <select
-              value={selectedRepositoryId}
-              onChange={(event) => {
-                selectionVersion.current += 1;
-                setSelectedRepositoryId(event.target.value);
-                setBranch(repositories.find((item) => item.id === event.target.value)?.default_branch ?? "");
-              }}
-            >
-              <option value="">Select repository</option>
-              {repositories.map((item) => (
-                <option value={item.id} key={item.id}>
-                  {item.slug}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {repositories.length > 0 && (
-          <>
-            <div className="tabs" role="tablist" aria-label="Delivery views" onKeyDown={moveTabWithArrowKeys}>
-              {tabs.map((item) => (
-                <button
-                  key={item.id}
-                  id={`delivery-tab-${item.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === item.id}
-                  aria-controls={`delivery-panel-${item.id}`}
-                  tabIndex={tab === item.id ? 0 : -1}
-                  className={tab === item.id ? "active" : ""}
-                  onClick={() => setTab(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
+      {repository && <ManagedDelivery repository={repository} isProjectAdmin={isProjectAdmin} />}
+      {repositories.length > 0 && (
+        <details className={styles.providerDetails}>
+          <summary>Provider workflows and deployment history</summary>
+          <section className="panel">
+            <div className="panel-heading">
+              <div>
+                <div className="eyebrow">GITHUB ACTIONS</div>
+                <h2>Repository delivery</h2>
+              </div>
+              <button
+                className="secondary-button"
+                onClick={async () => {
+                  const rows = await loadRepositories();
+                  if (rows.some((item) => item.id === selectedRepositoryId))
+                    await loadDelivery(undefined, selectedRepositoryId);
+                }}
+              >
+                Refresh
+              </button>
             </div>
-            <div
-              className={styles.tabPanel}
-              id={`delivery-panel-${tab}`}
-              role="tabpanel"
-              aria-labelledby={`delivery-tab-${tab}`}
-              tabIndex={0}
-            >
-              {loadingDelivery ? (
-                <p role="status">Loading provider delivery data…</p>
-              ) : tab === "workflows" ? (
-                <>
-                  {workflows.length ? (
+            {loadingRepositories ? (
+              <p role="status">Loading repositories…</p>
+            ) : !repositories.length ? (
+              <p className="empty-state">Connect a repository before viewing delivery data.</p>
+            ) : (
+              <label>
+                Repository
+                <select
+                  value={selectedRepositoryId}
+                  onChange={(event) => {
+                    selectionVersion.current += 1;
+                    setSelectedRepositoryId(event.target.value);
+                    setBranch(
+                      repositories.find((item) => item.id === event.target.value)?.default_branch ?? "",
+                    );
+                  }}
+                >
+                  <option value="">Select repository</option>
+                  {repositories.map((item) => (
+                    <option value={item.id} key={item.id}>
+                      {item.slug}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {repositories.length > 0 && (
+              <>
+                <div
+                  className="tabs"
+                  role="tablist"
+                  aria-label="Delivery views"
+                  onKeyDown={moveTabWithArrowKeys}
+                >
+                  {tabs.map((item) => (
+                    <button
+                      key={item.id}
+                      id={`delivery-tab-${item.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === item.id}
+                      aria-controls={`delivery-panel-${item.id}`}
+                      tabIndex={tab === item.id ? 0 : -1}
+                      className={tab === item.id ? "active" : ""}
+                      onClick={() => setTab(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  className={styles.tabPanel}
+                  id={`delivery-panel-${tab}`}
+                  role="tabpanel"
+                  aria-labelledby={`delivery-tab-${tab}`}
+                  tabIndex={0}
+                >
+                  {loadingDelivery ? (
+                    <p role="status">Loading provider delivery data…</p>
+                  ) : tab === "workflows" ? (
+                    <>
+                      {workflows.length ? (
+                        <div className="table-scroll">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Workflow</th>
+                                <th>State</th>
+                                <th>Provider</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {workflows.map((item) => (
+                                <tr key={item.id}>
+                                  <td>{item.name}</td>
+                                  <td>{item.state}</td>
+                                  <td>
+                                    <a href={item.html_url} target="_blank" rel="noreferrer">
+                                      Open ↗
+                                    </a>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <p className="empty-state">No workflows were returned for this repository.</p>
+                      )}
+                      {canDispatch ? (
+                        <div className={`workflow-dispatch ${styles.workflowDispatch}`}>
+                          <h3>Dispatch workflow</h3>
+                          <form className="request-form" onSubmit={dispatch}>
+                            <label>
+                              Workflow
+                              <select
+                                value={workflowId}
+                                onChange={(event) => setWorkflowId(event.target.value)}
+                              >
+                                <option value="">Select workflow</option>
+                                {workflows.map((item) => (
+                                  <option value={item.id} key={item.id}>
+                                    {item.name} · {item.state}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>
+                              Branch
+                              <input
+                                value={branch || repository?.default_branch || ""}
+                                onChange={(event) => setBranch(event.target.value)}
+                                required
+                              />
+                            </label>
+                            <label>
+                              Inputs (JSON object)
+                              <textarea
+                                rows={4}
+                                value={inputsText}
+                                onChange={(event) => setInputsText(event.target.value)}
+                                aria-describedby="workflow-input-hint"
+                              />
+                            </label>
+                            <small id="workflow-input-hint">
+                              Use up to 20 string values matching workflow input names.
+                            </small>
+                            <button className="primary-button" disabled={busy || !workflowId}>
+                              Dispatch workflow
+                            </button>
+                          </form>
+                        </div>
+                      ) : (
+                        <p className="field-hint">
+                          Dispatch requires administrator access or explicit repository editor access. The
+                          current session does not expose the repository role, so dispatch is available here
+                          only to project administrators.
+                        </p>
+                      )}
+                    </>
+                  ) : tab === "runs" ? (
+                    runs.length ? (
+                      <div className="table-scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Workflow</th>
+                              <th>Status</th>
+                              <th>Branch</th>
+                              <th>Commit</th>
+                              <th>Created</th>
+                              <th>Provider</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {runs.map((run) => (
+                              <tr key={run.id}>
+                                <td>
+                                  <Link
+                                    href={`/dashboard/projects/${projectId}/delivery/${selectedRepositoryId}/runs/${run.id}`}
+                                  >
+                                    {run.workflow_name}
+                                  </Link>
+                                </td>
+                                <td>
+                                  <span
+                                    className={`status ${run.conclusion === "success" ? "status-green" : run.conclusion === "failure" ? "status-red" : "status-blue"}`}
+                                  >
+                                    {run.status}
+                                    {run.conclusion ? ` · ${run.conclusion}` : ""}
+                                  </span>
+                                </td>
+                                <td>{run.branch}</td>
+                                <td className="mono">{run.commit_sha.slice(0, 8)}</td>
+                                <td>{new Date(run.created_at).toLocaleString()}</td>
+                                <td>
+                                  <a href={run.web_url} target="_blank" rel="noreferrer">
+                                    Open ↗
+                                  </a>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p className="empty-state">No workflow runs to show.</p>
+                    )
+                  ) : deployments.length ? (
                     <div className="table-scroll">
                       <table>
                         <thead>
                           <tr>
-                            <th>Workflow</th>
-                            <th>State</th>
+                            <th>Environment</th>
+                            <th>Status</th>
+                            <th>Ref</th>
+                            <th>Commit</th>
+                            <th>Created</th>
                             <th>Provider</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {workflows.map((item) => (
-                            <tr key={item.id}>
-                              <td>{item.name}</td>
-                              <td>{item.state}</td>
+                          {deployments.map((deployment) => (
+                            <tr key={deployment.id}>
                               <td>
-                                <a href={item.html_url} target="_blank" rel="noreferrer">
-                                  Open ↗
-                                </a>
+                                <Link
+                                  href={`/dashboard/projects/${projectId}/delivery/${selectedRepositoryId}/deployments/${encodeURIComponent(deployment.id)}`}
+                                >
+                                  {deployment.environment}
+                                </Link>
+                              </td>
+                              <td>{deployment.state}</td>
+                              <td>{deployment.ref}</td>
+                              <td className="mono">{deployment.commit_sha.slice(0, 8)}</td>
+                              <td>{new Date(deployment.created_at).toLocaleString()}</td>
+                              <td>
+                                {deployment.web_url ? (
+                                  <a href={deployment.web_url} target="_blank" rel="noreferrer">
+                                    Open ↗
+                                  </a>
+                                ) : (
+                                  "—"
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -303,153 +456,14 @@ export function DeliveryDashboard() {
                       </table>
                     </div>
                   ) : (
-                    <p className="empty-state">No workflows were returned for this repository.</p>
+                    <p className="empty-state">No deployments reported for this repository.</p>
                   )}
-                  {canDispatch ? (
-                    <div className={`workflow-dispatch ${styles.workflowDispatch}`}>
-                      <h3>Dispatch workflow</h3>
-                      <form className="request-form" onSubmit={dispatch}>
-                        <label>
-                          Workflow
-                          <select value={workflowId} onChange={(event) => setWorkflowId(event.target.value)}>
-                            <option value="">Select workflow</option>
-                            {workflows.map((item) => (
-                              <option value={item.id} key={item.id}>
-                                {item.name} · {item.state}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          Branch
-                          <input
-                            value={branch || repository?.default_branch || ""}
-                            onChange={(event) => setBranch(event.target.value)}
-                            required
-                          />
-                        </label>
-                        <label>
-                          Inputs (JSON object)
-                          <textarea
-                            rows={4}
-                            value={inputsText}
-                            onChange={(event) => setInputsText(event.target.value)}
-                            aria-describedby="workflow-input-hint"
-                          />
-                        </label>
-                        <small id="workflow-input-hint">
-                          Use up to 20 string values matching workflow input names.
-                        </small>
-                        <button className="primary-button" disabled={busy || !workflowId}>
-                          Dispatch workflow
-                        </button>
-                      </form>
-                    </div>
-                  ) : (
-                    <p className="field-hint">
-                      Dispatch requires administrator access or explicit repository editor access. The current
-                      session does not expose the repository role, so dispatch is available here only to
-                      project administrators.
-                    </p>
-                  )}
-                </>
-              ) : tab === "runs" ? (
-                runs.length ? (
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Workflow</th>
-                          <th>Status</th>
-                          <th>Branch</th>
-                          <th>Commit</th>
-                          <th>Created</th>
-                          <th>Provider</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {runs.map((run) => (
-                          <tr key={run.id}>
-                            <td>
-                              <Link
-                                href={`/dashboard/projects/${projectId}/delivery/${selectedRepositoryId}/runs/${run.id}`}
-                              >
-                                {run.workflow_name}
-                              </Link>
-                            </td>
-                            <td>
-                              <span
-                                className={`status ${run.conclusion === "success" ? "status-green" : run.conclusion === "failure" ? "status-red" : "status-blue"}`}
-                              >
-                                {run.status}
-                                {run.conclusion ? ` · ${run.conclusion}` : ""}
-                              </span>
-                            </td>
-                            <td>{run.branch}</td>
-                            <td className="mono">{run.commit_sha.slice(0, 8)}</td>
-                            <td>{new Date(run.created_at).toLocaleString()}</td>
-                            <td>
-                              <a href={run.web_url} target="_blank" rel="noreferrer">
-                                Open ↗
-                              </a>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="empty-state">No workflow runs to show.</p>
-                )
-              ) : deployments.length ? (
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Environment</th>
-                        <th>Status</th>
-                        <th>Ref</th>
-                        <th>Commit</th>
-                        <th>Created</th>
-                        <th>Provider</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {deployments.map((deployment) => (
-                        <tr key={deployment.id}>
-                          <td>
-                            <Link
-                              href={`/dashboard/projects/${projectId}/delivery/${selectedRepositoryId}/deployments/${encodeURIComponent(deployment.id)}`}
-                            >
-                              {deployment.environment}
-                            </Link>
-                          </td>
-                          <td>{deployment.state}</td>
-                          <td>{deployment.ref}</td>
-                          <td className="mono">{deployment.commit_sha.slice(0, 8)}</td>
-                          <td>{new Date(deployment.created_at).toLocaleString()}</td>
-                          <td>
-                            {deployment.web_url ? (
-                              <a href={deployment.web_url} target="_blank" rel="noreferrer">
-                                Open ↗
-                              </a>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </div>
-              ) : (
-                <p className="empty-state">No deployments reported for this repository.</p>
-              )}
-            </div>
-          </>
-        )}
-      </section>
-      {repository && <ManagedDelivery repository={repository} isProjectAdmin={isProjectAdmin} />}
+              </>
+            )}
+          </section>
+        </details>
+      )}
     </div>
   );
 }

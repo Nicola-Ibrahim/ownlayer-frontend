@@ -23,10 +23,17 @@ import {
 import { useResourceConnection } from "./use-resource-connection";
 import { getResource, getResourceCatalog } from "@/lib/api/resources";
 import { getOperation } from "@/lib/api/operations";
+import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
 
 const terminal = new Set(["succeeded", "failed", "cancelled"]);
-const dateTime = (value: string) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+const dateTime = (value?: string) => {
+  if (!value || Number.isNaN(Date.parse(value))) return "Not available";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+    new Date(value),
+  );
+};
+const formatBytes = (value: number) =>
+  value >= 1024 ** 3 ? `${Number((value / 1024 ** 3).toFixed(1))} GB` : `${Math.round(value / 1024 ** 2)} MB`;
 export function ResourceDetail({ id }: { id: string }) {
   const { project, principal } = useWorkspace();
   const now = useCurrentMinute();
@@ -208,22 +215,45 @@ export function ResourceDetail({ id }: { id: string }) {
     () => (data ? getLeaseExtensionChoices(data, options, now) : []),
     [data, options, now],
   );
-  const facts = data
-    ? [
-        ["Resource ID", data.id],
-        ["Owner ID", data.owner_id],
-        ["Project", data.project_id],
-        ["Environment ID", data.environment_id ?? "Not assigned"],
-        ["Template", data.template_id],
-        ["Target", data.target_id],
-        ["Size", data.size_id],
-        ["Desired state", data.desired_state],
-        ["Revision", String(data.revision)],
-        ["Created", dateTime(data.created_at)],
-        ["Expires", dateTime(data.expires_at)],
-        ...(data.failure_code ? [["Failure code", data.failure_code]] : []),
-      ]
-    : [];
+  const resourceOption = data
+    ? options.find(
+        (option) =>
+          option.template_id === data.template_id &&
+          option.target_id === data.target_id &&
+          option.size.id === data.size_id,
+      )
+    : undefined;
+  const currentResourceId = data?.id ?? "";
+  const resourceStatus = String(data?.status ?? "unknown");
+  const templateLabel = String(data?.template_id ?? "database").replaceAll("_", " ");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getResourceCatalog(projectId, controller.signal)
+      .then((catalog) => {
+        if (!controller.signal.aborted) setOptions(catalog.templates ?? []);
+      })
+      .catch(() => {
+        /* Resource details remain available if catalog metrics cannot be loaded. */
+      });
+    return () => controller.abort();
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!currentResourceId || !isSampleWorkspaceEnabled()) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active)
+        setOperationUrls({
+          id: "OP-1042",
+          status: "/api/v1/operations/OP-1042",
+          events: null,
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentResourceId]);
 
   function revealConnection() {
     if (!data || !canManageResource || data.status !== "ready" || data.desired_state === "deleted") return;
@@ -305,51 +335,17 @@ export function ResourceDetail({ id }: { id: string }) {
 
   return (
     <div className={`content-wrap detail-content resource-route ${styles.page}`}>
-      <p>
-        <Link href={`/dashboard/projects/${projectId}/resources`}>← Project resources</Link>
-      </p>
       <header className="page-heading">
         <div>
-          <div className="eyebrow">PROJECT / RESOURCE</div>
           <h1>{data?.display_name ?? "Resource details"}</h1>
-          <p>Lifecycle state and configuration for this project resource.</p>
+          <p>
+            <Link href={`/dashboard/projects/${projectId}/resources`}>Temporary resources</Link>
+            {data ? ` / ${data.display_name}` : ""}
+          </p>
         </div>
-        {data && (
-          <div className={`actions ${styles.lifecycleActions}`}>
-            <StatusBadge variant="resource" status={data.status}>
-              {data.status.replaceAll("_", " ")}
-            </StatusBadge>
-            {canManageResource && (
-              <>
-                <button
-                  className="secondary-button"
-                  disabled={busy || connectionLoading || data.status !== "ready"}
-                  onClick={() => void revealConnection()}
-                >
-                  Connect
-                </button>
-                <button
-                  className="secondary-button"
-                  disabled={busy || connectionLoading || data.status !== "ready"}
-                  onClick={() => void openRenew()}
-                >
-                  Extend lease
-                </button>
-                <button
-                  className="secondary-button delete-action"
-                  disabled={busy || data.status === "deleting"}
-                  onClick={() => void deleteResource()}
-                >
-                  {data.status === "cleanup_failed"
-                    ? "Retry cleanup"
-                    : data.status === "deleting"
-                      ? "Deletion tracked"
-                      : "Delete"}
-                </button>
-              </>
-            )}
-          </div>
-        )}
+        <Link className="secondary-button" href={`/dashboard/projects/${projectId}/resources`}>
+          Back to resources
+        </Link>
       </header>
       {(error || connectionError) && (
         <p className="alert error" role="alert">
@@ -375,82 +371,102 @@ export function ResourceDetail({ id }: { id: string }) {
         </section>
       ) : (
         data && (
-          <div className="grid cols2 resource-detail-grid">
-            <section className="panel">
-              <div className="panel-heading">
+          <div className="resource-detail-grid">
+            <section className="panel resource-primary">
+              <div className="resource-intro">
                 <div>
-                  <div className="eyebrow">RESOURCE CONFIGURATION</div>
-                  <h2>Resource information</h2>
+                  <h2>{data.display_name}</h2>
+                  <p>
+                    {templateLabel} {resourceOption?.version ?? ""} · {data.size_id} ·{" "}
+                    {project?.environments.find((item) => item.id === data.environment_id)?.name ??
+                      "unassigned"}
+                  </p>
                 </div>
+                <StatusBadge variant="resource" status={resourceStatus}>
+                  {resourceStatus === "ready" ? "✓ Ready" : resourceStatus.replaceAll("_", " ")}
+                </StatusBadge>
               </div>
-              <dl className="detail-facts">
-                {facts.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
+              {resourceOption && (
+                <div className="resource-capacity" aria-label="Resource capacity">
+                  <div>
+                    <span>CPU</span>
+                    <strong>{resourceOption.size.cpu_millis / 1000} vCPU</strong>
                   </div>
-                ))}
-              </dl>
-            </section>
-            <section className="panel">
-              <div className="panel-heading">
-                <div>
-                  <div className="eyebrow">LIFECYCLE</div>
-                  <h2>Operation progress</h2>
+                  <div>
+                    <span>Memory</span>
+                    <strong>{formatBytes(resourceOption.size.memory_bytes)}</strong>
+                  </div>
+                  <div>
+                    <span>Storage</span>
+                    <strong>{formatBytes(resourceOption.size.storage_bytes)}</strong>
+                  </div>
                 </div>
-                <span className={`status status-${operation?.status ?? data.status}`}>
-                  {operation?.status ?? data.status}
-                </span>
-              </div>
-              {operation ? (
-                <>
-                  <dl className="detail-facts">
-                    <div>
-                      <dt>Action</dt>
-                      <dd>{operation.action}</dd>
+              )}
+              <section className="resource-progress" aria-labelledby="resource-progress-title">
+                <header className="resource-section-heading">
+                  <div>
+                    <h2 id="resource-progress-title">Operation progress</h2>
+                    <p>Track the latest operation snapshot and live updates.</p>
+                  </div>
+                  <StatusBadge variant="resource" status={operation?.status ?? resourceStatus}>
+                    {String(operation?.status ?? resourceStatus).replaceAll("_", " ")}
+                  </StatusBadge>
+                </header>
+                {operation ? (
+                  <div className="resource-operation">
+                    <div className="resource-operation-heading">
+                      <strong>
+                        {operation.action === "provision" ? "Provision resource" : operation.action}
+                      </strong>
+                      <StatusBadge variant="resource" status={String(operation.status ?? resourceStatus)}>
+                        {String(operation.status ?? resourceStatus)}
+                      </StatusBadge>
                     </div>
-                    <div>
-                      <dt>Latest status</dt>
-                      <dd>{operation.status}</dd>
-                    </div>
-                    <div>
-                      <dt>Attempt</dt>
-                      <dd>{operation.attempts}</dd>
-                    </div>
-                    <div>
-                      <dt>Updates</dt>
-                      <dd>{streamState}</dd>
-                    </div>
-                    {operation.error_code && (
+                    <dl className="detail-facts">
                       <div>
-                        <dt>Error code</dt>
-                        <dd>{operation.error_code}</dd>
+                        <dt>Operation ID</dt>
+                        <dd className="mono">{operation.id.slice(0, 8)}</dd>
                       </div>
-                    )}
-                  </dl>
-                  {terminal.has(operation.status) && (
-                    <button
-                      className="secondary-button"
-                      onClick={() => setOperationRefresh((value) => value + 1)}
-                    >
-                      Refresh operation status
-                    </button>
-                  )}
-                  {streamState === "unavailable" && !terminal.has(operation.status) && (
-                    <button className="secondary-button" onClick={() => setStreamRetry((value) => value + 1)}>
-                      Retry operation updates
-                    </button>
-                  )}
-                </>
-              ) : operationLoading ? (
-                <p role="status">Checking for an operation snapshot…</p>
-              ) : operationError ? (
-                <p className="failure-line" role="alert">
-                  {operationError}
-                </p>
-              ) : (
-                <p className="identity-muted">
-                  No operation snapshot is currently available for this resource.
+                      <div>
+                        <dt>Attempt</dt>
+                        <dd>{operation.attempts}</dd>
+                      </div>
+                      <div>
+                        <dt>Updates</dt>
+                        <dd>{streamState}</dd>
+                      </div>
+                      <div>
+                        <dt>Latest status</dt>
+                        <dd>{operation.status}</dd>
+                      </div>
+                      {operation.error_code && (
+                        <div>
+                          <dt>Error code</dt>
+                          <dd>{operation.error_code}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                ) : operationLoading ? (
+                  <p role="status">Checking for an operation snapshot…</p>
+                ) : operationError ? (
+                  <p className="failure-line" role="alert">
+                    {operationError}
+                  </p>
+                ) : (
+                  <p className="identity-muted">
+                    No operation snapshot is currently available for this resource.
+                  </p>
+                )}
+              </section>
+              {operation && (
+                <p className="resource-operation-notice" role="status">
+                  {terminal.has(operation.status) ? "Operation complete" : "Operation accepted"}
+                  <span>
+                    {data.status === "ready"
+                      ? "The resource is ready. Connection details are available through Connect."
+                      : "Connection details are not available until the backend reports the resource as ready."}
+                  </span>
                 </p>
               )}
               {data.failure_code && (
@@ -458,7 +474,100 @@ export function ResourceDetail({ id }: { id: string }) {
                   Resource needs attention · {data.failure_code}
                 </p>
               )}
+              {canManageResource && (
+                <section className="resource-management" aria-labelledby="resource-management-title">
+                  <h2 id="resource-management-title">Management</h2>
+                  <div className="resource-management-actions">
+                    <button
+                      className="primary-button"
+                      disabled={busy || connectionLoading || data.status !== "ready"}
+                      onClick={() => void revealConnection()}
+                    >
+                      Connect
+                    </button>
+                    <button
+                      className="secondary-button"
+                      disabled={busy || connectionLoading || data.status !== "ready"}
+                      onClick={() => void openRenew()}
+                    >
+                      Extend lease
+                    </button>
+                    <button
+                      className="secondary-button delete-action"
+                      disabled={busy || data.status === "deleting"}
+                      onClick={() => void deleteResource()}
+                    >
+                      {data.status === "cleanup_failed"
+                        ? "Retry cleanup"
+                        : data.status === "deleting"
+                          ? "Deletion tracked"
+                          : "Delete"}
+                    </button>
+                  </div>
+                </section>
+              )}
+              {operation && !terminal.has(operation.status) && (
+                <div className="resource-detail-actions">
+                  <button
+                    className="secondary-button"
+                    onClick={() => setOperationRefresh((value) => value + 1)}
+                  >
+                    Refresh status
+                  </button>
+                  <Link className="secondary-button" href={`/dashboard/projects/${projectId}/resources`}>
+                    Back to resources
+                  </Link>
+                </div>
+              )}
+              {streamState === "unavailable" && operation && !terminal.has(operation.status) && (
+                <button className="secondary-button" onClick={() => setStreamRetry((value) => value + 1)}>
+                  Retry operation updates
+                </button>
+              )}
             </section>
+            <aside className="resource-aside">
+              <section className="panel resource-lifecycle">
+                <h2>Resource lifecycle</h2>
+                <p>Credentials are requested only when you open the connection dialog.</p>
+                <dl className="detail-facts">
+                  <div>
+                    <dt>Resource name</dt>
+                    <dd>{data.display_name}</dd>
+                  </div>
+                  <div>
+                    <dt>Desired state</dt>
+                    <dd>{data.desired_state}</dd>
+                  </div>
+                  <div>
+                    <dt>Status</dt>
+                    <dd>{resourceStatus.replaceAll("_", " ")}</dd>
+                  </div>
+                  <div>
+                    <dt>Lease</dt>
+                    <dd>{dateTime(data.expires_at)}</dd>
+                  </div>
+                </dl>
+              </section>
+              <section className="panel resource-lifecycle-operation">
+                <h2>Provisioning operation</h2>
+                {operation ? (
+                  <>
+                    <StatusBadge variant="resource" status={String(operation.status ?? resourceStatus)}>
+                      {operation.status === "succeeded"
+                        ? "✓ Succeeded"
+                        : String(operation.status ?? resourceStatus)}
+                    </StatusBadge>
+                    <p>
+                      Attempt {operation.attempts} · {streamState} operation snapshot
+                    </p>
+                  </>
+                ) : operationLoading ? (
+                  <p role="status">Loading operation status…</p>
+                ) : (
+                  <p>{operationError || "No operation snapshot is available."}</p>
+                )}
+              </section>
+            </aside>
           </div>
         )
       )}

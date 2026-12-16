@@ -2,111 +2,38 @@
 import "./workspace-shell.module.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
-import { Icon } from "@/components/ui/icon";
 import { useTheme } from "@/providers/theme-provider";
 
-const projectLinks = [
-  ["overview", "Overview"],
+const configureLinks = [
+  ["integrations", "Source control"],
+  ["repositories", "Repositories"],
   ["services", "Services"],
   ["environments", "Environments"],
-  ["integrations", "Source control"],
+  ["hosting", "Hosting setup"],
+] as const;
+const operateLinks = [
   ["delivery", "Delivery"],
   ["infrastructure", "Infrastructure"],
-  ["activity", "Activity"],
-] as const;
-const developmentLinks = [
-  ["hosting", "Hosting setup"],
   ["resources", "Temporary resources"],
 ] as const;
-const administrationLinks = [["settings", "Settings"]] as const;
+const manageLinks = [
+  ["settings", "Settings & access"],
+  ["activity", "Activity"],
+] as const;
 type NavName =
-  | (typeof projectLinks)[number][0]
-  | (typeof developmentLinks)[number][0]
-  | (typeof administrationLinks)[number][0]
+  | (typeof configureLinks)[number][0]
+  | (typeof operateLinks)[number][0]
+  | (typeof manageLinks)[number][0]
+  | "overview"
   | "projects"
-  | "account";
-const navIcons: Record<NavName, React.ReactNode> = {
-  projects: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="3" y="14" width="7" height="7" rx="1" />
-      <rect x="14" y="14" width="7" height="7" rx="1" />
-    </svg>
-  ),
-  overview: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="3" width="8" height="8" rx="1" />
-      <rect x="13" y="3" width="8" height="5" rx="1" />
-      <rect x="13" y="10" width="8" height="11" rx="1" />
-      <rect x="3" y="13" width="8" height="8" rx="1" />
-    </svg>
-  ),
-  services: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="4" y="4" width="6" height="6" rx="1" />
-      <rect x="14" y="14" width="6" height="6" rx="1" />
-      <path d="M10 7h3a2 2 0 0 1 2 2v5M14 17h-3a2 2 0 0 1-2-2v-5" />
-    </svg>
-  ),
-  environments: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 5h16v5H4zM4 14h16v5H4z" />
-      <path d="M8 7.5h.01M8 16.5h.01M12 7.5h5M12 16.5h5" />
-    </svg>
-  ),
-  infrastructure: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 5h16v5H4zM4 14h16v5H4z" />
-      <path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6" />
-    </svg>
-  ),
-  hosting: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 20h16M6 17V9l6-5 6 5v8M9 17v-5h6v5" />
-      <path d="m10 8 2 2 4-4" />
-    </svg>
-  ),
-  delivery: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 5h6v6H4zM14 13h6v6h-6zM7 11v4a2 2 0 0 0 2 2h5M17 7v4" />
-      <path d="m15 9 2-2 2 2" />
-    </svg>
-  ),
-  resources: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <ellipse cx="12" cy="5" rx="8" ry="3" />
-      <path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
-    </svg>
-  ),
-  activity: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 12h4l3-8 4 16 3-8h4" />
-    </svg>
-  ),
-  integrations: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 7V5a2 2 0 0 1 4 0v2M12 17v2a2 2 0 0 1-4 0v-2M7 8h10a3 3 0 0 1 0 6H7a3 3 0 0 1 0-6Z" />
-    </svg>
-  ),
-  settings: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" />
-      <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.8Z" />
-    </svg>
-  ),
-  account: (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.5" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
-    </svg>
-  ),
-};
-const NavIcon = ({ name }: { name: keyof typeof navIcons }) => (
-  <span className="nav-icon">{navIcons[name]}</span>
+  | "project"
+  | "panel"
+  | "logout";
+const NavIcon = ({ name }: { name: NavName }) => (
+  <span className={`nav-icon icon-${name}`} aria-hidden="true" />
 );
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const {
@@ -126,8 +53,24 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const sampleMode = isSampleWorkspaceEnabled();
   const [organizationSelection, setOrganizationSelection] = useState("");
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const closeNavigation = useCallback(() => {
+    setNavigationOpen(false);
+    window.requestAnimationFrame(() => menuButtonRef.current?.focus());
+  }, []);
   const selectedOrganizationId =
     organizationSelection || project?.organization_id || organizations[0]?.organization_id || "";
+  const selectedOrganization = organizations.find(
+    (organization) => organization.organization_id === selectedOrganizationId,
+  );
+  const visibleProjects = projects
+    .filter((item) => item.organization_id === selectedOrganizationId)
+    .sort(
+      (left, right) =>
+        Number(right.project_id === project?.project_id) - Number(left.project_id === project?.project_id),
+    );
   useEffect(() => {
     if (!loading && !principal && (!error || error.startsWith("Your session ended")))
       router.replace(`/login?next=${encodeURIComponent(`${pathname}${window.location.search}`)}`);
@@ -138,6 +81,20 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       void selectProject(projectId);
     }
   }, [loading, pathname, principal, project?.project_id, selectProject]);
+  useEffect(() => {
+    if (!navigationOpen) return;
+    const frame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeNavigation();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [closeNavigation, navigationOpen]);
   if (loading)
     return (
       <main className="center-screen">
@@ -171,8 +128,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         ? "account"
         : projectPath?.split("/")[0] || "overview";
   const activeLabel =
-    [...projectLinks, ...developmentLinks, ...administrationLinks].find(([id]) => id === active)?.[1] ??
-    "Overview";
+    [...configureLinks, ...operateLinks, ...manageLinks].find(([id]) => id === active)?.[1] ?? "Overview";
   const scoped = (part: string) =>
     project
       ? `/dashboard/projects/${project.project_id}/${part === "overview" ? "" : part}`
@@ -188,13 +144,41 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
       <div className="shell">
-        <aside className="sidebar">
+        <aside
+          id="workspace-sidebar"
+          className={`sidebar ${navigationOpen ? "navigation-open" : ""}`}
+          onClick={(event) => {
+            if ((event.target as HTMLElement).closest("a")) setNavigationOpen(false);
+          }}
+        >
           <Link className="brand" href="/dashboard/projects">
-            <span className="brand-mark">O</span>
             <span className="brand-name">ownlayer</span>
+            <NavIcon name="panel" />
           </Link>
+          <button
+            ref={closeButtonRef}
+            className="sidebar-close-button"
+            type="button"
+            onClick={closeNavigation}
+          >
+            Close navigation
+          </button>
           <label className="switcher">
-            <small>Workspace</small>
+            <span className="workspace-avatar" aria-hidden="true">
+              {(selectedOrganization?.name ?? "WS")
+                .split(/\s+/)
+                .map((part) => part[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </span>
+            <span className="workspace-copy" aria-hidden="true">
+              <strong>{selectedOrganization?.name ?? "Workspace"}</strong>
+              <small>Workspace</small>
+            </span>
+            <span className="workspace-chevron" aria-hidden="true">
+              ⌄
+            </span>
             <select
               aria-label="Switch organization"
               value={selectedOrganizationId}
@@ -214,7 +198,6 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               ))}
             </select>
           </label>
-          <div className="nav-label">PROJECTS</div>
           <nav className="nav" aria-label="Global">
             <Link
               className={`nav-item ${isGlobal && active === "projects" ? "active" : ""}`}
@@ -225,53 +208,101 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <span>All projects</span>
             </Link>
           </nav>
-          <nav className="nav" aria-label="Project navigation">
-            {projectLinks.map(([id, label]) => (
-              <Link
-                key={id}
-                className={`nav-item ${!isGlobal && active === id ? "active" : ""}`}
-                aria-current={!isGlobal && active === id ? "page" : undefined}
-                href={scoped(id)}
-              >
-                <NavIcon name={id} />
-                <span>{label}</span>
-              </Link>
-            ))}
-          </nav>
-          <div className="nav-label">DEVELOPMENT TOOLS</div>
-          <nav className="nav" aria-label="Development tools">
-            {developmentLinks.map(([id, label]) => (
-              <Link
-                key={id}
-                className={`nav-item ${!isGlobal && active === id ? "active" : ""}`}
-                aria-current={!isGlobal && active === id ? "page" : undefined}
-                href={scoped(id)}
-              >
-                <NavIcon name={id} />
-                <span>{label}</span>
-              </Link>
-            ))}
-          </nav>
-          <div className="nav-label">MANAGEMENT</div>
-          <nav className="nav" aria-label="Administration">
-            {administrationLinks.map(([id, label]) => (
-              <Link
-                key={id}
-                className={`nav-item ${!isGlobal && active === id ? "active" : ""}`}
-                aria-current={!isGlobal && active === id ? "page" : undefined}
-                href={scoped(id)}
-              >
-                <NavIcon name={id} />
-                <span>{label}</span>
-              </Link>
-            ))}
+          <div className="nav-label project-list-label">
+            <span>Projects</span>
+            <span>{visibleProjects.length}</span>
+          </div>
+          <nav className="nav project-list" aria-label="Projects">
+            {visibleProjects.map((item) => {
+              const current = !isGlobal && item.project_id === project?.project_id;
+              return (
+                <Fragment key={item.project_id}>
+                  <Link
+                    className={`nav-item project-item ${current ? "project-current" : ""}`}
+                    aria-current={current ? "location" : undefined}
+                    href={`/dashboard/projects/${item.project_id}`}
+                  >
+                    <span className="project-chevron" aria-hidden="true">
+                      {current ? "⌄" : "›"}
+                    </span>
+                    <span className={`project-icon-tile ${current ? "project-icon-current" : ""}`}>
+                      <NavIcon name={current ? "overview" : "project"} />
+                    </span>
+                    <span>{item.name}</span>
+                  </Link>
+                  {current && !isGlobal && (
+                    <div className="project-route-groups">
+                      <nav className="nav" aria-label="Project navigation">
+                        <Link
+                          className={`nav-item ${active === "overview" ? "active" : ""}`}
+                          aria-current={active === "overview" ? "page" : undefined}
+                          href={scoped("overview")}
+                        >
+                          <NavIcon name="overview" />
+                          <span>Overview</span>
+                        </Link>
+                      </nav>
+                      <div className="nav-label">CONFIGURE</div>
+                      <nav className="nav" aria-label="Configure">
+                        {configureLinks.map(([id, label]) => (
+                          <Link
+                            key={id}
+                            className={`nav-item ${active === id ? "active" : ""}`}
+                            aria-current={active === id ? "page" : undefined}
+                            href={scoped(id)}
+                          >
+                            <NavIcon name={id} />
+                            <span>{label}</span>
+                          </Link>
+                        ))}
+                      </nav>
+                      <div className="nav-label">OPERATE</div>
+                      <nav className="nav" aria-label="Operate">
+                        {operateLinks.map(([id, label]) => (
+                          <Link
+                            key={id}
+                            className={`nav-item ${active === id ? "active" : ""}`}
+                            aria-current={active === id ? "page" : undefined}
+                            href={scoped(id)}
+                          >
+                            <NavIcon name={id} />
+                            <span>{label}</span>
+                          </Link>
+                        ))}
+                      </nav>
+                      <div className="nav-label">MANAGE</div>
+                      <nav className="nav" aria-label="Manage">
+                        {manageLinks.map(([id, label]) => (
+                          <Link
+                            key={id}
+                            className={`nav-item ${active === id ? "active" : ""}`}
+                            aria-current={active === id ? "page" : undefined}
+                            href={scoped(id)}
+                          >
+                            <NavIcon name={id} />
+                            <span>{label}</span>
+                          </Link>
+                        ))}
+                      </nav>
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
           </nav>
           <div className="sidebar-bottom">
             <Link className="account-link" href="/dashboard/account" aria-label="My account">
-              <span className="avatar">{principal.user_name[0]?.toUpperCase()}</span>
+              <span className="avatar">
+                {(principal.display_name || principal.user_name)
+                  .split(/\s+/)
+                  .map((part) => part[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </span>
               <span className="user-copy">
-                <strong>{principal.user_name}</strong>
-                <span>{project?.name ?? "All projects"}</span>
+                <strong>{principal.display_name || principal.user_name}</strong>
+                <span>My account</span>
               </span>
             </Link>
             <button
@@ -280,67 +311,101 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               onClick={() => void signOut()}
               aria-label="Sign out"
             >
-              <Icon name="logout" />
+              <NavIcon name="logout" />
             </button>
           </div>
         </aside>
-        <main id="workspace-content" className="main-content" tabIndex={-1}>
+        {navigationOpen && (
+          <button
+            className="navigation-backdrop"
+            type="button"
+            aria-label="Dismiss navigation backdrop"
+            onClick={closeNavigation}
+          />
+        )}
+        <main id="workspace-content" className="main-content" tabIndex={-1} inert={navigationOpen}>
           <header className="topbar">
+            <Link className="mobile-brand" href="/dashboard/projects">
+              ownlayer
+            </Link>
+            <button
+              ref={menuButtonRef}
+              className="mobile-menu-button"
+              type="button"
+              aria-expanded={navigationOpen}
+              aria-controls="workspace-sidebar"
+              onClick={() => setNavigationOpen((open) => !open)}
+            >
+              {navigationOpen ? "Close" : "Menu"}
+            </button>
             <div className="breadcrumb">
               <span>
                 {organizations.find((item) => item.organization_id === project?.organization_id)?.name ??
                   "Workspace"}
               </span>
               <span>/</span>
-              {pathname !== "/dashboard/account" ? (
-                <select
-                  className="breadcrumb-project-select"
-                  aria-label="Switch project"
-                  value={project?.project_id ?? ""}
-                  disabled={
-                    transitioning || !projects.some((item) => item.organization_id === selectedOrganizationId)
-                  }
-                  onChange={(event) => switchProject(event.target.value)}
-                >
-                  <option value="">All projects</option>
-                  {projects
-                    .filter((item) => item.organization_id === selectedOrganizationId)
-                    .map((item) => (
-                      <option key={item.project_id} value={item.project_id}>
-                        {item.name}
-                      </option>
-                    ))}
-                </select>
-              ) : (
+              {pathname === "/dashboard/projects" ? (
+                <strong>Projects</strong>
+              ) : pathname === "/dashboard/account" ? (
                 <strong>{active === "account" ? "My account" : "All projects"}</strong>
-              )}
-              {!isGlobal && (
+              ) : (
                 <>
+                  <Link href="/dashboard/projects">Projects</Link>
+                  <span>/</span>
+                  <select
+                    className="breadcrumb-project-select"
+                    aria-label="Switch project"
+                    value={project?.project_id ?? ""}
+                    disabled={
+                      transitioning ||
+                      !projects.some((item) => item.organization_id === selectedOrganizationId)
+                    }
+                    onChange={(event) => switchProject(event.target.value)}
+                  >
+                    <option value="">All projects</option>
+                    {projects
+                      .filter((item) => item.organization_id === selectedOrganizationId)
+                      .map((item) => (
+                        <option key={item.project_id} value={item.project_id}>
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
                   <span>/</span>
                   <strong>{activeLabel}</strong>
                 </>
               )}
             </div>
             <div className="topbar-right">
+              {project && !isGlobal && (
+                <span
+                  className="secure-label"
+                  title={sampleMode ? "Read-only sample. Changes are not sent to your backend." : undefined}
+                >
+                  {sampleMode
+                    ? "Admin"
+                    : (principal.memberships.find((item) => item.project_id === project.project_id)?.role ??
+                      "Project")}
+                </span>
+              )}
               <button
-                className="icon-button"
+                className="icon-button theme-switch"
                 onClick={toggleTheme}
                 aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
               >
-                <Icon name={theme === "dark" ? "sun" : "moon"} />
-              </button>
-              {project && !isGlobal && (
-                <span className="secure-label">
-                  {principal.memberships.find((item) => item.project_id === project.project_id)?.role ??
-                    "Project"}
+                <span className="theme-switch-desktop">
+                  <span className={theme === "light" ? "theme-current" : ""}>Light</span>
+                  <span aria-hidden="true">/</span>
+                  <span className={theme === "dark" ? "theme-current" : ""}>Dark</span>
                 </span>
-              )}
+                <span className="theme-switch-mobile">{theme === "dark" ? "Light" : "Dark"}</span>
+              </button>
             </div>
           </header>
           {sampleMode && (
-            <div className="sample-workspace-banner" role="status">
-              Sample workspace · read only · changes are not sent to your backend
-            </div>
+            <span className="visually-hidden" role="status">
+              Sample workspace is read only. Changes are not sent to your backend.
+            </span>
           )}
           {error && (
             <div className="alert error" role="alert">
