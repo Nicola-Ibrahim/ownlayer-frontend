@@ -1,5 +1,5 @@
 "use client";
-import "./resource-presentation.module.css";
+import "./resource-presentation.css";
 import { ConnectionDialog } from "./connection-dialog";
 import { DeleteResourceDialog } from "./delete-resource-dialog";
 import { LeaseDialog } from "./lease-dialog";
@@ -10,8 +10,7 @@ import { useCurrentMinute } from "@/components/ui/use-current-minute";
 import { StatusBadge } from "@/components/ui/status-badge";
 import Link from "next/link";
 import { apiGeneration, ApiError, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
-import { followOperation } from "./operation-progress/follow-operation";
-import type { Operation, Resource, ResourceOption } from "@/lib/api/contracts";
+import type { Resource, ResourceOption } from "@/lib/api/contracts";
 import { useWorkspace } from "@/providers/workspace-provider";
 import {
   canManageResource as canManageResourceForUser,
@@ -21,8 +20,8 @@ import {
 } from "./resource-lifecycle";
 import { useResourceConnection } from "./use-resource-connection";
 import { getResource, getResourceCatalog } from "@/lib/api/resources";
-import { getOperation } from "@/lib/api/operations";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { useResourceOperation } from "./use-resource-operation";
+import { getProjectRole } from "@/lib/project-access";
 
 const terminal = new Set(["succeeded", "failed", "cancelled"]);
 const dateTime = (value?: string) => {
@@ -46,31 +45,38 @@ export function ResourceDetail({ id }: { id: string }) {
   const { project, principal } = useWorkspace();
   const now = useCurrentMinute();
   const projectId = project?.project_id ?? "";
-  const projectRole = principal?.memberships.find((membership) => membership.project_id === projectId)?.role;
+  const projectRole = getProjectRole(projectId, principal);
   const [data, setData] = useState<Resource | null>(null);
-  const [operation, setOperation] = useState<Operation | null>(null);
   const [options, setOptions] = useState<ResourceOption[]>([]);
   const [renewing, setRenewing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [renewSeconds, setRenewSeconds] = useState(0);
   const [error, setError] = useState("");
-  const [operationError, setOperationError] = useState("");
-  const [operationUrls, setOperationUrls] = useState<{
-    id: string;
-    status: string;
-    events: string | null;
-  } | null>(null);
-  const [streamState, setStreamState] = useState("not connected");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
-  const [operationLoading, setOperationLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [operationRefresh, setOperationRefresh] = useState(0);
-  const [streamRetry, setStreamRetry] = useState(0);
   const requestSequence = useRef(0);
   const dialogRef = useRef<HTMLElement | null>(null);
-  const canManageResource = !!data && canManageResourceForUser(data, principal?.user_id, projectRole);
+  const currentResourceId = data?.id ?? "";
+  const {
+    operation,
+    setOperation,
+    operationError,
+    setOperationUrls,
+    streamState,
+    operationLoading,
+    setOperationLoading,
+    refreshOperation,
+    retryStream,
+  } = useResourceOperation({
+    resourceId: id,
+    projectId,
+    currentResourceId,
+    onResourceUpdate: setData,
+  });
+  const canManageResource =
+    !!data && canManageResourceForUser(data, principal?.user_id, projectRole ?? undefined);
   const {
     connection: connectionEntry,
     loading: connectionLoading,
@@ -126,10 +132,6 @@ export function ResourceDetail({ id }: { id: string }) {
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
-      setOperation(null);
-      setOperationUrls(null);
-      setOperationError("");
-      setStreamState("not connected");
       setNotice("");
       setRenewing(false);
       setBusy(false);
@@ -138,68 +140,6 @@ export function ResourceDetail({ id }: { id: string }) {
       active = false;
     };
   }, [projectId, id]);
-
-  useEffect(() => {
-    if (!operationUrls) {
-      queueMicrotask(() => setOperationLoading(false));
-      return;
-    }
-    const controller = new AbortController();
-    const generation = apiGeneration();
-    void getOperation(operationUrls.id, controller.signal)
-      .then((snapshot) => {
-        if (!controller.signal.aborted && isApiGenerationCurrent(generation)) {
-          setOperation(snapshot);
-          setOperationError("");
-          setOperationLoading(false);
-          if (terminal.has(snapshot.status)) {
-            void getResource(id, controller.signal)
-              .then((resource) => {
-                if (!controller.signal.aborted && isApiGenerationCurrent(generation)) setData(resource);
-              })
-              .catch(() => undefined);
-          }
-        }
-      })
-      .catch((cause) => {
-        if (!controller.signal.aborted && !isStaleRequest(cause) && isApiGenerationCurrent(generation)) {
-          setOperationError(cause instanceof Error ? cause.message : "Operation status unavailable");
-          setOperationLoading(false);
-        }
-      });
-    return () => controller.abort();
-  }, [operationUrls, operationRefresh, id]);
-
-  useEffect(() => {
-    const operationId = operation?.id;
-    const operationStatus = operation?.status;
-    if (!operationId || !operationUrls || terminal.has(operationStatus ?? "")) return;
-    const controller = new AbortController();
-    void followOperation({
-      operationId,
-      statusUrl: operationUrls.status,
-      eventsUrl: operationUrls.events ?? undefined,
-      signal: controller.signal,
-      onOperation: (snapshot) => {
-        setOperation(snapshot);
-        setOperationError("");
-      },
-      onState: (state) => setStreamState(state),
-      onTerminal: async () => {
-        const generation = apiGeneration();
-        try {
-          const resource = await getResource(id, controller.signal);
-          if (!controller.signal.aborted && isApiGenerationCurrent(generation)) setData(resource);
-        } catch {
-          /* A completed deletion may make the resource route return 404. */
-        }
-      },
-    }).catch((cause) => {
-      if (!controller.signal.aborted && !isStaleRequest(cause))
-        setOperationError(cause instanceof Error ? cause.message : "Operation stream unavailable");
-    });
-    return () => controller.abort();
-  }, [operation?.id, operation?.status, operationUrls, id, streamRetry]);
 
   const closeDialogs = useCallback(() => {
     closeConnection();
@@ -233,7 +173,6 @@ export function ResourceDetail({ id }: { id: string }) {
           option.size.id === data.size_id,
       )
     : undefined;
-  const currentResourceId = data?.id ?? "";
   const resourceStatus = String(data?.status ?? "unknown");
   const templateLabel = String(data?.template_id ?? "database").replaceAll("_", " ");
 
@@ -248,30 +187,6 @@ export function ResourceDetail({ id }: { id: string }) {
       });
     return () => controller.abort();
   }, [projectId]);
-
-  useEffect(() => {
-    if (!currentResourceId || !isSampleWorkspaceEnabled()) return;
-    let active = true;
-    const operationId =
-      id === "728f12ca-0000-4000-8000-000000000002"
-        ? "OP-SAMPLE-PROVISIONING"
-        : id === "728f12ca-0000-4000-8000-000000000003"
-          ? "OP-SAMPLE-CLEANUP-FAILED"
-          : id === "728f12ca-0000-4000-8000-000000000004"
-            ? "OP-SAMPLE-DELETING"
-            : "OP-1042";
-    queueMicrotask(() => {
-      if (active)
-        setOperationUrls({
-          id: operationId,
-          status: `/api/v1/operations/${operationId}`,
-          events: null,
-        });
-    });
-    return () => {
-      active = false;
-    };
-  }, [currentResourceId, id]);
 
   function revealConnection() {
     if (!data || !canManageResource || data.status !== "ready" || data.desired_state === "deleted") return;
@@ -579,10 +494,7 @@ export function ResourceDetail({ id }: { id: string }) {
               )}
               {operation && !terminal.has(operation.status) && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    className="secondary-button"
-                    onClick={() => setOperationRefresh((value) => value + 1)}
-                  >
+                  <button className="secondary-button" onClick={refreshOperation}>
                     Refresh status
                   </button>
                   <Link className="secondary-button" href={`/dashboard/projects/${projectId}/resources`}>
@@ -591,7 +503,7 @@ export function ResourceDetail({ id }: { id: string }) {
                 </div>
               )}
               {streamState === "unavailable" && operation && !terminal.has(operation.status) && (
-                <button className="secondary-button" onClick={() => setStreamRetry((value) => value + 1)}>
+                <button className="secondary-button" onClick={retryStream}>
                   Retry operation updates
                 </button>
               )}

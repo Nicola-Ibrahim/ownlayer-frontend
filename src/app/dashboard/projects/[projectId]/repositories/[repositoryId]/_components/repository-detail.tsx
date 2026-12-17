@@ -20,15 +20,20 @@ import {
 } from "@/lib/api/repositories";
 import { useWorkspace } from "@/providers/workspace-provider";
 import type { ProjectRepository as Repository, Workflow } from "@/lib/api/contracts";
+import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { hasProjectAdminAccess } from "@/lib/project-access";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { RepositoryAccessPanel } from "./repository-access-panel";
+import { RepositorySourceInspection } from "./repository-source-inspection";
 type Member = RepositoryMember;
 type Tab = "workflows" | "source" | "access";
 
 export function RepositoryDetail({ id }: { id: string }) {
+  const { confirm, confirmationDialog } = useConfirmationDialog();
   const { project, principal } = useWorkspace();
   const router = useRouter();
   const projectId = project?.project_id ?? "";
-  const projectRole = principal?.memberships.find((membership) => membership.project_id === projectId)?.role;
-  const canManageAccess = projectRole === "admin";
+  const canManageAccess = hasProjectAdminAccess(project, principal);
   const [repo, setRepo] = useState<Repository | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
@@ -203,7 +208,16 @@ export function RepositoryDetail({ id }: { id: string }) {
 
   async function changeMember(member: Member, role?: "editor" | "viewer") {
     if (!project || mutationLock.current) return;
-    if (!role && !window.confirm("Remove this user’s repository access?")) return;
+    if (
+      !role &&
+      !(await confirm({
+        title: "Remove repository access?",
+        description: "This user will no longer be able to access this repository through Ownlayer.",
+        confirmLabel: "Remove access",
+        tone: "danger",
+      }))
+    )
+      return;
     mutationLock.current = true;
     const scope = activeScope.current;
     const generation = apiGeneration();
@@ -255,11 +269,13 @@ export function RepositoryDetail({ id }: { id: string }) {
   }
 
   async function dispatch(workflow: Workflow) {
+    if (!project || !repo || running === workflow.id) return;
     if (
-      !project ||
-      !repo ||
-      running === workflow.id ||
-      !window.confirm(`Run ${workflow.name} on ${repo.default_branch}?`)
+      !(await confirm({
+        title: `Run ${workflow.name}?`,
+        description: `This requests a run on the ${repo.default_branch} branch.`,
+        confirmLabel: "Run workflow",
+      }))
     )
       return;
     const scope = activeScope.current;
@@ -281,7 +297,15 @@ export function RepositoryDetail({ id }: { id: string }) {
 
   async function disconnectRepository() {
     if (!project || !repo || !canManageAccess || busy) return;
-    if (!window.confirm(`Disconnect ${repo.slug} from this project?`)) return;
+    if (
+      !(await confirm({
+        title: `Disconnect ${repo.slug}?`,
+        description: "The repository will be removed from this project’s connected repositories.",
+        confirmLabel: "Disconnect repository",
+        tone: "danger",
+      }))
+    )
+      return;
     setBusy(true);
     setError("");
     try {
@@ -304,6 +328,7 @@ export function RepositoryDetail({ id }: { id: string }) {
   const canDispatch = canManageAccess || visibleRepo?.capabilities?.can_dispatch_workflows === true;
   return (
     <div className="content-wrap @container grid gap-4">
+      {confirmationDialog}
       {error && (
         <p className="alert error" role="alert">
           {error}
@@ -430,11 +455,12 @@ export function RepositoryDetail({ id }: { id: string }) {
                               </a>
                             </td>
                             <td>
-                              <span
-                                className={`status ${workflow.state.toLowerCase() === "active" ? "status-green" : "status-neutral"}`}
+                              <StatusBadge
+                                variant="resource"
+                                status={workflow.state.toLowerCase() === "active" ? "succeeded" : "neutral"}
                               >
                                 {workflow.state}
-                              </span>
+                              </StatusBadge>
                             </td>
                             <td>
                               {canDispatch ? (
@@ -460,309 +486,35 @@ export function RepositoryDetail({ id }: { id: string }) {
               </section>
             )}
             {tab === "source" && (
-              <div className="grid grid-cols-[minmax(0,2.045fr)_minmax(250px,1fr)] items-start gap-6 max-[1100px]:grid-cols-1">
-                <section className="panel min-w-0 p-6">
-                  <header className="mb-0 flex flex-col items-start gap-1.5">
-                    <div>
-                      <h2>Detected configuration</h2>
-                      <p>Review the source inspection before configuring a service.</p>
-                    </div>
-                  </header>
-                  {preparation?.inspection && (
-                    <span className="mt-3 inline-flex h-8 w-[184px] items-center rounded-md bg-ownlayer-success-subtle px-2 text-xs text-ownlayer-success">
-                      ✓ Inspection complete
-                    </span>
-                  )}
-                  {preparationError && (
-                    <p className="alert error" role="alert">
-                      {preparationError}
-                    </p>
-                  )}
-                  {preparationLoading && !preparation ? (
-                    <p role="status">Loading source inspection…</p>
-                  ) : null}
-                  {preparation?.inspection ? (
-                    <>
-                      <dl className="my-4 grid grid-cols-2 gap-4 max-[460px]:grid-cols-1 [&>div]:min-h-20 [&>div]:min-w-0 [&>div]:rounded-xl [&>div]:border [&>div]:border-ownlayer-border [&>div]:bg-ownlayer-surface-subtle [&>div]:p-[14px] [&_dt]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:mt-1.5 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-sm">
-                        <div>
-                          <dt>Repository</dt>
-                          <dd>{visibleRepo.slug}</dd>
-                        </div>
-                        <div>
-                          <dt>Revision</dt>
-                          <dd>
-                            {visibleRepo.default_branch} · {preparation.inspection.commit_sha.slice(0, 7)}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Framework</dt>
-                          <dd>
-                            {preparation.inspection.detected_frameworks.join(", ") ||
-                              preparation.inspection.application_type}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Manifest</dt>
-                          <dd>{preparation.inspection.dependency_manifest_paths[0] ?? "Not detected"}</dd>
-                        </div>
-                        <div>
-                          <dt>Application module</dt>
-                          <dd>{preparation.inspection.application_module ?? "Not detected"}</dd>
-                        </div>
-                        <div>
-                          <dt>Dockerfile</dt>
-                          <dd>
-                            {preparation.inspection.dockerfile_paths[0]
-                              ? `Detected · ${preparation.inspection.dockerfile_paths[0]}`
-                              : "Not detected"}
-                          </dd>
-                        </div>
-                      </dl>
-                      {preparation.inspection.warnings.length ? (
-                        <div className="notice">
-                          <strong>Inspection warnings</strong>
-                          <ul>
-                            {preparation.inspection.warnings.map((warning) => (
-                              <li key={warning}>{warning}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : (
-                        <div className="mb-[14px] rounded-lg bg-ownlayer-info-subtle p-3 [&>strong]:text-[11px] [&>strong]:text-ownlayer-info [&>p]:mt-[5px] [&>p]:text-[11px] [&>p]:leading-[1.4]">
-                          <strong>Review source before generating configuration</strong>
-                          <p className="mb-0">
-                            Keep the existing Dockerfile. Enter missing values explicitly if inspection is
-                            ambiguous.
-                          </p>
-                        </div>
-                      )}
-                      <div className="flex flex-wrap gap-2 max-[700px]:grid max-[700px]:grid-cols-1">
-                        <Link
-                          className="primary-button h-11 w-[198px] max-[700px]:w-[min(198px,100%)]"
-                          href={`/dashboard/projects/${projectId}/services`}
-                        >
-                          Configure service
-                        </Link>
-                        <button
-                          className="secondary-button h-11 w-[132px] max-[700px]:w-full"
-                          disabled={preparationLoading || ["pending", "running"].includes(preparation.status)}
-                          onClick={() => void inspectSource()}
-                        >
-                          {preparationLoading ? "Inspecting…" : "Inspect again"}
-                        </button>
-                      </div>
-                      <details className="mt-[14px] border-t border-ownlayer-border pt-3 [&>summary]:cursor-pointer [&>summary]:text-xs [&>summary]:text-ownlayer-muted [&[open]>summary]:mb-3">
-                        <summary>Inspect a custom revision</summary>
-                        <form className="request-form" onSubmit={prepareSource}>
-                          <label>
-                            Git reference
-                            <input
-                              required
-                              maxLength={255}
-                              value={sourceRef || visibleRepo.default_branch}
-                              onChange={(event) => setSourceRef(event.target.value)}
-                            />
-                          </label>
-                          <label>
-                            Application entry point{" "}
-                            <span className="field-hint">
-                              Optional. Use module:app if detection is ambiguous.
-                            </span>
-                            <input
-                              maxLength={255}
-                              placeholder="app.main:app"
-                              value={applicationModule}
-                              onChange={(event) => setApplicationModule(event.target.value)}
-                            />
-                          </label>
-                          <label>
-                            Dependency manifest path{" "}
-                            <span className="field-hint">Optional repository-relative path.</span>
-                            <input
-                              maxLength={255}
-                              placeholder="pyproject.toml"
-                              value={manifestPath}
-                              onChange={(event) => setManifestPath(event.target.value)}
-                            />
-                          </label>
-                          <button
-                            className="secondary-button"
-                            disabled={
-                              preparationLoading || ["pending", "running"].includes(preparation.status)
-                            }
-                          >
-                            {preparationLoading ? "Inspecting…" : "Inspect source revision"}
-                          </button>
-                        </form>
-                      </details>
-                    </>
-                  ) : (
-                    <form className="request-form" onSubmit={prepareSource}>
-                      <p>
-                        Inspect a revision for frameworks, manifests, Dockerfiles and delivery configuration.
-                        Source files remain in your repository.
-                      </p>
-                      <label>
-                        Git reference
-                        <input
-                          required
-                          maxLength={255}
-                          value={sourceRef || visibleRepo.default_branch}
-                          onChange={(event) => setSourceRef(event.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Application entry point{" "}
-                        <span className="field-hint">
-                          Optional. Use module:app if detection is ambiguous.
-                        </span>
-                        <input
-                          maxLength={255}
-                          placeholder="app.main:app"
-                          value={applicationModule}
-                          onChange={(event) => setApplicationModule(event.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Dependency manifest path{" "}
-                        <span className="field-hint">Optional repository-relative path.</span>
-                        <input
-                          maxLength={255}
-                          placeholder="pyproject.toml"
-                          value={manifestPath}
-                          onChange={(event) => setManifestPath(event.target.value)}
-                        />
-                      </label>
-                      <button
-                        className="primary-button"
-                        disabled={
-                          preparationLoading || ["pending", "running"].includes(preparation?.status ?? "")
-                        }
-                      >
-                        {preparationLoading ? "Inspecting…" : "Inspect source revision"}
-                      </button>
-                    </form>
-                  )}
-                </section>
-                <aside className="min-w-0 rounded-xl border border-ownlayer-border bg-ownlayer-surface p-6 [&>h2]:m-0 [&>h2]:text-lg [&>p]:mt-1.5 [&>p]:text-[13px] [&>p]:leading-[1.45] [&>p]:text-ownlayer-muted [&>dl]:mt-[14px] [&>dl]:grid [&>dl]:gap-3 [&>dl>div]:border-t [&>dl>div]:border-ownlayer-border [&>dl>div]:pt-[10px] [&_dt]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:mt-1 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-sm">
-                  <h2>Source preparation</h2>
-                  <p className="mb-0">The inspection result belongs to a repository revision.</p>
-                  <dl className="mb-0">
-                    <div>
-                      <dt>Revision</dt>
-                      <dd>{preparation?.inspection?.commit_sha.slice(0, 7) ?? visibleRepo.default_branch}</dd>
-                    </div>
-                    <div>
-                      <dt>State</dt>
-                      <dd>
-                        {preparation?.status === "succeeded"
-                          ? "Completed"
-                          : (preparation?.status ?? "Not inspected")}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Next step</dt>
-                      <dd>Configure service</dd>
-                    </div>
-                  </dl>
-                </aside>
-              </div>
+              <RepositorySourceInspection
+                projectId={projectId}
+                repository={visibleRepo}
+                preparation={preparation}
+                preparationError={preparationError}
+                preparationLoading={preparationLoading}
+                sourceRef={sourceRef}
+                applicationModule={applicationModule}
+                manifestPath={manifestPath}
+                onSourceRefChange={setSourceRef}
+                onApplicationModuleChange={setApplicationModule}
+                onManifestPathChange={setManifestPath}
+                onInspect={() => void inspectSource()}
+                onSubmit={(event) => void prepareSource(event)}
+              />
             )}
             {tab === "access" && (
-              <section className="panel">
-                <header className="panel-heading">
-                  <div>
-                    <div className="eyebrow">REPOSITORY PERMISSIONS</div>
-                    <h2>Repository members</h2>
-                    <p>Repository membership is independent of project membership.</p>
-                  </div>
-                </header>
-                {!canManageAccess ? (
-                  <p className="field-hint" role="note">
-                    Only project administrators can manage repository members.
-                  </p>
-                ) : (
-                  <>
-                    {loading ? (
-                      <p role="status">Loading repository access…</p>
-                    ) : members.length ? (
-                      <div className="table-scroll">
-                        <table>
-                          <thead>
-                            <tr>
-                              <th>User ID</th>
-                              <th>Role</th>
-                              <th>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {members.map((member) => (
-                              <tr key={member.user_id}>
-                                <td className="mono">{member.user_id}</td>
-                                <td>
-                                  <span className="tag">{member.role}</span>
-                                </td>
-                                <td className="repo-member-actions">
-                                  <select
-                                    aria-label={`Role for ${member.user_id}`}
-                                    disabled={busy}
-                                    value={member.role}
-                                    onChange={(event) =>
-                                      void changeMember(member, event.target.value as "editor" | "viewer")
-                                    }
-                                  >
-                                    <option value="editor">Editor</option>
-                                    <option value="viewer">Viewer</option>
-                                  </select>
-                                  <button
-                                    className="secondary-button"
-                                    disabled={busy}
-                                    onClick={() => void changeMember(member)}
-                                  >
-                                    Remove access
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <p className="empty-state">No explicit repository members are listed.</p>
-                    )}
-                    <form className="request-form" onSubmit={addMember}>
-                      <h3>Grant repository access</h3>
-                      <p className="field-hint">
-                        Enter an existing account&apos;s user ID. Name search and email invitations are
-                        unavailable here.
-                      </p>
-                      <label>
-                        User ID
-                        <input
-                          autoComplete="off"
-                          value={newUserId}
-                          onChange={(event) => setNewUserId(event.target.value)}
-                          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                          required
-                        />
-                      </label>
-                      <label>
-                        Repository role
-                        <select
-                          value={newRole}
-                          onChange={(event) => setNewRole(event.target.value as "editor" | "viewer")}
-                        >
-                          <option value="viewer">Viewer</option>
-                          <option value="editor">Editor</option>
-                        </select>
-                      </label>
-                      <button className="primary-button" disabled={busy}>
-                        Grant access
-                      </button>
-                    </form>
-                  </>
-                )}
-              </section>
+              <RepositoryAccessPanel
+                members={members}
+                loading={loading}
+                canManageAccess={canManageAccess}
+                busy={busy}
+                newUserId={newUserId}
+                newRole={newRole}
+                onNewUserIdChange={setNewUserId}
+                onNewRoleChange={setNewRole}
+                onChangeMember={(member, role) => void changeMember(member, role)}
+                onAddMember={(event) => void addMember(event)}
+              />
             )}
           </section>
           <details

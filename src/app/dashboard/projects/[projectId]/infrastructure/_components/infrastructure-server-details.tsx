@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { isStaleRequest } from "@/lib/api/client";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 import {
   getServerConfiguration,
   getServerVerification,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/infrastructure";
 import type { CustomerServer, ServerOperation } from "@/lib/api/infrastructure";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 type OperationKind = "verification" | "configuration";
 
@@ -37,6 +38,7 @@ const formatBytes = (value: number) => {
 };
 
 export function InfrastructureServerDetails({ serverId }: { serverId: string }) {
+  const { confirm, confirmationDialog } = useConfirmationDialog();
   const { project, organizations } = useWorkspace();
   const organizationId = project?.organization_id ?? "";
   const organization = organizations.find((item) => item.organization_id === organizationId);
@@ -112,11 +114,14 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
   async function beginOperation(kind: OperationKind) {
     if (!server || !canManage || sampleMode) return;
     if (
-      !window.confirm(
-        kind === "verification"
-          ? `Verify SSH access and inspect ${server.hostname}?`
-          : `Install Ownlayer’s approved Docker Compose runtime on ${server.hostname}?`,
-      )
+      !(await confirm({
+        title: kind === "verification" ? `Verify ${server.hostname}?` : `Configure ${server.hostname}?`,
+        description:
+          kind === "verification"
+            ? "Ownlayer will verify SSH access and inspect the server."
+            : "Ownlayer will install the approved Docker Compose runtime.",
+        confirmLabel: kind === "verification" ? "Verify server" : "Install runtime",
+      }))
     )
       return;
     setBusy(true);
@@ -143,6 +148,7 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
 
   return (
     <div className="content-wrap grid content-start gap-5">
+      {confirmationDialog}
       <header className="page-heading mb-0">
         <div>
           <h1>{verified ? "Verified customer server" : "Verify customer server"}</h1>

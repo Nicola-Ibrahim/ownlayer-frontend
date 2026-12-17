@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 import { registerCustomerServer } from "@/lib/api/infrastructure";
 import { useWorkspace } from "@/providers/workspace-provider";
 

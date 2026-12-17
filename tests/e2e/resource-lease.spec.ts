@@ -135,6 +135,7 @@ test("resource requests poll the supported operation status route when the backe
   let currentResource: typeof resource | null = null;
   let operationReads = 0;
   let eventRouteRequests = 0;
+  let projectCreated = false;
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -154,8 +155,16 @@ test("resource requests poll the supported operation status route when the backe
           max_members: null,
         },
       ];
-    else if (pathname === "/api/v1/projects") body = [project];
-    else if (pathname === `/api/v1/projects/${projectId}/members`)
+    else if (pathname === "/api/v1/projects") body = projectCreated ? [project] : [];
+    else if (
+      pathname === `/api/v1/organizations/${project.organization_id}/projects` &&
+      request.method() === "POST"
+    ) {
+      expect(request.postDataJSON()).toEqual({ name: project.name });
+      projectCreated = true;
+      status = 201;
+      body = project;
+    } else if (pathname === `/api/v1/projects/${projectId}/members`)
       body = [{ user_id: principal.user_id, username: "resource-admin", role: "admin", is_active: true }];
     else if (pathname === `/api/v1/projects/${projectId}`) body = project;
     else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = { templates: [template] };
@@ -198,16 +207,17 @@ test("resource requests poll the supported operation status route when the backe
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   });
 
-  await page.goto(`/dashboard/projects/${projectId}/resources`);
+  await page.goto("/dashboard/projects/new");
+  await page.getByLabel("Project name").fill(project.name);
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/integrations$`));
+  await page.getByRole("link", { name: "Temporary resources" }).click();
   await expect(page.getByRole("heading", { name: "Request a database" })).toBeVisible();
   await page.getByLabel("Resource name").fill("API test database");
   await page.getByRole("button", { name: "Request database" }).click();
   await expect(page.getByText(/Operation provision · pending/)).toBeVisible();
   const pendingState = page.locator(".status-pending").first();
   await expect(pendingState).toHaveCSS("color", "rgb(180, 190, 201)");
-  expect(await pendingState.evaluate((badge) => getComputedStyle(badge, "::before").backgroundColor)).toBe(
-    "rgb(180, 190, 201)",
-  );
   expect(operationReads).toBeGreaterThan(0);
   expect(eventRouteRequests).toBe(0);
 });

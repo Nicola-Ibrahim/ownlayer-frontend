@@ -7,16 +7,15 @@ import { actOnWorkflowRun, getWorkflowRun, getWorkflowRunLogs } from "@/lib/api/
 import { getRepository } from "@/lib/api/repositories";
 import { useWorkspace } from "@/providers/workspace-provider";
 import type { ProjectRepository, WorkflowRun, WorkflowRunLog } from "@/lib/api/contracts";
+import { hasProjectAdminAccess } from "@/lib/project-access";
+import { StatusBadge, statusBadgeVariant } from "@/components/ui/status-badge";
 
 const activeRunStates = new Set(["queued", "in_progress", "waiting", "requested", "pending"]);
 
 export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: string; runId: string }) {
   const { project, principal } = useWorkspace();
   const projectId = project?.project_id ?? "";
-  const isProjectAdmin =
-    principal?.memberships.some(
-      (membership) => membership.project_id === projectId && membership.role === "admin",
-    ) ?? false;
+  const isProjectAdmin = hasProjectAdminAccess(project, principal);
   const [run, setRun] = useState<WorkflowRun | null>(null);
   const [repository, setRepository] = useState<ProjectRepository | null>(null);
   const [logs, setLogs] = useState<WorkflowRunLog[]>([]);
@@ -176,12 +175,10 @@ export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: strin
                 <div className="eyebrow">PROVIDER STATUS</div>
                 <h2>Run details</h2>
               </div>
-              <span
-                className={`status ${run.conclusion === "success" ? "status-green" : run.conclusion && run.conclusion !== "success" ? "status-red" : "status-blue"}`}
-              >
+              <StatusBadge variant="resource" status={statusBadgeVariant(run.conclusion ?? run.status)}>
                 {run.status}
                 {run.conclusion ? ` · ${run.conclusion}` : ""}
-              </span>
+              </StatusBadge>
             </div>
             <dl className="detail-facts">
               <div>

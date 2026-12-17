@@ -15,7 +15,6 @@ export function EnvironmentManager() {
   const [services, setServices] = useState<ProjectService[]>([]);
   const [servers, setServers] = useState<CustomerServer[]>([]);
   const projectId = project?.project_id ?? "";
-  const isSampleProject = projectId === "sample-project";
   const persistent =
     project?.environments.filter((environment) => environment.lifetime === "persistent") ?? [];
   const temporary = project?.environments.filter((environment) => environment.lifetime === "ephemeral") ?? [];
@@ -123,15 +122,13 @@ export function EnvironmentManager() {
               key={release.deployment_id}
             >
               <h2 className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[17px] font-semibold">
-                {isSampleProject ? "Release v1.2.0" : serviceName}
+                {serviceName}
               </h2>
               <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
-                {isSampleProject ? "Commit 2f09b31 · GitHub Actions" : `Active release · ${environmentName}`}
+                Active release · {environmentName}
               </p>
               <small className="text-xs leading-[18px] text-ownlayer-muted">
-                {isSampleProject
-                  ? "Immutable artifact · health verified"
-                  : `Activated ${new Date(release.activated_at).toLocaleDateString()}`}
+                Activated {new Date(release.activated_at).toLocaleDateString()}
               </small>
               <StatusBadge
                 className="!mt-auto !h-8 !w-[182px] !gap-2 !px-2 !py-0 !text-xs"
@@ -139,7 +136,7 @@ export function EnvironmentManager() {
                 variant="resource"
                 status="ready"
               >
-                {isSampleProject ? "✓ Healthy" : "✓ Active"}
+                ✓ Active
               </StatusBadge>
             </article>
           ))

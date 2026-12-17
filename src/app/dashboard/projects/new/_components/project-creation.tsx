@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { createOrganizationProject } from "@/lib/api/identity";
 import { useWorkspace } from "@/providers/workspace-provider";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 
 export function ProjectCreation() {
-  const { organizations, loading, refresh } = useWorkspace();
+  const { organizations, loading, refresh, rememberCreatedProject } = useWorkspace();
   const router = useRouter();
   const searchParams = useSearchParams();
   const preferredOrganization = searchParams.get("organizationId");
@@ -40,6 +40,7 @@ export function ProjectCreation() {
     try {
       const created = await createOrganizationProject(organizationId, projectName.trim());
       await refresh();
+      rememberCreatedProject(created);
       router.push(`/dashboard/projects/${created.project_id}/integrations`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not create project");

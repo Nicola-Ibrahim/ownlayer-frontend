@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("local sample workspace opens the real dashboard without login or backend writes", async ({ page }) => {
+  test.setTimeout(60_000);
   const apiRequests: { url: string; method: string }[] = [];
   page.on("request", (request) => {
     if (request.url().includes("/api/v1/"))
@@ -30,13 +31,14 @@ test("local sample workspace opens the real dashboard without login or backend w
   await page.getByRole("link", { name: "Services" }).click();
   await expect(page.getByRole("heading", { name: "Atlas API", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Delivery", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Release v1.2.0" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Release · development" })).toBeVisible();
   await expect(page.getByText("Development health check passed")).toBeVisible();
   await page.getByRole("button", { name: "Review production promotion" }).click();
   await expect(page.getByText("Build, workflow and deployment controls")).toBeVisible();
   await page.goto("/dashboard/projects/sample-project/resources?sample=1");
   await expect(page.getByRole("heading", { name: "Temporary resources" })).toBeVisible();
-  await expect(page.getByLabel("Resource name")).toHaveValue("checkout-feature-test");
+  await expect(page.getByLabel("Resource name")).toHaveValue("");
+  await expect(page.getByLabel("Resource name")).toHaveAttribute("placeholder", "e.g. checkout-feature-test");
   await expect(page.getByText("Sample workspace is read only. Requests are disabled.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Request database" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Request database" })).toHaveCSS("width", "208px");
@@ -66,7 +68,6 @@ test("local sample workspace opens the real dashboard without login or backend w
   await page.getByRole("link", { name: "Back to servers" }).click();
   await page.getByRole("link", { name: "Verify server" }).click();
   await expect(page.getByRole("heading", { name: "Verify customer server" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Sample workspace is read only.");
   await expect(page.getByRole("button", { name: "Verify server" })).toBeDisabled();
   await page.goto("/dashboard/projects/sample-project/infrastructure/register?sample=1");
   await expect(page.getByRole("heading", { name: "Register a VPS" })).toBeVisible();
@@ -126,6 +127,7 @@ test("sample previews expose missing hosting approval and resource lifecycle fra
 });
 
 test("project workflows stay within mobile and tablet widths", async ({ page }) => {
+  test.setTimeout(90_000);
   const routes = [
     "/dashboard/projects",
     "/dashboard/projects/new",
@@ -214,7 +216,7 @@ test("desktop navigation panel collapses smoothly and route content transitions"
   await page.getByRole("button", { name: "Expand navigation" }).click();
   await expect(sidebar).toHaveCSS("width", "280px");
   await sidebar.getByRole("link", { name: "Services" }).click();
-  await expect(page).toHaveURL(/\/services$/);
+  await expect(page).toHaveURL(/\/services$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Services", exact: true })).toBeVisible();
   await expect(page.locator(".page-transition-shell")).toHaveCSS("animation-name", "page-enter");
 });

@@ -8,31 +8,22 @@ import {
   beginAuthenticatedMutation,
   beginSessionTransition,
   isApiGenerationCurrent,
-  isStaleRequest,
   setActiveProject,
   setAuthenticationExpiryHandler,
   setSession,
 } from "@/lib/api/client";
 import type { BrowserPrincipal, CreatedOrganization, Organization, Project } from "@/lib/api/contracts";
-import {
-  bootstrapCsrf,
-  getBrowserSession,
-  getProfile,
-  listOrganizations,
-  listProjectMembers,
-  logout,
-} from "@/lib/api/identity";
-import type { ProjectMember } from "@/lib/api/identity";
+import { bootstrapCsrf, getBrowserSession, getProfile, listOrganizations, logout } from "@/lib/api/identity";
 import { listProjects } from "@/lib/api/projects";
 import {
   SAMPLE_MODE_KEY,
   SAMPLE_PROJECT_ID,
-  isSampleWorkspaceEnabled,
   sampleOrganization,
   samplePrincipal,
   sampleProject,
   sampleProjects,
-} from "@/lib/api/sample-workspace";
+} from "@/lib/sample/fixtures";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 
 type Workspace = {
   principal: BrowserPrincipal | null;
@@ -44,6 +35,7 @@ type Workspace = {
   error: string;
   refresh: () => Promise<void>;
   rememberOrganization: (organization: CreatedOrganization) => void;
+  rememberCreatedProject: (project: { project_id: string; name: string }) => void;
   selectProject: (id: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -61,9 +53,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const transitionLock = useRef(false);
   const mounted = useRef(false);
   const refreshSequence = useRef(0);
+  const createdProjectAdmins = useRef(new Map<string, string>());
 
   const clear = useCallback((message?: string) => {
     beginSessionTransition();
+    createdProjectAdmins.current.clear();
     setPrincipal(null);
     setOrganizations([]);
     setProjects([]);
@@ -107,7 +101,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         display_name: profile.display_name,
         role: null,
         scopes: [],
-        memberships: [],
+        memberships: [...createdProjectAdmins.current].map(([project_id, project_name]) => ({
+          project_id,
+          project_name,
+          role: "admin",
+        })),
       };
       setPrincipal(nextPrincipal);
       setOrganizations(organizationRows);
@@ -140,6 +138,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setProject(null);
       setLoading(false);
       setError("Your session ended. Sign in again to continue.");
+      createdProjectAdmins.current.clear();
     });
     queueMicrotask(() => {
       if (!mounted.current) return;
@@ -179,39 +178,28 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
       transitionLock.current = true;
       setTransitioning(true);
-      const gen = advanceApiGeneration();
+      advanceApiGeneration();
       setActiveProject(id);
       setProject(next);
-      setPrincipal((current) => (current ? { ...current, memberships: [] } : current));
-      setError("");
-      try {
-        const members: ProjectMember[] = await listProjectMembers(id);
-        if (!isApiGenerationCurrent(gen)) return;
-        const membership = members.find(
-          (member) => member.user_id === principal?.user_id && member.is_active,
-        );
+      const createdProjectName = createdProjectAdmins.current.get(id);
+      if (createdProjectName) {
         setPrincipal((current) =>
           current
             ? {
                 ...current,
-                memberships: membership
-                  ? [{ project_id: id, project_name: next.name, role: membership.role }]
-                  : [],
+                memberships: [
+                  ...current.memberships.filter((membership) => membership.project_id !== id),
+                  { project_id: id, project_name: createdProjectName, role: "admin" },
+                ],
               }
             : current,
         );
-      } catch (cause) {
-        if (!isApiGenerationCurrent(gen) || isStaleRequest(cause)) return;
-        // The backend only exposes project member lists to administrators.
-        // A forbidden response leaves management controls unavailable.
-        if (!(cause instanceof ApiError && cause.status === 403))
-          setError(cause instanceof Error ? cause.message : "Project role could not be loaded");
-      } finally {
-        transitionLock.current = false;
-        if (mounted.current) setTransitioning(false);
       }
+      setError("");
+      transitionLock.current = false;
+      if (mounted.current) setTransitioning(false);
     },
-    [projects, project?.project_id, principal?.user_id],
+    [projects, project?.project_id],
   );
 
   const signOut = useCallback(async () => {
@@ -248,6 +236,30 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const rememberCreatedProject = useCallback(
+    (created: { project_id: string; name: string }) => {
+      createdProjectAdmins.current.set(created.project_id, created.name);
+      const createdProject = projects.find((item) => item.project_id === created.project_id);
+      if (createdProject) {
+        advanceApiGeneration();
+        setActiveProject(created.project_id);
+        setProject(createdProject);
+      }
+      setPrincipal((current) =>
+        current
+          ? {
+              ...current,
+              memberships: [
+                ...current.memberships.filter((membership) => membership.project_id !== created.project_id),
+                { project_id: created.project_id, project_name: created.name, role: "admin" },
+              ],
+            }
+          : current,
+      );
+    },
+    [projects],
+  );
+
   const value = useMemo(
     () => ({
       principal,
@@ -259,6 +271,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       error,
       refresh,
       rememberOrganization,
+      rememberCreatedProject,
       selectProject,
       signOut,
     }),
@@ -272,6 +285,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       error,
       refresh,
       rememberOrganization,
+      rememberCreatedProject,
       selectProject,
       signOut,
     ],

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { getDeployment } from "@/lib/api/delivery";
 import type { Deployment } from "@/lib/api/contracts";
+import { StatusBadge, statusBadgeVariant } from "@/components/ui/status-badge";
 
 export default function DeploymentDetailPage() {
   const { projectId, repositoryId, deploymentId } = useParams<{
@@ -70,11 +71,9 @@ export default function DeploymentDetailPage() {
                 </p>
               </div>
               <div className="actions">
-                <span
-                  className={`status ${deployment.state.toLowerCase() === "success" ? "status-green" : deployment.state.toLowerCase() === "failure" ? "status-red" : "status-blue"}`}
-                >
+                <StatusBadge variant="resource" status={statusBadgeVariant(deployment.state)}>
                   {deployment.state}
-                </span>
+                </StatusBadge>
                 {deployment.web_url && (
                   <a className="secondary-button" href={deployment.web_url} target="_blank" rel="noreferrer">
                     Open provider ↗

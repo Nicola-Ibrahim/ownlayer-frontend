@@ -16,6 +16,8 @@ import { useWorkspace } from "@/providers/workspace-provider";
 import type { AvailableRepository, ProjectConnector, ProjectRepository } from "@/lib/api/contracts";
 import { SourceImport } from "./source-import";
 import styles from "./integration-manager.module.css";
+import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { hasProjectAdminAccess } from "@/lib/project-access";
 
 function officialGithubAuthorizationUrl(value: string) {
   const url = new URL(value);
@@ -27,13 +29,11 @@ function officialGithubAuthorizationUrl(value: string) {
 }
 
 export function IntegrationManager() {
+  const { confirm, confirmationDialog } = useConfirmationDialog();
   const { project, principal } = useWorkspace();
   const projectId = project?.project_id ?? "";
   const search = useSearchParams();
-  const canManage =
-    principal?.memberships.some(
-      (membership) => membership.project_id === projectId && membership.role === "admin",
-    ) ?? false;
+  const canManage = hasProjectAdminAccess(project, principal);
   const [connectors, setConnectors] = useState<ProjectConnector[]>([]);
   const [repositories, setRepositories] = useState<ProjectRepository[]>([]);
   const [available, setAvailable] = useState<Record<string, AvailableRepository[]>>({});
@@ -131,9 +131,14 @@ export function IntegrationManager() {
   }
 
   async function removeConnector(connector: ProjectConnector) {
+    if (!canManage) return;
     if (
-      !canManage ||
-      !window.confirm(`Disconnect ${connector.account}? Connected repositories may prevent this operation.`)
+      !(await confirm({
+        title: `Disconnect ${connector.account}?`,
+        description: "Connected repositories may prevent this operation.",
+        confirmLabel: "Disconnect",
+        tone: "danger",
+      }))
     )
       return;
     setBusy(true);
@@ -170,6 +175,7 @@ export function IntegrationManager() {
 
   return (
     <div className="content-wrap @container grid content-start gap-5">
+      {confirmationDialog}
       <header
         className={`flex min-h-[75px] items-start justify-between gap-4 max-[740px]:grid max-[740px]:gap-3 ${archiveReviewMode ? "hidden" : ""}`}
       >

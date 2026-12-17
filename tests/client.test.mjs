@@ -101,7 +101,7 @@ const eventsSource = (await readFile(new URL("../src/lib/api/events.ts", import.
   "",
 );
 const eventsCompiled = ts.transpileModule(
-  `const client = globalThis.__clientTestClient; const ApiError = client.ApiError; const StaleApiRequest = client.StaleApiRequest; const handleAuthenticationExpired = client.handleAuthenticationExpired;\n${eventsSource}`,
+  `const client = globalThis.__clientTestClient; const ApiError = client.ApiError; const StaleApiRequest = client.StaleApiRequest; const handleAuthenticationExpired = client.handleAuthenticationExpired; const isStaleRequest = client.isStaleRequest;\n${eventsSource}`,
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 const eventTransport = await import(
@@ -161,6 +161,36 @@ test("operation SSE rejects non-proxy URLs", async () => {
   assert.equal(called, false);
 });
 
+test("shared event follower reconnects with the last event ID and reconciles terminal state", async () => {
+  const controller = new AbortController();
+  let connection = 0;
+  let reconciliations = 0;
+  const snapshots = [];
+  await eventTransport.followEventStream({
+    signal: controller.signal,
+    connect: async (onEvent, lastEventId) => {
+      connection += 1;
+      if (connection === 1) {
+        onEvent({ id: "event-1", type: "build.snapshot", data: '{"status":"running"}' });
+        throw new Error("connection dropped");
+      }
+      assert.equal(lastEventId, "event-1");
+      onEvent({ id: "event-2", type: "build.terminal", data: '{"status":"succeeded"}' });
+    },
+    reconcile: async () => {
+      reconciliations += 1;
+      return reconciliations === 1 ? { status: "running" } : { status: "succeeded" };
+    },
+    parseSnapshot: (event) =>
+      event.type === "build.snapshot" || event.type === "build.terminal" ? JSON.parse(event.data) : null,
+    applySnapshot: (snapshot) => snapshots.push(snapshot.status),
+    isTerminal: (snapshot) => snapshot.status === "succeeded",
+    retryDelay: () => 0,
+  });
+  assert.equal(connection, 2);
+  assert.deepEqual(snapshots, ["running", "running", "succeeded", "succeeded"]);
+});
+
 const proxyPolicySource = await readFile(new URL("../src/lib/api/proxy-policy.ts", import.meta.url), "utf8");
 const proxyPolicyCompiled = ts.transpileModule(proxyPolicySource, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -175,6 +205,58 @@ test("CSRF exemptions cover login, invitation acceptance, and authenticated CSRF
   assert.equal(proxyPolicy.requiresCsrfToken("POST", "auth/project"), true);
   assert.equal(proxyPolicy.requiresCsrfToken("GET", "projects"), false);
   assert.equal(proxyPolicy.requiresCsrfToken("PUT", "me/browser/csrf"), true);
+});
+
+test("the API proxy identifies every supported SSE endpoint", () => {
+  const projectId = "11111111-1111-4111-8111-111111111111";
+  const repositoryId = "22222222-2222-4222-8222-222222222222";
+  const operationId = "33333333-3333-4333-8333-333333333333";
+  assert.equal(proxyPolicy.isEventStreamRequest("GET", `operations/${operationId}/events`), true);
+  assert.equal(
+    proxyPolicy.isEventStreamRequest(
+      "GET",
+      `projects/${projectId}/repositories/${repositoryId}/builds/${operationId}/events`,
+    ),
+    true,
+  );
+  assert.equal(
+    proxyPolicy.isEventStreamRequest(
+      "GET",
+      `projects/${projectId}/repositories/${repositoryId}/managed-deployments/${operationId}/events`,
+    ),
+    true,
+  );
+  assert.equal(proxyPolicy.isEventStreamRequest("POST", `operations/${operationId}/events`), false);
+  assert.equal(proxyPolicy.isEventStreamRequest("GET", "projects/project/events"), false);
+});
+
+const fixtureSource = await readFile(new URL("../src/lib/sample/fixtures.ts", import.meta.url), "utf8");
+const fixtureCompiled = ts.transpileModule(fixtureSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+globalThis.__sampleFixtureModule = await import(
+  "data:text/javascript;base64," + Buffer.from(fixtureCompiled).toString("base64")
+);
+const sampleApiSource = (
+  await readFile(new URL("../src/lib/sample/api.ts", import.meta.url), "utf8")
+).replace(/^import \* as sample from .*;\n/m, "const sample = globalThis.__sampleFixtureModule;\n");
+const sampleApiCompiled = ts.transpileModule(sampleApiSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const sampleApi = await import(
+  "data:text/javascript;base64," + Buffer.from(sampleApiCompiled).toString("base64")
+);
+test("sample API keeps project and repository member routes distinct", () => {
+  const projectMembers = sampleApi.getSampleApiResponse("projects/sample-project/members");
+  const repositoryMembers = sampleApi.getSampleApiResponse(
+    "projects/sample-project/repositories/11111111-1111-4111-8111-111111111111/members",
+  );
+  assert.equal(projectMembers[0].role, "admin");
+  assert.equal(projectMembers[0].username, "nicolai");
+  assert.deepEqual(repositoryMembers, [
+    { user_id: "sample-user-maya", role: "editor" },
+    { user_id: "sample-user-alex", role: "viewer" },
+  ]);
 });
 
 const resourceApiSource = await readFile(new URL("../src/lib/api/resources.ts", import.meta.url), "utf8");

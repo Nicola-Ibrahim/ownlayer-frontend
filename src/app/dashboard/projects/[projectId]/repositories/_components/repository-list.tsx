@@ -7,14 +7,12 @@ import { listRepositories } from "@/lib/api/repositories";
 import { listConnectors } from "@/lib/api/integrations";
 import { useWorkspace } from "@/providers/workspace-provider";
 import type { ProjectConnector, ProjectRepository as Repository } from "@/lib/api/contracts";
+import { hasProjectAdminAccess } from "@/lib/project-access";
 
 export function RepositoryList() {
   const { project, principal } = useWorkspace();
   const projectId = project?.project_id ?? "";
-  const canManage =
-    principal?.memberships.some(
-      (membership) => membership.project_id === projectId && membership.role === "admin",
-    ) ?? false;
+  const canManage = hasProjectAdminAccess(project, principal);
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [connectors, setConnectors] = useState<ProjectConnector[]>([]);
   const [query, setQuery] = useState("");

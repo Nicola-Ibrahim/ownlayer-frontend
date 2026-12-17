@@ -27,6 +27,15 @@ test("Ownlayer landing stays readable across themes and mobile widths", async ({
   expect(widths.content).toBeLessThanOrEqual(widths.viewport);
 });
 
+test("legacy saved theme preference migrates to the Ownlayer key", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("dh-theme", "light"));
+  await page.goto("/login");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("ownlayer-theme"))).toBe("light");
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("dh-theme"))).toBeNull();
+});
+
 test("beta invitation uses the backend contract and never renders its secret", async ({ page }) => {
   const secret = "invite-secret-".padEnd(48, "x");
   await page.route("**/api/v1/auth/beta-invitations/accept", async (route) => {

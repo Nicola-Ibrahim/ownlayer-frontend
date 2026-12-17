@@ -5,6 +5,7 @@ import { MAX_SOURCE_ARCHIVE_BYTES, publishSourceImport, reviewSourceImport } fro
 import type { ProjectConnector } from "@/lib/api/contracts";
 import type { SourceImportReview, SourceImportWarning } from "@/lib/api/repositories";
 import styles from "./integration-manager.module.css";
+import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 const warningLabels: Record<SourceImportWarning, string> = {
   environment_file: "Potential secret",
@@ -37,6 +38,7 @@ export function SourceImport({
   onPublished: () => Promise<void>;
   onWorkflowModeChange: (reviewMode: boolean) => void;
 }) {
+  const { confirm, confirmationDialog } = useConfirmationDialog();
   const connected = connectors.filter((connector) => connector.connected);
   const [connectorId, setConnectorId] = useState("");
   const activeConnectorId = connected.some((item) => item.id === connectorId)
@@ -88,9 +90,11 @@ export function SourceImport({
       ? ` The archive includes ${workflowFiles.length} GitHub Actions workflow file(s); those workflows may run after the repository is created.`
       : "";
     if (
-      !window.confirm(
-        `Create a new private GitHub repository and upload the reviewed, included files? This filename-based review does not guarantee that credentials are absent.${workflowWarning}`,
-      )
+      !(await confirm({
+        title: "Create a private repository from this archive?",
+        description: `The reviewed included files will be uploaded. Filename review cannot guarantee credentials are absent.${workflowWarning}`,
+        confirmLabel: "Create private repository",
+      }))
     )
       return;
     setBusy(true);
@@ -132,6 +136,7 @@ export function SourceImport({
       className={`panel ${styles.sourceImport} ${archiveReviewMode ? styles.archiveReviewPage : ""}`}
       aria-labelledby="source-import-heading"
     >
+      {confirmationDialog}
       <header className="panel-heading">
         <div>
           <h1 id="source-import-heading">

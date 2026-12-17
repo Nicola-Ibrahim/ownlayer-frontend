@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { StatusBadge } from "@/components/ui/status-badge";
 import type { ManagedDeployment, ProjectRepository, WorkflowRun } from "@/lib/api/contracts";
 import { listManagedDeployments, listWorkflowRuns } from "@/lib/api/delivery";
 import { listCustomerServers } from "@/lib/api/infrastructure";
@@ -12,16 +11,8 @@ import type { ProjectOnboarding } from "@/lib/api/repositories";
 import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { useWorkspace } from "@/providers/workspace-provider";
-
-function statusVariant(status: string) {
-  const normalized = status.toLowerCase();
-  if (["ready", "succeeded", "success", "successful"].includes(normalized)) return "succeeded";
-  if (["failed", "failure", "error"].includes(normalized)) return "failed";
-  if (["deploying", "verifying", "running", "in_progress", "requested"].includes(normalized))
-    return "running";
-  if (["approval_required", "awaiting_approval"].includes(normalized)) return "approval_required";
-  return "pending";
-}
+import { ProjectEnvironmentList } from "./project-environment-list";
+import { ProjectDeliveryActivity } from "./project-delivery-activity";
 
 type RecentWorkflowRun = { run: WorkflowRun; repositorySlug: string };
 
@@ -269,76 +260,13 @@ export function ProjectOverview() {
               Manage environments <span aria-hidden="true">›</span>
             </Link>
           </header>
-          {project?.environments.length ? (
-            <div className="overflow-hidden rounded-lg border border-ownlayer-border bg-ownlayer-surface">
-              {project.environments.map((environment) => {
-                const server = servers.find((item) => item.server_id === environment.customer_server_id);
-                const activeRelease = services.flatMap((service) =>
-                  service.active_releases
-                    .filter((release) => release.environment_id === environment.id)
-                    .map((release) => ({ service, release })),
-                )[0];
-                const releaseDeployment = activeRelease
-                  ? managedDeployments.find((item) => item.id === activeRelease.release.deployment_id)
-                  : undefined;
-                return (
-                  <article
-                    className="grid min-h-[86px] grid-cols-[34px_minmax(0,1.15fr)_minmax(0,1.1fr)_auto] items-center gap-[14px] border-b border-ownlayer-border px-4 py-3 last:border-b-0 max-[740px]:min-h-0 max-[740px]:grid-cols-1 max-[740px]:items-start max-[740px]:gap-3 max-[740px]:px-4 max-[740px]:py-4"
-                    key={environment.id}
-                  >
-                    <span
-                      className="grid h-[34px] w-[34px] flex-none place-items-center rounded-md bg-ownlayer-surface-raised text-ownlayer-muted max-[740px]:h-[18px] max-[740px]:w-full max-[740px]:rounded-lg max-[740px]:bg-ownlayer-surface-hover"
-                      aria-hidden="true"
-                    >
-                      <span className="nav-icon icon-environment" />
-                    </span>
-                    <div className="grid min-w-0 gap-[3px] max-[740px]:gap-[2px]">
-                      <h3 className="m-0 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium max-[740px]:text-sm">
-                        {environment.name}
-                      </h3>
-                      <p className="mono m-0 overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-ownlayer-muted max-[740px]:text-[11px]">
-                        {environment.domain ?? "Endpoint not assigned"}
-                      </p>
-                      <small className="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-ownlayer-muted max-[740px]:text-[11px]">
-                        {environment.customer_server_id && server
-                          ? `${server.name} · ${server.status.replaceAll("_", " ")}`
-                          : "No server assigned"}
-                      </small>
-                    </div>
-                    <div className="grid min-w-0 gap-[3px]">
-                      {activeRelease ? (
-                        <Link
-                          className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs font-medium text-ownlayer-text"
-                          href={`/dashboard/projects/${projectId}/delivery`}
-                        >
-                          {releaseDeployment
-                            ? `${activeRelease.service.specification.service_name} · ${releaseDeployment.source_commit_sha.slice(0, 7)}`
-                            : `Active release · ${activeRelease.service.specification.service_name}`}
-                        </Link>
-                      ) : (
-                        <strong>No active release</strong>
-                      )}
-                      <small className="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-ownlayer-muted max-[740px]:text-[11px]">
-                        {environment.lifetime === "persistent" ? "Persistent" : "Temporary preview"}
-                      </small>
-                    </div>
-                    <div className="max-[740px]:w-full">
-                      <StatusBadge
-                        variant="resource"
-                        status={releaseDeployment ? statusVariant(releaseDeployment.status) : "pending"}
-                        indicator={false}
-                        className="h-[26px] w-[92px] justify-center gap-0 px-2 py-0 text-[11px] max-[740px]:!flex max-[740px]:!h-auto max-[740px]:!w-full max-[740px]:!min-h-[15px] max-[740px]:!justify-start max-[740px]:!border-0 max-[740px]:!px-2 max-[740px]:!py-0 max-[740px]:!text-[11px]"
-                      >
-                        {releaseDeployment ? releaseDeployment.status.replaceAll("_", " ") : "No release"}
-                      </StatusBadge>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="empty-state m-0 p-4">No environments configured yet.</p>
-          )}
+          <ProjectEnvironmentList
+            projectId={projectId}
+            environments={project?.environments ?? []}
+            services={services}
+            servers={servers}
+            deployments={managedDeployments}
+          />
         </section>
 
         <aside className="grid min-w-0 content-start gap-2" aria-labelledby="overview-configuration-heading">
@@ -398,81 +326,12 @@ export function ProjectOverview() {
         </aside>
       </div>
 
-      <section className="mt-6 min-w-0" aria-labelledby="overview-delivery-heading">
-        <header className="mb-[10px] flex min-h-[34px] items-center justify-between">
-          <h2 className="text-sm" id="overview-delivery-heading">
-            Recent delivery
-          </h2>
-          <Link
-            className="text-[11px] text-ownlayer-brand"
-            href={`/dashboard/projects/${projectId}/delivery`}
-          >
-            View delivery ›
-          </Link>
-        </header>
-        <div className="panel h-[122px] p-0">
-          {deploymentError || runError ? (
-            <p role="status">{deploymentError || runError}</p>
-          ) : repoLoading || runLoading ? (
-            <p role="status">Loading delivery history…</p>
-          ) : deliveryRows.length ? (
-            <ul className="m-0 grid list-none gap-0 p-0">
-              {deliveryRows.slice(0, 2).map((row) => {
-                const external = row.href.startsWith("https://");
-                return (
-                  <li
-                    className="grid min-h-[60px] grid-cols-[19px_minmax(0,320px)_minmax(100px,1fr)_96px_18px] items-center gap-[14px] border-b border-ownlayer-border px-4 py-[6px] last:border-b-0 max-[740px]:flex max-[740px]:flex-col max-[740px]:items-start max-[740px]:gap-3 max-[740px]:px-4 max-[740px]:py-3"
-                    key={row.id}
-                  >
-                    <span className="nav-icon icon-delivery-card text-ownlayer-muted" aria-hidden="true" />
-                    <div className="grid min-w-0 gap-1 max-[740px]:w-full">
-                      {external ? (
-                        <a
-                          className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-ownlayer-text"
-                          href={row.href}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {row.title}
-                        </a>
-                      ) : (
-                        <Link
-                          className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-ownlayer-text"
-                          href={row.href}
-                        >
-                          {row.title}
-                        </Link>
-                      )}
-                      <small className="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-ownlayer-muted max-[740px]:whitespace-normal">
-                        {row.summary}
-                      </small>
-                    </div>
-                    <code className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[10px] text-ownlayer-muted">
-                      {row.commit}
-                    </code>
-                    <StatusBadge
-                      variant="resource"
-                      status={statusVariant(row.status)}
-                      indicator={false}
-                      className="h-[26px] w-[96px] justify-center gap-0 px-2 py-0 text-[11px] max-[740px]:!flex max-[740px]:!h-auto max-[740px]:!w-full max-[740px]:!min-h-[15px] max-[740px]:!justify-center max-[740px]:!border-0 max-[740px]:!px-0 max-[740px]:!py-0 max-[740px]:!text-[11px]"
-                    >
-                      {row.status.replaceAll("_", " ")}
-                    </StatusBadge>
-                    <span
-                      className="text-lg leading-[25px] text-ownlayer-muted max-[740px]:mt-[-12px] max-[740px]:self-end"
-                      aria-hidden="true"
-                    >
-                      ›
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="empty-state m-0 p-4">No delivery activity has been recorded yet.</p>
-          )}
-        </div>
-      </section>
+      <ProjectDeliveryActivity
+        projectId={projectId}
+        rows={deliveryRows}
+        loading={repoLoading || runLoading}
+        error={deploymentError || runError}
+      />
     </div>
   );
 }

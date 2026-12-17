@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createOrganization } from "@/lib/api/identity";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 
 export function WorkspaceSetup() {
   const router = useRouter();

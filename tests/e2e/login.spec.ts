@@ -352,7 +352,9 @@ test("organization and project setup reaches official GitHub authorization", asy
   await expect(page).toHaveURL("https://github.com/apps/ownlayer/installations/new?state=opaque");
 });
 
-test("GitHub repositories can be discovered, searched and associated with a project", async ({ page }) => {
+test("GitHub repository management does not infer project access from organization ownership", async ({
+  page,
+}) => {
   const connectorId = "d5de437d-d85a-4510-9d65-3816cd4ebac8";
   const repositoryId = "458f49c0-59ed-4274-8e36-0990fe27176d";
   const providerRepositoryId = "github:owner/private-app";
@@ -366,6 +368,7 @@ test("GitHub repositories can be discovered, searched and associated with a proj
     connected: true,
   };
   let associated = false;
+  let memberListRequests = 0;
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
@@ -398,6 +401,7 @@ test("GitHub repositories can be discovered, searched and associated with a proj
     } else if (pathname === "/api/v1/projects") {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([project]) });
     } else if (pathname === `/api/v1/projects/${project.project_id}/members`) {
+      memberListRequests += 1;
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -469,12 +473,9 @@ test("GitHub repositories can be discovered, searched and associated with a proj
   });
 
   await page.goto(`/dashboard/projects/${project.project_id}/integrations`);
-  await page.getByRole("button", { name: "Discover repositories" }).click();
-  await expect(page.getByText("owner/private-app", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Connect repository" }).click();
-  await expect(
-    page.getByRole("status").getByText("owner/private-app connected to this project."),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Connected project repositories" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "View connected repositories" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Source control" })).toBeVisible();
+  await expect(page.getByText("Only project administrators can publish a source archive.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Discover repositories" })).toHaveCount(0);
+  expect(memberListRequests).toBe(0);
+  expect(associated).toBe(false);
 });

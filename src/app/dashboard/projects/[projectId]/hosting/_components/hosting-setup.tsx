@@ -25,19 +25,20 @@ import {
 import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { useWorkspace } from "@/providers/workspace-provider";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 import { HostingExecutionStatus } from "./hosting-execution-status";
+import { hasProjectAdminAccess } from "@/lib/project-access";
+import { SampleHostingFlow } from "./sample-hosting-flow";
+import { HostingPrerequisites, type HostingSampleFrame } from "./hosting-prerequisites";
+import { HostingArchitectureReview } from "./hosting-architecture-review";
+import { HostingLaunchConfiguration } from "./hosting-launch-configuration";
 
 export function HostingSetup() {
-  const { project, organizations, principal } = useWorkspace();
+  const { project, principal } = useWorkspace();
   const projectId = project?.project_id ?? "";
   const organizationId = project?.organization_id ?? "";
-  const organization = organizations.find((item) => item.organization_id === organizationId);
-  const isAdmin =
-    principal?.memberships.some(
-      (membership) => membership.project_id === projectId && membership.role === "admin",
-    ) ?? false;
-  const canManage = isAdmin || ["owner", "admin"].includes(organization?.role ?? "");
+  const canManage = hasProjectAdminAccess(project, principal);
+  const sampleMode = isSampleWorkspaceEnabled();
   const [onboarding, setOnboarding] = useState<ProjectOnboarding | null>(null);
   const [blueprints, setBlueprints] = useState<HostingBlueprint[]>([]);
   const [services, setServices] = useState<ProjectService[]>([]);
@@ -60,8 +61,7 @@ export function HostingSetup() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showBlueprint, setShowBlueprint] = useState(false);
-  const [sampleFrame, setSampleFrame] = useState<"configuration-approval" | "production-approval" | "">("");
-  const [sampleApprovalComplete, setSampleApprovalComplete] = useState(false);
+  const [sampleFrame, setSampleFrame] = useState<HostingSampleFrame | "">("");
 
   const persistentEnvironments = useMemo(
     () => project?.environments.filter((environment) => environment.lifetime === "persistent") ?? [],
@@ -348,143 +348,8 @@ export function HostingSetup() {
   const activeStep = steps.findIndex((step) => !step.complete);
   const activeStepIndex = activeStep < 0 ? steps.length - 1 : activeStep;
 
-  if (isSampleWorkspaceEnabled() && sampleFrame) {
-    const configurationApproval = sampleFrame === "configuration-approval";
-    return (
-      <div className="content-wrap">
-        <header className="page-heading mt-2">
-          <div>
-            <div className="eyebrow">SAMPLE WORKSPACE · PREVIEW ONLY</div>
-            <h1>{configurationApproval ? "Approve configuration changes" : "Development is verified"}</h1>
-            <p>
-              {configurationApproval
-                ? "The customer reviews and merges the generated configuration in GitHub."
-                : "Promote the tested immutable artifact after a separate production approval."}
-            </p>
-          </div>
-          <button className="secondary-button" onClick={() => setSampleFrame("")}>
-            Exit preview
-          </button>
-        </header>
-        <div className="grid grid-cols-[minmax(0,1fr)_250px] items-start gap-6 max-[900px]:grid-cols-1">
-          <div className="grid content-start gap-4">
-            <ol
-              aria-label="Hosting setup progress"
-              className="m-0 grid list-none grid-cols-5 gap-2 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4 text-xs max-[700px]:grid-cols-1"
-            >
-              {["Source code", "Services", "Infrastructure", "Review configuration", "Launch"].map(
-                (step, index) => (
-                  <li
-                    key={step}
-                    className={
-                      index < (configurationApproval ? 3 : 4)
-                        ? "text-ownlayer-success"
-                        : index === (configurationApproval ? 3 : 4)
-                          ? "text-ownlayer-brand"
-                          : "text-ownlayer-muted"
-                    }
-                  >
-                    <span className="mr-2">
-                      {index < (configurationApproval ? 3 : 4) ? "✓" : String(index + 1).padStart(2, "0")}
-                    </span>
-                    {step}
-                  </li>
-                ),
-              )}
-            </ol>
-            {configurationApproval ? (
-              <>
-                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
-                  <h2 className="m-0 text-[17px] font-semibold">Configuration PR #18</h2>
-                  <p className="mb-0 mt-2 text-sm text-ownlayer-muted">
-                    studio-north/atlas-api · Awaiting review · Sample data
-                  </p>
-                </section>
-                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
-                  <h2 className="mb-3 mt-0 text-[17px] font-semibold">Proposed files</h2>
-                  <ul className="m-0 grid list-none gap-2 p-0 font-mono text-xs text-ownlayer-text">
-                    {[
-                      ".github/workflows/deploy.yml",
-                      "deployment/compose.yaml",
-                      "deployment/compose.prod.yaml",
-                      "deployment/reverse-proxy.conf",
-                    ].map((file) => (
-                      <li key={file}>{file}</li>
-                    ))}
-                  </ul>
-                </section>
-                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
-                  <h2 className="m-0 text-[17px] font-semibold">Approval required</h2>
-                  <p className="mb-0 mt-2 text-sm text-ownlayer-muted">
-                    Server preparation starts only after the merged revision has been verified.
-                  </p>
-                </section>
-                <div className="flex flex-wrap gap-3">
-                  <button className="secondary-button" onClick={() => setSampleFrame("")}>
-                    Back
-                  </button>
-                  <button className="primary-button" onClick={() => setSampleFrame("production-approval")}>
-                    Simulate approved merge
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <section className="grid max-w-[360px] gap-2 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
-                  <h2 className="m-0 text-[17px] font-semibold">Release v1.2.0</h2>
-                  <p className="m-0 text-[13px] text-ownlayer-muted">Commit 2f09b31 · Development verified</p>
-                  <p className="m-0 text-xs text-ownlayer-muted">sha256:7f01…c942 · sample</p>
-                  <span className="w-fit rounded-md bg-ownlayer-success-subtle px-2 py-1 text-xs text-ownlayer-success">
-                    ✓ Healthy
-                  </span>
-                </section>
-                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
-                  <h2 className="m-0 text-[17px] font-semibold">Preserve your data</h2>
-                  <p className="mb-0 mt-2 text-sm text-ownlayer-muted">
-                    Deploy to the existing production VPS. No database or infrastructure destruction.
-                  </p>
-                </section>
-                <section className="grid max-w-[500px] gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
-                  <h2 className="m-0 text-[17px] font-semibold">Approve production promotion</h2>
-                  <p className="m-0 text-sm text-ownlayer-muted">
-                    Deploy the tested artifact. Database storage is preserved. Approval is required.
-                  </p>
-                  {sampleApprovalComplete ? (
-                    <p
-                      role="status"
-                      className="m-0 rounded-md bg-ownlayer-success-subtle p-3 text-sm text-ownlayer-success"
-                    >
-                      Sample approval recorded locally. No deployment was sent.
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-3">
-                      <button
-                        className="secondary-button"
-                        onClick={() => setSampleFrame("configuration-approval")}
-                      >
-                        Cancel
-                      </button>
-                      <button className="primary-button" onClick={() => setSampleApprovalComplete(true)}>
-                        Approve
-                      </button>
-                    </div>
-                  )}
-                </section>
-              </>
-            )}
-          </div>
-          <aside className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
-            <h2 className="m-0 text-[17px] font-semibold">Atlas API</h2>
-            <p className="mt-2 text-sm text-ownlayer-muted">Customer-owned · Sample</p>
-            <p className="mb-0 text-[13px]">
-              FastAPI + PostgreSQL
-              <br />
-              GitHub Actions
-            </p>
-          </aside>
-        </div>
-      </div>
-    );
+  if (sampleMode && sampleFrame) {
+    return <SampleHostingFlow initialFrame={sampleFrame} onClose={() => setSampleFrame("")} />;
   }
 
   if (deliveryConfigured && onboarding) {
@@ -538,9 +403,7 @@ export function HostingSetup() {
           {notice}
         </p>
       )}
-      {!canManage && (
-        <p className="notice">Hosting setup changes require project or organization administrator access.</p>
-      )}
+      {!canManage && <p className="notice">Hosting setup changes require project administrator access.</p>}
       <nav
         className="my-[22px] overflow-hidden rounded-lg border border-ownlayer-border bg-ownlayer-surface"
         aria-label="Hosting setup steps"
@@ -568,116 +431,15 @@ export function HostingSetup() {
         </ol>
       </nav>
       {stage === "draft" && !showBlueprint ? (
-        <div className="grid grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[760px]:grid-cols-1 max-[760px]:gap-4">
-          <section
-            className="m-0 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-6 max-[760px]:p-4 [&>h2]:m-0 [&>h2]:text-[17px] [&>h2]:font-semibold [&>p]:mt-3 [&>p]:text-[13px] [&>p]:leading-[19px] [&>p]:text-ownlayer-muted [&>ol]:mt-2 [&>ol]:grid [&>ol]:list-none [&>ol]:p-0 [&>button]:min-h-11 [&>button]:min-w-[208px] max-[760px]:[&>button]:w-full"
-            aria-labelledby="preflight-heading"
-          >
-            <h2 id="preflight-heading">Start with your source</h2>
-            <p className="mb-0">
-              Connect an authorized repository, inspect the source and configure a deployable service.
-            </p>
-            <ol>
-              <li className="flex min-h-14 items-center justify-between gap-4 border-b border-ownlayer-border py-[10px] max-[760px]:items-start max-[760px]:flex-col">
-                <div>
-                  <h3 className="m-0 text-[13px] font-semibold">1. Connect source control</h3>
-                  <p className="mb-0 mt-1.5 text-xs leading-[17px] text-ownlayer-muted">
-                    Choose an existing repository through the GitHub App.
-                  </p>
-                </div>
-                <Link
-                  className="primary-button min-h-11 min-w-[158px] max-[760px]:w-full"
-                  href={`/dashboard/projects/${projectId}/integrations`}
-                >
-                  Connect GitHub
-                </Link>
-              </li>
-              <li className="flex min-h-14 items-center justify-between gap-4 border-b border-ownlayer-border py-[10px] max-[760px]:items-start max-[760px]:flex-col">
-                <div>
-                  <h3 className="m-0 text-[13px] font-semibold">2. Configure a service</h3>
-                  <p className="mb-0 mt-1.5 text-xs leading-[17px] text-ownlayer-muted">
-                    Review the source inspection and register its runtime.
-                  </p>
-                </div>
-                <Link
-                  className="secondary-button min-h-11 min-w-[158px] max-[760px]:w-full"
-                  href={`/dashboard/projects/${projectId}/services`}
-                >
-                  Open services
-                </Link>
-              </li>
-              <li className="flex min-h-14 items-center justify-between gap-4 border-b border-ownlayer-border py-[10px] max-[760px]:items-start max-[760px]:flex-col">
-                <div>
-                  <h3 className="m-0 text-[13px] font-semibold">3. Verify your servers</h3>
-                  <p className="mb-0 mt-1.5 text-xs leading-[17px] text-ownlayer-muted">
-                    Register and verify separate development and production VPS.
-                  </p>
-                </div>
-                <Link
-                  className="secondary-button min-h-11 min-w-[158px] max-[760px]:w-full"
-                  href={`/dashboard/projects/${projectId}/infrastructure`}
-                >
-                  Infrastructure
-                </Link>
-              </li>
-            </ol>
-            <div className="my-[14px] grid gap-1.5 rounded-md bg-ownlayer-surface-raised px-[14px] py-3 text-xs">
-              <strong className="text-ownlayer-brand">Before hosting setup</strong>
-              <p className="m-0 leading-[18px] text-ownlayer-muted">
-                A completed source inspection, service and two verified customer servers are required.
-              </p>
-            </div>
-            <button className="primary-button" type="button" onClick={() => setShowBlueprint(true)}>
-              Continue to blueprint
-            </button>
-            {isSampleWorkspaceEnabled() && (
-              <div className="mt-3 flex flex-wrap gap-2 border-t border-ownlayer-border pt-3">
-                <span className="w-full text-xs text-ownlayer-muted">Preview later workflow frames</span>
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setSampleFrame("configuration-approval")}
-                >
-                  Configuration approval
-                </button>
-                <button
-                  className="secondary-button"
-                  type="button"
-                  onClick={() => setSampleFrame("production-approval")}
-                >
-                  Production approval
-                </button>
-              </div>
-            )}
-          </section>
-          <aside
-            className="m-0 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-6 max-[760px]:p-4 [&>h2]:m-0 [&>h2]:text-[17px] [&>h2]:font-semibold [&>p]:mt-3 [&>p]:text-[13px] [&>p]:leading-[19px] [&>p]:text-ownlayer-muted [&>dl]:mt-[14px]"
-            aria-labelledby="project-context-heading"
-          >
-            <h2 id="project-context-heading">Project context</h2>
-            <p>Ownlayer prepares infrastructure you already control.</p>
-            <dl>
-              <div>
-                <dt className="text-[11px] text-ownlayer-muted">Project</dt>
-                <dd className="m-0 text-[13px]">{project?.name ?? "Project"}</dd>
-              </div>
-              <div>
-                <dt className="text-[11px] text-ownlayer-muted">Hosting</dt>
-                <dd className="m-0 text-[13px]">
-                  {servers.find((server) => server.status === "verified")?.name ?? "Customer VPS"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[11px] text-ownlayer-muted">Delivery</dt>
-                <dd className="m-0 text-[13px]">{services.length ? "GitHub Actions" : "Not configured"}</dd>
-              </div>
-              <div>
-                <dt className="text-[11px] text-ownlayer-muted">Configuration</dt>
-                <dd className="m-0 text-[13px]">Not reviewed</dd>
-              </div>
-            </dl>
-          </aside>
-        </div>
+        <HostingPrerequisites
+          projectId={projectId}
+          projectName={project?.name ?? "Project"}
+          servers={servers}
+          serviceCount={services.length}
+          sampleMode={sampleMode}
+          onContinue={() => setShowBlueprint(true)}
+          onSampleFrame={setSampleFrame}
+        />
       ) : (
         <>
           {blueprintSelectionStep && (
@@ -912,298 +674,37 @@ export function HostingSetup() {
             </div>
           )}
           {architectureReviewStep && (
-            <div className="grid grid-cols-[minmax(0,720px)_minmax(280px,352px)] items-start gap-6 max-[1100px]:grid-cols-1">
-              <section className="panel m-0 grid gap-3 p-[18px]" aria-labelledby="architecture-review-title">
-                <div className="grid gap-[14px] rounded-xl border border-ownlayer-border bg-ownlayer-subtle p-[18px]">
-                  <h2 className="m-0 text-lg" id="architecture-review-title">
-                    Customer-owned delivery
-                  </h2>
-                  <div className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-2">
-                    <div className="grid min-h-[74px] min-w-0 content-center gap-[5px] rounded-xl border border-ownlayer-border bg-ownlayer-surface p-3">
-                      <strong>Repository</strong>
-                      <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-ownlayer-muted">
-                        {selectedRepository?.provider === "github"
-                          ? `GitHub · ${selectedRepository.default_branch}`
-                          : (selectedRepository?.slug ?? "Connected source")}
-                      </span>
-                    </div>
-                    <span className="text-center text-xl text-ownlayer-muted" aria-hidden="true">
-                      →
-                    </span>
-                    <div className="grid min-h-[74px] min-w-0 content-center gap-[5px] rounded-xl border border-ownlayer-border bg-ownlayer-surface p-3">
-                      <strong>Build</strong>
-                      <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-ownlayer-muted">
-                        {selectedRepository?.provider === "github" ? "GitHub Actions" : "Connected workflow"}
-                      </span>
-                    </div>
-                    <span className="text-center text-xl text-ownlayer-muted" aria-hidden="true">
-                      →
-                    </span>
-                    <div className="grid min-h-[74px] min-w-0 content-center gap-[5px] rounded-xl border border-ownlayer-border bg-ownlayer-surface p-3">
-                      <strong>Hosts</strong>
-                      <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-ownlayer-muted">
-                        {verifiedServers.length} verified VPS
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    {
-                      label: "Development",
-                      serverId: developmentServerId,
-                      domain: developmentDomain,
-                      delivery: "Automatic delivery",
-                    },
-                    {
-                      label: "Production",
-                      serverId: productionServerId,
-                      domain: productionDomain,
-                      delivery: "Separate approval",
-                    },
-                  ].map((environment) => {
-                    const server = servers.find((item) => item.server_id === environment.serverId);
-                    return (
-                      <section
-                        key={environment.label}
-                        className="grid min-w-0 gap-2 rounded-xl border border-ownlayer-border bg-ownlayer-subtle p-4"
-                      >
-                        <h3>{environment.label}</h3>
-                        <p className="m-0 break-words text-[13px] text-ownlayer-muted">
-                          {environment.domain || "Domain not configured"}
-                        </p>
-                        <span className="justify-self-start rounded-md bg-ownlayer-success-subtle px-2 py-[7px] text-xs text-ownlayer-success">
-                          ✓ Verified server
-                        </span>
-                        <strong className="text-[13px]">{environment.delivery}</strong>
-                        {server && <small className="text-[11px] text-ownlayer-muted">{server.name}</small>}
-                      </section>
-                    );
-                  })}
-                </div>
-                <aside className="grid gap-[6px] rounded-lg bg-ownlayer-info-subtle p-[14px] text-[13px]">
-                  <strong className="text-ownlayer-info">Review in GitHub before deployment</strong>
-                  <p className="m-0 leading-[1.4]">
-                    Ownlayer creates a configuration pull request. It does not apply the proposed changes
-                    automatically.
-                  </p>
-                </aside>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    className="primary-button"
-                    onClick={() => void publishConfiguration()}
-                    disabled={busy || !canManage}
-                  >
-                    Create configuration PR
-                  </button>
-                  <button className="secondary-button" type="button" onClick={() => setShowBlueprint(true)}>
-                    Back
-                  </button>
-                </div>
-              </section>
-              <aside className="panel m-0 grid gap-3 p-6">
-                <h2 className="m-0 text-lg">Configuration summary</h2>
-                <p>Selected blueprint details.</p>
-                {[
-                  ["Repository", selectedRepository?.slug ?? "Connected repository"],
-                  [
-                    "Runtime",
-                    selectedService
-                      ? `${selectedService.specification.service_name} · ${selectedService.specification.port} · customer VPS`
-                      : "Registered service · customer VPS",
-                  ],
-                  [
-                    "Revision",
-                    (sourcePreparation?.inspection?.commit_sha ?? onboarding?.source_commit_sha)?.slice(
-                      0,
-                      7,
-                    ) ?? "Verified source",
-                  ],
-                  [
-                    "Delivery",
-                    selectedRepository?.provider === "github"
-                      ? "GitHub Actions"
-                      : "Connected provider workflow",
-                  ],
-                ].map(([label, value]) => (
-                  <div className="grid gap-1 border-t border-ownlayer-border pt-3" key={label}>
-                    <span className="text-xs text-ownlayer-muted">{label}</span>
-                    <strong className="break-words text-sm font-medium">{value}</strong>
-                  </div>
-                ))}
-              </aside>
-            </div>
+            <HostingArchitectureReview
+              repository={selectedRepository}
+              service={selectedService}
+              revision={sourcePreparation?.inspection?.commit_sha ?? onboarding?.source_commit_sha}
+              servers={servers}
+              developmentServerId={developmentServerId}
+              productionServerId={productionServerId}
+              developmentDomain={developmentDomain}
+              productionDomain={productionDomain}
+              busy={busy}
+              canManage={canManage}
+              onPublish={() => void publishConfiguration()}
+              onBack={() => setShowBlueprint(true)}
+            />
           )}
           {configurationStep && (
-            <>
-              <section
-                id="hosting-step-launch"
-                className="panel settings-panel m-0 scroll-mt-6"
-                aria-labelledby="configuration-title"
-              >
-                <header className="panel-heading">
-                  <div>
-                    <div className="eyebrow">STEP 5 / LAUNCH</div>
-                    <h2 id="configuration-title">Configuration pull request</h2>
-                    <p>
-                      Ownlayer creates a pull request in your connected repository. Review and merge it in
-                      GitHub; deployment configuration is not applied automatically.
-                    </p>
-                  </div>
-                </header>
-                {onboarding?.configuration_pull_request_url && (
-                  <p>
-                    <a href={onboarding.configuration_pull_request_url} target="_blank" rel="noreferrer">
-                      Open configuration pull request ↗
-                    </a>
-                  </p>
-                )}
-                {stage === "blueprint_selected" && (
-                  <button
-                    className="primary-button"
-                    disabled={busy || !canManage}
-                    onClick={() => void publishConfiguration()}
-                  >
-                    {busy ? "Publishing…" : "Create configuration pull request"}
-                  </button>
-                )}
-                {["configuration_proposed", "configuration_accepted", "delivery_configured"].includes(
-                  stage,
-                ) && (
-                  <div className="request-form">
-                    <button
-                      className="secondary-button"
-                      disabled={busy}
-                      onClick={() => void refreshPullRequest()}
-                    >
-                      {busy ? "Checking…" : "Refresh GitHub review status"}
-                    </button>
-                    {pullRequest && (
-                      <>
-                        <p role="status">
-                          Pull request #{pullRequest.pull_request_number} ·{" "}
-                          {pullRequest.merged ? "Merged" : pullRequest.state} ·{" "}
-                          {pullRequest.approved_review_count} approvals ·{" "}
-                          {pullRequest.current_proposal_revision ? "Current proposal" : "Proposal changed"}
-                        </p>
-                        <dl className="mt-[14px] grid gap-[10px] border-t border-ownlayer-border pt-[14px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-right">
-                          <div>
-                            <dt>Branch</dt>
-                            <dd className="mono">{pullRequest.head_branch}</dd>
-                          </div>
-                          <div>
-                            <dt>Current commit</dt>
-                            <dd className="mono">{pullRequest.head_commit_sha}</dd>
-                          </div>
-                          <div>
-                            <dt>Updated</dt>
-                            <dd>
-                              <time dateTime={pullRequest.updated_at}>
-                                {new Date(pullRequest.updated_at).toLocaleString()}
-                              </time>
-                            </dd>
-                          </div>
-                        </dl>
-                      </>
-                    )}
-                    {stage === "configuration_proposed" && (
-                      <button
-                        className="primary-button"
-                        disabled={
-                          busy || !pullRequest?.merged || !pullRequest.current_proposal_revision || !canManage
-                        }
-                        onClick={() => void acceptConfiguration()}
-                      >
-                        Accept merged configuration
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
-              {deliveryStep && (
-                <section
-                  id="hosting-delivery-status"
-                  className="panel settings-panel m-0 scroll-mt-6"
-                  aria-labelledby="delivery-title"
-                >
-                  <header className="panel-heading">
-                    <div>
-                      <div className="eyebrow">STEP 5 / DELIVERY</div>
-                      <h2 id="delivery-title">Configure GitHub environments</h2>
-                      <p>
-                        After the configuration pull request is merged, Ownlayer configures development and
-                        production environments. Production delivery requires at least one reviewer.
-                      </p>
-                    </div>
-                  </header>
-                  {deliveryConfigured ? (
-                    <>
-                      <p className="tag">GitHub delivery environments configured</p>
-                      <dl className="mt-[14px] grid gap-[10px] border-t border-ownlayer-border pt-[14px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-right">
-                        <div>
-                          <dt>Development server preparation</dt>
-                          <dd>
-                            {onboarding?.development_server_configuration_status?.replaceAll("_", " ") ??
-                              "Not reported"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Production server preparation</dt>
-                          <dd>
-                            {onboarding?.production_server_configuration_status?.replaceAll("_", " ") ??
-                              "Not reported"}
-                          </dd>
-                        </div>
-                        {onboarding?.development_server_configuration_operation_id && (
-                          <div>
-                            <dt>Development operation</dt>
-                            <dd className="mono">
-                              {onboarding.development_server_configuration_operation_id}
-                            </dd>
-                          </div>
-                        )}
-                        {onboarding?.production_server_configuration_operation_id && (
-                          <div>
-                            <dt>Production operation</dt>
-                            <dd className="mono">
-                              {onboarding.production_server_configuration_operation_id}
-                            </dd>
-                          </div>
-                        )}
-                      </dl>
-                    </>
-                  ) : (
-                    <form
-                      className="request-form"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void setupDelivery();
-                      }}
-                    >
-                      <label>
-                        Production GitHub reviewer account IDs
-                        <input
-                          required
-                          value={reviewerIds}
-                          onChange={(event) => setReviewerIds(event.target.value)}
-                          placeholder="12345678, 87654321"
-                        />
-                      </label>
-                      <span className="field-hint">
-                        Enter GitHub numeric account IDs separated by commas. Reviewer lookup is not available
-                        in the here.
-                      </span>
-                      <button
-                        className="primary-button"
-                        disabled={busy || !canManage || stage !== "configuration_accepted"}
-                      >
-                        {busy ? "Configuring…" : "Configure delivery environments"}
-                      </button>
-                    </form>
-                  )}
-                </section>
-              )}
-            </>
+            <HostingLaunchConfiguration
+              onboarding={onboarding}
+              stage={stage}
+              pullRequest={pullRequest}
+              deliveryStep={deliveryStep}
+              deliveryConfigured={deliveryConfigured}
+              canManage={canManage}
+              busy={busy}
+              reviewerIds={reviewerIds}
+              onReviewerIdsChange={setReviewerIds}
+              onPublish={() => void publishConfiguration()}
+              onRefreshReview={() => void refreshPullRequest()}
+              onAccept={() => void acceptConfiguration()}
+              onConfigureDelivery={() => void setupDelivery()}
+            />
           )}
         </>
       )}

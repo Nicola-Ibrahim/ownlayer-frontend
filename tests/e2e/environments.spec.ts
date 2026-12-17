@@ -35,6 +35,7 @@ test("environments separate persistent targets and temporary previews using back
     csrf_token: "fixture-token",
     principal: { user_id: userId, session_id: "e6a979c5-398c-41d4-8e36-9a9fc91ca7d1" },
   };
+  let projectCreated = false;
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -47,7 +48,11 @@ test("environments separate persistent targets and temporary previews using back
         body: JSON.stringify({ user_id: userId, username: "owner", display_name: null }),
       });
     } else if (path === "/api/v1/projects") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([project]) });
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(projectCreated ? [project] : []),
+      });
     } else if (path === "/api/v1/organizations") {
       await route.fulfill({
         status: 200,
@@ -62,6 +67,10 @@ test("environments separate persistent targets and temporary previews using back
           },
         ]),
       });
+    } else if (path === `/api/v1/organizations/${organizationId}/projects` && request.method() === "POST") {
+      expect(request.postDataJSON()).toEqual({ name: "Customer App" });
+      projectCreated = true;
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(project) });
     } else if (path === `/api/v1/projects/${projectId}/members`) {
       await route.fulfill({
         status: 200,
@@ -94,13 +103,20 @@ test("environments separate persistent targets and temporary previews using back
     }
   });
 
-  await page.goto(`/dashboard/projects/${projectId}/environments`);
+  await page.goto("/dashboard/projects/new");
+  await page.getByLabel("Project name").fill("Customer App");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/integrations$`), {
+    timeout: 15_000,
+  });
+  await page.getByRole("link", { name: "Environments" }).click();
   await expect(page.getByRole("heading", { name: "Environments" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "PostgreSQL / persistent storage" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Development", exact: true })).toBeVisible();
   await expect(page.getByText("Environment actions")).toHaveCount(0);
   await expect(page.getByText("app.example.com")).toBeVisible();
-  await page.goto(`/dashboard/projects/${projectId}/settings`);
+  await page.getByRole("link", { name: "Settings & access" }).click();
+  await page.getByRole("button", { name: "← General settings" }).click();
   await page.getByRole("tab", { name: "Environments" }).click();
   await expect(page.getByRole("tab", { name: "Environments" })).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/tab=environments/);

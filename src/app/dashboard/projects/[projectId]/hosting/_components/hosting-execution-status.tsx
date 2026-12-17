@@ -144,7 +144,7 @@ export function HostingExecutionStatus({
           <h2 className="mb-2 text-[18px] font-semibold leading-[1.35]">
             Delivery environment configuration
           </h2>
-          <div className="grid">
+          <div className="grid gap-0">
             <StatusRow
               title="Configuration pull request"
               description={

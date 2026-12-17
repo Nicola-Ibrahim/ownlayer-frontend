@@ -14,15 +14,14 @@ import type {
   Deployment,
 } from "@/lib/api/contracts";
 import { ManagedDelivery } from "./managed-delivery";
+import { hasProjectAdminAccess } from "@/lib/project-access";
+import { StatusBadge, statusBadgeVariant } from "@/components/ui/status-badge";
 type Tab = "workflows" | "runs" | "deployments";
 
 export function DeliveryDashboard() {
   const { project, principal } = useWorkspace();
   const projectId = project?.project_id ?? "";
-  const isProjectAdmin =
-    principal?.memberships.some(
-      (membership) => membership.project_id === projectId && membership.role === "admin",
-    ) ?? false;
+  const isProjectAdmin = hasProjectAdminAccess(project, principal);
   const [repositories, setRepositories] = useState<Repository[]>([]);
   const [selectedRepositoryId, setSelectedRepositoryId] = useState("");
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
@@ -42,7 +41,9 @@ export function DeliveryDashboard() {
     () => repositories.find((item) => item.id === selectedRepositoryId),
     [repositories, selectedRepositoryId],
   );
-  const canDispatch = isProjectAdmin || repository?.capabilities?.can_dispatch_workflows === true;
+  const canDispatch = repository?.capabilities
+    ? repository.capabilities.can_dispatch_workflows
+    : isProjectAdmin;
 
   const loadRepositories = useCallback(
     async (signal?: AbortSignal) => {
@@ -389,12 +390,13 @@ export function DeliveryDashboard() {
                                   </Link>
                                 </td>
                                 <td>
-                                  <span
-                                    className={`status ${run.conclusion === "success" ? "status-green" : run.conclusion === "failure" ? "status-red" : "status-blue"}`}
+                                  <StatusBadge
+                                    variant="resource"
+                                    status={statusBadgeVariant(run.conclusion ?? run.status)}
                                   >
                                     {run.status}
                                     {run.conclusion ? ` · ${run.conclusion}` : ""}
-                                  </span>
+                                  </StatusBadge>
                                 </td>
                                 <td>{run.branch}</td>
                                 <td className="mono">{run.commit_sha.slice(0, 8)}</td>

@@ -67,6 +67,19 @@ function identityFixtureResponse(pathname: string): { value: unknown; status?: n
   return null;
 }
 
+async function setTheme(page: import("@playwright/test").Page, theme: "dark" | "light") {
+  if ((await page.locator("html").getAttribute("data-theme")) !== theme) {
+    await page.getByRole("button", { name: `Switch to ${theme} theme` }).click();
+  }
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+}
+
+async function expectNoHorizontalOverflow(page: import("@playwright/test").Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
+}
+
 test("optional Terraform stays unavailable when the backend omits its feature-gated routes", async ({
   page,
 }) => {
@@ -98,6 +111,7 @@ test("optional Terraform stays unavailable when the backend omits its feature-ga
 test("enabled Terraform requires AWS charge acknowledgement and applies only the reviewed plan", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   let connectionCreated = false;
   let stackCreated = false;
   let planRequested = false;
@@ -169,6 +183,10 @@ test("enabled Terraform requires AWS charge acknowledgement and applies only the
   await expect(page.getByRole("heading", { name: "AWS Terraform" })).toBeVisible();
   await page.getByRole("button", { name: "Open AWS Terraform" }).click();
   await expect(page.getByRole("heading", { name: "Connect AWS role" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "light");
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "dark");
   await expect(page.getByRole("heading", { name: "Customer AWS account" })).toBeVisible();
   await expect(
     page.getByText("AWS Terraform · Available only when enabled for this Ownlayer deployment."),
@@ -184,6 +202,10 @@ test("enabled Terraform requires AWS charge acknowledgement and applies only the
   await page.getByRole("button", { name: "Verify AWS connection" }).click();
   await expect(page.getByText(/AWS account 123456789012 verified/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Prepare infrastructure stack" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "light");
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "dark");
   await expect(page.getByRole("heading", { name: "Versioned blueprint" })).toBeVisible();
   await expect(page.getByText("✓ AWS verified")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Fixed blueprint" })).toBeVisible();
@@ -208,6 +230,10 @@ test("enabled Terraform requires AWS charge acknowledgement and applies only the
   await page.getByRole("button", { name: "Register Terraform stack" }).click();
   await expect(page.getByRole("heading", { name: "fixture-stack" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Registered stack" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "light");
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "dark");
   await expect(
     page.getByText("Registration stores the versioned blueprint. It does not create cloud resources yet."),
   ).toBeVisible();
@@ -223,15 +249,25 @@ test("enabled Terraform requires AWS charge acknowledgement and applies only the
   await expect(page.getByText("1 to add")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sanitized plan summary" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Approval details" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "light");
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "dark");
   await expect(page.getByLabel("Plan digest (shortened)")).toBeVisible();
   const approve = page.getByRole("button", { name: "Approve and apply" });
   await expect(approve).toBeDisabled();
   await page.getByLabel("I acknowledge AWS charges may apply.").check();
   await expect(approve).toBeEnabled();
   await approve.click();
+  const approvalDialog = page.getByRole("alertdialog");
+  await expect(approvalDialog).toBeVisible();
+  await approvalDialog.getByRole("button", { name: "Approve and apply" }).click();
   await expect(page.getByRole("heading", { name: "Terraform apply status" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Apply operation" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Customer-owned resources" })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await setTheme(page, "light");
+  await expectNoHorizontalOverflow(page);
   expect(planRequested).toBe(true);
   expect(planApproved).toBe(true);
   expect(approvalRequestBody).toEqual({

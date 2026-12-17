@@ -290,7 +290,7 @@ test("project overview shows backend environments, infrastructure, releases and 
   await expect(page.getByRole("heading", { name: "Invite an existing Ownlayer account" })).toBeVisible();
   await page.getByLabel("Account ID").fill("72ed52cb-b1ec-4dfb-86a3-4f20d41211ea");
   await page.getByRole("button", { name: "Send invitation" }).click();
-  await expect(page.getByRole("status")).toContainText("Invitation sent");
+  await expect(page.getByText(/^Invitation sent\./)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pending invitations" })).toBeVisible();
   const acceptRequest = page.waitForRequest(
     (request) =>
@@ -303,7 +303,7 @@ test("project overview shows backend environments, infrastructure, releases and 
   await acceptRequest;
   await expect(page.getByRole("heading", { name: "Pending invitations" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Management disconnection" })).toBeVisible();
-  await page.getByRole("link", { name: "General settings" }).click();
+  await page.getByRole("button", { name: "← General settings" }).click();
   await expect(page.getByRole("heading", { name: "Project settings" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Project information" })).toBeVisible();
 });

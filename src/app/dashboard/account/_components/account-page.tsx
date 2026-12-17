@@ -1,14 +1,18 @@
 "use client";
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
-import "./account-presentation.module.css";
+import "./account-presentation.css";
 import { useState } from "react";
 import IdentityAdministration from "@/app/dashboard/_components/identity/administration";
-import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { useWorkspace } from "@/providers/workspace-provider";
 import AccountProfile from "@/app/dashboard/_components/identity/account-profile";
+
+function redirectToLogin() {
+  const next = `${window.location.pathname}${window.location.search}`;
+  window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+}
+
 export function AccountPage({ members = false }: { members?: boolean }) {
   const { principal, project, refresh } = useWorkspace();
-  const onBusyChange = () => {};
   const [activeTab, setActiveTab] = useState<"profile" | "sessions">("profile");
 
   if (!principal) return null;
@@ -19,17 +23,8 @@ export function AccountPage({ members = false }: { members?: boolean }) {
           key={`${principal.session_id}:${project?.project_id ?? "none"}`}
           principal={principal}
           project={project}
-          parentBusy={false}
-          isStaleRequest={isStaleRequest}
-          getApiGeneration={apiGeneration}
-          isApiGenerationCurrent={isApiGenerationCurrent}
-          onSessionEnded={(message) => {
-            void message;
-            const next = `${window.location.pathname}${window.location.search}`;
-            window.location.assign(`/login?next=${encodeURIComponent(next)}`);
-          }}
+          onSessionEnded={redirectToLogin}
           onIdentityChanged={refresh}
-          onMutationBusyChange={onBusyChange}
           section="members"
         />
       </div>
@@ -83,17 +78,8 @@ export function AccountPage({ members = false }: { members?: boolean }) {
             key={`${principal.session_id}:${project?.project_id ?? "none"}:${activeTab}`}
             principal={principal}
             project={project}
-            parentBusy={false}
-            isStaleRequest={isStaleRequest}
-            getApiGeneration={apiGeneration}
-            isApiGenerationCurrent={isApiGenerationCurrent}
-            onSessionEnded={(message) => {
-              void message;
-              const next = `${window.location.pathname}${window.location.search}`;
-              window.location.assign(`/login?next=${encodeURIComponent(next)}`);
-            }}
+            onSessionEnded={redirectToLogin}
             onIdentityChanged={refresh}
-            onMutationBusyChange={onBusyChange}
             section={identitySection}
           />
         )}

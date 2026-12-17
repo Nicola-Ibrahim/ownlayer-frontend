@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isStaleRequest } from "@/lib/api/client";
 import {
   cancelBuild,
@@ -24,24 +24,16 @@ import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { getProjectOnboarding } from "@/lib/api/repositories";
 import { useWorkspace } from "@/providers/workspace-provider";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
+import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { BuildHistory } from "./build-history";
+import { DeploymentHistory } from "./deployment-history";
+import { useEventFollowers, type EventFollower } from "./use-event-followers";
 
 const activeBuildStatuses = new Set(["queued", "running"]);
 const activeDeploymentStatuses = new Set(["requested", "deploying", "verifying"]);
 const terminal = (status: string) => !activeBuildStatuses.has(status);
 const deploymentTerminal = (status: string) => !activeDeploymentStatuses.has(status);
-const wait = (signal: AbortSignal, delay: number) =>
-  new Promise<void>((resolve) => {
-    const timer = window.setTimeout(resolve, delay);
-    signal.addEventListener(
-      "abort",
-      () => {
-        window.clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
 
 export function ManagedDelivery({
   repository,
@@ -50,6 +42,7 @@ export function ManagedDelivery({
   repository: ProjectRepository;
   isProjectAdmin: boolean;
 }) {
+  const { confirm, confirmationDialog } = useConfirmationDialog();
   const { project } = useWorkspace();
   const sampleMode = isSampleWorkspaceEnabled();
   const projectId = project?.project_id ?? "";
@@ -70,7 +63,6 @@ export function ManagedDelivery({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const streamControllers = useRef(new Map<string, AbortController>());
   const controlsRef = useRef<HTMLDetailsElement>(null);
   const currentUserRole = repository.capabilities?.role;
   const selectedService = services.find((item) => item.service_id === serviceId);
@@ -89,6 +81,70 @@ export function ManagedDelivery({
     .filter((item) => activeDeploymentStatuses.has(item.status))
     .map((item) => item.id)
     .join(",");
+  const buildFollowers = useMemo<EventFollower<Build>[]>(
+    () =>
+      activeBuildIds
+        .split(",")
+        .filter(Boolean)
+        .map((buildId) => ({
+          key: `${projectId}:${repositoryId}:build:${buildId}`,
+          connect: (signal, onEvent, lastEventId) =>
+            streamBuildEvents(projectId, repositoryId, buildId, signal, onEvent, lastEventId),
+          reconcile: (signal) => getBuild(projectId, repositoryId, buildId, signal),
+          parseSnapshot: (event) => {
+            if (event.type !== "build.snapshot" && event.type !== "build.terminal") return null;
+            try {
+              const snapshot = JSON.parse(event.data) as Build;
+              return snapshot.id === buildId ? snapshot : null;
+            } catch {
+              return null;
+            }
+          },
+          applySnapshot: (snapshot) =>
+            setBuilds((current) => current.map((item) => (item.id === buildId ? snapshot : item))),
+          isTerminal: (snapshot) => terminal(snapshot.status),
+        })),
+    [activeBuildIds, projectId, repositoryId],
+  );
+  const deploymentFollowers = useMemo<EventFollower<ManagedDeployment>[]>(
+    () =>
+      activeDeploymentIds
+        .split(",")
+        .filter(Boolean)
+        .map((deploymentId) => ({
+          key: `${projectId}:${repositoryId}:deployment:${deploymentId}`,
+          connect: (signal, onEvent, lastEventId) =>
+            streamManagedDeploymentEvents(
+              projectId,
+              repositoryId,
+              deploymentId,
+              signal,
+              onEvent,
+              lastEventId,
+            ),
+          reconcile: async (signal) =>
+            (await listManagedDeployments(projectId, repositoryId, signal)).find(
+              (item) => item.id === deploymentId,
+            ) ?? null,
+          parseSnapshot: (event) => {
+            if (event.type !== "deployment.snapshot" && event.type !== "deployment.terminal") return null;
+            try {
+              const snapshot = JSON.parse(event.data) as ManagedDeployment;
+              return snapshot.id === deploymentId ? snapshot : null;
+            } catch {
+              return null;
+            }
+          },
+          applySnapshot: (snapshot) =>
+            setManagedDeployments((current) =>
+              current.map((item) => (item.id === deploymentId ? snapshot : item)),
+            ),
+          isTerminal: (snapshot) => deploymentTerminal(snapshot.status),
+        })),
+    [activeDeploymentIds, projectId, repositoryId],
+  );
+  useEventFollowers(buildFollowers, !sampleMode);
+  useEventFollowers(deploymentFollowers, !sampleMode);
   const successfulBuilds = builds.filter(
     (item) => item.status === "succeeded" && item.service_id === serviceId,
   );
@@ -110,9 +166,9 @@ export function ManagedDelivery({
       .map((item) => ({
         id: item.id,
         label:
-          sampleMode && item.status === "requested"
+          item.status === "requested"
             ? "Approval required"
-            : sampleMode && item.status === "deploying"
+            : item.status === "deploying"
               ? "Running"
               : item.status,
         status: item.status,
@@ -198,155 +254,6 @@ export function ManagedDelivery({
     return () => controller.abort();
   }, [outputDeploymentGeneration, outputDeploymentId, projectId, repositoryId]);
 
-  useEffect(() => {
-    if (sampleMode) return;
-    const controllers = streamControllers.current;
-    const activeBuilds = activeBuildIds ? activeBuildIds.split(",").map((id) => ({ id })) : [];
-    for (const [key, controller] of controllers) {
-      if (key.startsWith("build:") && !activeBuilds.some((item) => `build:${item.id}` === key)) {
-        controller.abort();
-        controllers.delete(key);
-      }
-    }
-    for (const build of activeBuilds) {
-      const key = `build:${build.id}`;
-      if (controllers.has(key)) continue;
-      const controller = new AbortController();
-      controllers.set(key, controller);
-      void (async () => {
-        let lastEventId: string | undefined;
-        let failures = 0;
-        while (!controller.signal.aborted && failures < 3) {
-          try {
-            await streamBuildEvents(
-              projectId,
-              repositoryId,
-              build.id,
-              controller.signal,
-              (event) => {
-                if (event.id) lastEventId = event.id;
-                if (event.type !== "build.snapshot" && event.type !== "build.terminal") return;
-                try {
-                  const snapshot = JSON.parse(event.data) as Build;
-                  if (snapshot.id === build.id)
-                    setBuilds((current) => current.map((item) => (item.id === build.id ? snapshot : item)));
-                } catch {
-                  /* Refresh reconciles incomplete event payloads. */
-                }
-              },
-              lastEventId,
-            );
-            if (controller.signal.aborted) return;
-            const latest = await getBuild(projectId, repositoryId, build.id, controller.signal);
-            setBuilds((current) => current.map((item) => (item.id === build.id ? latest : item)));
-            if (terminal(latest.status)) return;
-          } catch (cause) {
-            if (controller.signal.aborted || isStaleRequest(cause)) return;
-            try {
-              const latest = await getBuild(projectId, repositoryId, build.id, controller.signal);
-              setBuilds((current) => current.map((item) => (item.id === build.id ? latest : item)));
-              if (terminal(latest.status)) return;
-            } catch {
-              /* Reconnect and reconcile again with bounded backoff. */
-            }
-            failures += 1;
-            if (failures < 3) await wait(controller.signal, Math.min(1000 * 2 ** failures, 8000));
-          }
-        }
-      })().finally(() => {
-        if (controllers.get(key) === controller) controllers.delete(key);
-      });
-    }
-    return () => {
-      for (const [key, controller] of [...controllers]) {
-        if (key.startsWith("build:")) {
-          controller.abort();
-          controllers.delete(key);
-        }
-      }
-    };
-  }, [activeBuildIds, projectId, repositoryId, sampleMode]);
-
-  useEffect(() => {
-    if (sampleMode) return;
-    const controllers = streamControllers.current;
-    const activeDeployments = activeDeploymentIds ? activeDeploymentIds.split(",").map((id) => ({ id })) : [];
-    for (const [key, controller] of controllers) {
-      if (
-        key.startsWith("deployment:") &&
-        !activeDeployments.some((item) => `deployment:${item.id}` === key)
-      ) {
-        controller.abort();
-        controllers.delete(key);
-      }
-    }
-    for (const deployment of activeDeployments) {
-      const key = `deployment:${deployment.id}`;
-      if (controllers.has(key)) continue;
-      const controller = new AbortController();
-      controllers.set(key, controller);
-      void (async () => {
-        let lastEventId: string | undefined;
-        let failures = 0;
-        while (!controller.signal.aborted && failures < 3) {
-          try {
-            await streamManagedDeploymentEvents(
-              projectId,
-              repositoryId,
-              deployment.id,
-              controller.signal,
-              (event) => {
-                if (event.id) lastEventId = event.id;
-                if (event.type !== "deployment.snapshot" && event.type !== "deployment.terminal") return;
-                try {
-                  const snapshot = JSON.parse(event.data) as ManagedDeployment;
-                  if (snapshot.id === deployment.id)
-                    setManagedDeployments((current) =>
-                      current.map((item) => (item.id === deployment.id ? snapshot : item)),
-                    );
-                } catch {
-                  /* Refresh reconciles incomplete event payloads. */
-                }
-              },
-              lastEventId,
-            );
-            if (controller.signal.aborted) return;
-            const latest = (await listManagedDeployments(projectId, repositoryId, controller.signal)).find(
-              (item) => item.id === deployment.id,
-            );
-            if (latest) {
-              setManagedDeployments((current) =>
-                current.map((item) => (item.id === deployment.id ? latest : item)),
-              );
-              if (deploymentTerminal(latest.status)) return;
-            }
-          } catch (cause) {
-            if (controller.signal.aborted || isStaleRequest(cause)) return;
-            failures += 1;
-            if (failures < 3) await wait(controller.signal, Math.min(1000 * 2 ** failures, 8000));
-          }
-        }
-      })().finally(() => {
-        if (controllers.get(key) === controller) controllers.delete(key);
-      });
-    }
-    return () => {
-      for (const [key, controller] of [...controllers]) {
-        if (key.startsWith("deployment:")) {
-          controller.abort();
-          controllers.delete(key);
-        }
-      }
-    };
-  }, [activeDeploymentIds, projectId, repositoryId, sampleMode]);
-
-  useEffect(() => {
-    const controllers = streamControllers.current;
-    return () => {
-      for (const controller of controllers.values()) controller.abort();
-    };
-  }, []);
-
   async function createBuild(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canMutate || !selectedService || !sourceRef.trim()) return;
@@ -374,11 +281,13 @@ export function ManagedDelivery({
   async function deploy(build: Build) {
     if (!canDeploy || !selectedService || !selectedEnvironment) return;
     const isProduction = selectedEnvironment.name === "production";
-    const confirmed = window.confirm(
-      isProduction
-        ? `Request production delivery of ${build.source_commit_sha.slice(0, 12)}? GitHub environment protection and configured reviewers may pause the deployment for approval.`
-        : `Request development delivery of ${build.source_commit_sha.slice(0, 12)}?`,
-    );
+    const confirmed = await confirm({
+      title: `Request ${isProduction ? "production" : "development"} delivery?`,
+      description: isProduction
+        ? `Deliver ${build.source_commit_sha.slice(0, 12)}. GitHub environment protection and configured reviewers may pause deployment for approval.`
+        : `Deliver ${build.source_commit_sha.slice(0, 12)} to the development environment.`,
+      confirmLabel: "Request delivery",
+    });
     if (!confirmed) return;
     setBusy(true);
     setError("");
@@ -404,9 +313,11 @@ export function ManagedDelivery({
     const production = environments.find((item) => item.name === "production");
     if (!production || !canMutate) return;
     if (
-      !window.confirm(
-        `Promote the exact successful development artifact ${deployment.source_commit_sha.slice(0, 12)} to production? GitHub reviewer protection may pause execution.`,
-      )
+      !(await confirm({
+        title: "Promote this deployment to production?",
+        description: `Promote the exact successful development artifact ${deployment.source_commit_sha.slice(0, 12)}. GitHub reviewer protection may pause execution.`,
+        confirmLabel: "Promote to production",
+      }))
     )
       return;
     setBusy(true);
@@ -418,6 +329,41 @@ export function ManagedDelivery({
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not promote the deployment");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retry(build: Build) {
+    setBusy(true);
+    setError("");
+    try {
+      await retryBuild(projectId, repositoryId, build.id);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Retry failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancel(build: Build) {
+    if (
+      !(await confirm({
+        title: "Cancel this build?",
+        description: "The build will stop if cancellation is still supported by its current state.",
+        confirmLabel: "Cancel build",
+        tone: "danger",
+      }))
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      await cancelBuild(projectId, repositoryId, build.id);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Cancellation failed");
     } finally {
       setBusy(false);
     }
@@ -453,6 +399,7 @@ export function ManagedDelivery({
 
   return (
     <div className="grid min-w-0 gap-5 max-[680px]:gap-4">
+      {confirmationDialog}
       <div className="flex min-h-[142px] flex-wrap items-start gap-4 max-[680px]:grid max-[680px]:min-h-0 max-[680px]:gap-3">
         {releaseDeployment && (
           <article
@@ -460,9 +407,7 @@ export function ManagedDelivery({
             aria-label="Latest release"
           >
             <h2 className="m-0 text-[17px] font-semibold leading-[22px] tracking-[-0.02em] text-ownlayer-text">
-              {sampleMode
-                ? "Release v1.2.0"
-                : `Release · ${project?.environments.find((item) => item.id === releaseDeployment.environment_id)?.name ?? "deployment"}`}
+              {`Release · ${project?.environments.find((item) => item.id === releaseDeployment.environment_id)?.name ?? "deployment"}`}
             </h2>
             <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
               Commit {releaseDeployment.source_commit_sha.slice(0, 7)} ·{" "}
@@ -533,9 +478,7 @@ export function ManagedDelivery({
           {outputDeployment ? `Operation ${outputDeployment.id.slice(0, 8)}` : "Execution output"}
         </h2>
         <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
-          {sampleMode
-            ? "Demo output · timestamps and explicit status labels · credentials redacted"
-            : "Deployment output · timestamps and explicit status labels · credentials redacted"}
+          Deployment output · timestamps and explicit status labels · credentials redacted
         </p>
         {summaryLogs &&
         outputDeployment &&
@@ -678,101 +621,15 @@ export function ManagedDelivery({
               </button>
             </form>
           )}
-          {builds.length ? (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Build</th>
-                    <th>Status</th>
-                    <th>Source revision</th>
-                    <th>Execution</th>
-                    <th>Artifact</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {builds.map((build) => (
-                    <tr key={build.id}>
-                      <td className="mono">
-                        {build.id.slice(0, 8)} · gen {build.generation}
-                      </td>
-                      <td>
-                        <span
-                          className={`status ${build.status === "succeeded" ? "status-green" : build.status === "failed" ? "status-red" : "status-blue"}`}
-                        >
-                          {build.status}
-                        </span>
-                      </td>
-                      <td className="mono">{build.source_commit_sha.slice(0, 12)}</td>
-                      <td>
-                        {build.execution_strategy === "hub_managed"
-                          ? "Ownlayer managed"
-                          : "Customer GitHub Actions"}
-                      </td>
-                      <td className="mono">{build.artifact_digest ?? "—"}</td>
-                      <td>
-                        <div className="actions">
-                          <button className="secondary-button" onClick={() => void showBuildLogs(build.id)}>
-                            Logs
-                          </button>
-                          {(build.status === "failed" || build.status === "cancelled") && canMutate && (
-                            <button
-                              className="secondary-button"
-                              disabled={busy}
-                              onClick={async () => {
-                                setBusy(true);
-                                try {
-                                  await retryBuild(projectId, repositoryId, build.id);
-                                  await refresh();
-                                } catch (cause) {
-                                  setError(cause instanceof Error ? cause.message : "Retry failed");
-                                } finally {
-                                  setBusy(false);
-                                }
-                              }}
-                            >
-                              Retry
-                            </button>
-                          )}
-                          {activeBuildStatuses.has(build.status) && canMutate && (
-                            <button
-                              className="secondary-button"
-                              disabled={busy}
-                              onClick={async () => {
-                                if (!window.confirm("Cancel this build?")) return;
-                                setBusy(true);
-                                try {
-                                  await cancelBuild(projectId, repositoryId, build.id);
-                                  await refresh();
-                                } catch (cause) {
-                                  setError(cause instanceof Error ? cause.message : "Cancellation failed");
-                                } finally {
-                                  setBusy(false);
-                                }
-                              }}
-                            >
-                              Cancel
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty-state">
-              No builds yet. Queue a build to create an immutable artifact from a resolved source revision.
-            </p>
-          )}
-          {buildLogs && (
-            <section aria-label="Build logs">
-              <h3>Build logs · generation {buildLogs.generation}</h3>
-              <pre className="log-output">{buildLogs.content || "No build output is available."}</pre>
-            </section>
-          )}
+          <BuildHistory
+            builds={builds}
+            logs={buildLogs}
+            canMutate={canMutate}
+            busy={busy}
+            onShowLogs={(buildId) => void showBuildLogs(buildId)}
+            onRetry={(build) => void retry(build)}
+            onCancel={(build) => void cancel(build)}
+          />
           <hr />
           <h3>Persistent environment delivery</h3>
           {onboardingStage !== "delivery_configured" && (
@@ -816,85 +673,16 @@ export function ManagedDelivery({
               </button>
             </div>
           )}
-          {managedDeployments.length ? (
-            <div className="table-scroll" id="managed-deployments">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Deployment</th>
-                    <th>Environment</th>
-                    <th>Status</th>
-                    <th>Source</th>
-                    <th>Endpoint</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {managedDeployments.map((deployment) => {
-                    const environment = project?.environments.find(
-                      (item) => item.id === deployment.environment_id,
-                    );
-                    return (
-                      <tr key={deployment.id}>
-                        <td className="mono">
-                          {deployment.id.slice(0, 8)} · gen {deployment.generation}
-                        </td>
-                        <td>{environment?.name ?? deployment.environment_id.slice(0, 8)}</td>
-                        <td>
-                          <span
-                            className={`status ${deployment.status === "ready" ? "status-green" : deployment.status === "failed" ? "status-red" : "status-blue"}`}
-                          >
-                            {deployment.status}
-                          </span>
-                        </td>
-                        <td className="mono">{deployment.source_commit_sha.slice(0, 12)}</td>
-                        <td>
-                          {deployment.endpoint ? (
-                            <a href={deployment.endpoint} target="_blank" rel="noreferrer">
-                              Open endpoint ↗
-                            </a>
-                          ) : (
-                            (deployment.failure_code ?? "—")
-                          )}
-                        </td>
-                        <td>
-                          <div className="actions">
-                            <button
-                              className="secondary-button"
-                              onClick={() => void showDeploymentLogs(deployment.id)}
-                            >
-                              Logs
-                            </button>
-                            {environment?.name === "development" && deployment.status === "ready" && (
-                              <button
-                                className="secondary-button"
-                                disabled={busy || !canMutate}
-                                onClick={() => void promote(deployment)}
-                              >
-                                Promote
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty-state">No Ownlayer managed deployments are recorded for this repository.</p>
-          )}
-          {deploymentLogs && (
-            <section aria-label="Deployment logs">
-              <h3>
-                Deployment logs · {selectedDeploymentId.slice(0, 8)} · generation {deploymentLogs.generation}
-              </h3>
-              <pre className="log-output">
-                {deploymentLogs.content || "No deployment output is available."}
-              </pre>
-            </section>
-          )}
+          <DeploymentHistory
+            deployments={managedDeployments}
+            environments={project?.environments ?? []}
+            logs={deploymentLogs}
+            selectedDeploymentId={selectedDeploymentId}
+            busy={busy}
+            canMutate={canMutate}
+            onShowLogs={(deploymentId) => void showDeploymentLogs(deploymentId)}
+            onPromote={(deployment) => void promote(deployment)}
+          />
           <p className="field-hint">
             Ownlayer managed deployment records are shown here. GitHub Actions deployment records remain in
             the Provider deployments tab above.

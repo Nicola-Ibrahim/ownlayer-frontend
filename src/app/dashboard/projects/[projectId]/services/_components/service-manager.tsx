@@ -1,40 +1,27 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { createProjectService, listProjectServices } from "@/lib/api/services";
-import type { DeploymentSpecification, ProjectService } from "@/lib/api/services";
+import { listProjectServices } from "@/lib/api/services";
+import type { ProjectService } from "@/lib/api/services";
 import { listRepositories } from "@/lib/api/repositories";
 import { getProjectOnboarding, getSourcePreparation } from "@/lib/api/repositories";
 import type { SourcePreparation } from "@/lib/api/repositories";
 import type { ProjectRepository } from "@/lib/api/contracts";
+import { ServiceConfigurationForm } from "./service-configuration-form";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { StatusBadge } from "@/components/ui/status-badge";
-
-const cpuOptions = [250, 500, 1000, 2000];
-const memoryOptions = [256, 512, 1024, 2048];
+import { getProjectRole } from "@/lib/project-access";
 
 export function ServiceManager({ screen = "overview" }: { screen?: "overview" | "configure" }) {
   const { project, principal, organizations } = useWorkspace();
   const projectId = project?.project_id ?? "";
   const [services, setServices] = useState<ProjectService[]>([]);
+  const [selectedServiceId, setSelectedServiceId] = useState("");
   const [repositories, setRepositories] = useState<ProjectRepository[]>([]);
   const [sourcePreparation, setSourcePreparation] = useState<SourcePreparation | null>(null);
-  const [repositoryId, setRepositoryId] = useState("");
-  const [serviceName, setServiceName] = useState("");
-  const [dockerfile, setDockerfile] = useState("Dockerfile");
-  const [buildContext, setBuildContext] = useState(".");
-  const [port, setPort] = useState("8000");
-  const [healthPath, setHealthPath] = useState("/health");
-  const [cpu, setCpu] = useState("500");
-  const [memory, setMemory] = useState("512");
-  const [postgresVersion, setPostgresVersion] = useState("");
-  const [previewLifetime, setPreviewLifetime] = useState("0");
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -46,26 +33,20 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
         listRepositories(projectId, signal),
       ]);
       if (signal?.aborted) return;
-      if (serviceResult.status === "fulfilled") setServices(serviceResult.value);
-      else
+      if (serviceResult.status === "fulfilled") {
+        setServices(serviceResult.value);
+        setSelectedServiceId((current) =>
+          serviceResult.value.some((service) => service.service_id === current)
+            ? current
+            : (serviceResult.value[0]?.service_id ?? ""),
+        );
+      } else
         setError(
           serviceResult.reason instanceof Error ? serviceResult.reason.message : "Unable to load services",
         );
       if (repositoryResult.status === "fulfilled") {
         const connected = repositoryResult.value.filter((repository) => repository.connected);
         setRepositories(connected);
-        setRepositoryId((current) => current || connected[0]?.id || "");
-        setServiceName((current) => {
-          if (current || !connected[0]) return current;
-          return (
-            connected[0].slug
-              .split("/")
-              .pop()
-              ?.toLowerCase()
-              .replace(/[^a-z0-9-]/g, "-")
-              .replace(/^-+|-+$/g, "") ?? ""
-          );
-        });
       } else if (serviceResult.status === "fulfilled") {
         setError(
           repositoryResult.reason instanceof Error
@@ -104,8 +85,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
     return () => controller.abort();
   }, [projectId, screen]);
 
-  const selectedRepository = repositories.find((repository) => repository.id === repositoryId);
-  const configuredService = services[0];
+  const configuredService = services.find((service) => service.service_id === selectedServiceId) ?? null;
   const configurationRoute = `/dashboard/projects/${projectId}/services/configure`;
   const displayServiceName = (name: string) => {
     const projectSlug = project?.name
@@ -114,52 +94,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
       .replace(/^-|-$/g, "");
     return projectSlug && name === projectSlug ? project?.name : name;
   };
-  const canConfigure = useMemo(() => {
-    const isAdmin = principal?.memberships.some(
-      (membership) => membership.project_id === projectId && membership.role === "admin",
-    );
-    return isAdmin || selectedRepository?.capabilities?.role === "editor";
-  }, [principal?.memberships, projectId, selectedRepository]);
-
-  async function createService(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!projectId || !repositoryId || !canConfigure) return;
-    if (!reviewing) {
-      setReviewing(true);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setNotice("");
-    const specification: DeploymentSpecification = {
-      service_name: serviceName.trim(),
-      dockerfile: dockerfile.trim(),
-      build_context: buildContext.trim(),
-      port: Number(port),
-      health_check: { path: healthPath.trim(), timeout_seconds: 5 },
-      resources: { cpu_millis: Number(cpu), memory_bytes: Number(memory) * 1024 * 1024 },
-      dependencies: postgresVersion ? [{ kind: "postgres", version: postgresVersion }] : [],
-      environment: [],
-      preview_enabled: Number(previewLifetime) > 0,
-      preview_lifetime_hours: Number(previewLifetime) > 0 ? Number(previewLifetime) : null,
-      target_id: null,
-    };
-    try {
-      const created = await createProjectService(projectId, repositoryId, specification);
-      setServices((current) => [
-        ...current.filter((item) => item.service_id !== created.service_id),
-        created,
-      ]);
-      setServiceName("");
-      setReviewing(false);
-      setNotice("Service configuration saved.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save service configuration");
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const projectRole = getProjectRole(projectId, principal);
   return (
     <div className={screen === "configure" ? "min-h-screen pb-12" : "content-wrap grid content-start gap-5"}>
       {screen === "configure" && (
@@ -172,7 +107,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
             ownlayer
           </Link>
           <span className="max-[680px]:col-span-full max-[680px]:row-start-2">
-            {project?.name ?? "Project"} / Demo onboarding
+            {project?.name ?? "Project"} / Service setup
           </span>
           <Link
             className="secondary-button min-h-9 min-w-[148px] max-[680px]:col-start-2"
@@ -194,14 +129,9 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
           </div>
         </header>
       )}
-      {error && (
+      {screen === "overview" && error && (
         <p className="alert error" role="alert">
           {error}
-        </p>
-      )}
-      {notice && (
-        <p className="alert success" role="status">
-          {notice}
         </p>
       )}
       {screen === "overview" && (
@@ -278,15 +208,18 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
               </Link>
             </article>
           )}
-          {repositories.length ? (
-            <article className="flex min-h-[142px] min-w-0 flex-col items-start gap-1.5 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
+          {repositories.map((repository) => (
+            <article
+              key={repository.id}
+              className="flex min-h-[142px] min-w-0 flex-col items-start gap-1.5 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
+            >
               <h2 className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[17px] font-semibold">
-                {repositories[0].slug}
+                {repository.slug}
               </h2>
               <p className="m-0 text-[13px] text-ownlayer-muted">Connected GitHub repository</p>
               <small className="text-xs text-ownlayer-muted">
-                {repositories[0].default_branch} ·{" "}
-                {services.some((service) => service.source_repository_id === repositories[0].id)
+                {repository.default_branch} ·{" "}
+                {services.some((service) => service.source_repository_id === repository.id)
                   ? "Dockerfile configured"
                   : "Default branch"}
               </small>
@@ -299,7 +232,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
                 ✓ Connected
               </StatusBadge>
             </article>
-          ) : null}
+          ))}
         </section>
       )}
       {screen === "overview" && configuredService && (
@@ -309,6 +242,22 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
         >
           <header>
             <div>
+              {services.length > 1 && (
+                <label className="mb-3 grid max-w-[360px] gap-1.5 text-xs">
+                  Service configuration
+                  <select
+                    className="min-h-10 rounded-md border border-ownlayer-border bg-ownlayer-surface px-3 text-ownlayer-text"
+                    value={selectedServiceId}
+                    onChange={(event) => setSelectedServiceId(event.target.value)}
+                  >
+                    {services.map((service) => (
+                      <option key={service.service_id} value={service.service_id}>
+                        {service.specification.service_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <h2 id="service-runtime-heading" className="mb-1.5 text-[17px] font-semibold leading-[22px]">
                 {displayServiceName(configuredService.specification.service_name)} / Runtime configuration
               </h2>
@@ -354,7 +303,11 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
           </Link>
         </section>
       )}
-      {screen === "configure" && configuredService ? (
+      {screen === "configure" && loading ? (
+        <p className="notice" role="status">
+          Loading service access…
+        </p>
+      ) : screen === "configure" && configuredService ? (
         <div className="mx-auto grid w-[min(1360px,calc(100%_-_80px))] grid-cols-[250px_minmax(0,1fr)_244px] items-start gap-8 max-[1050px]:grid-cols-[220px_minmax(0,1fr)] max-[1050px]:[&>aside]:col-start-2 max-[680px]:w-[calc(100%_-_32px)] max-[680px]:grid-cols-1 max-[680px]:gap-4">
           <nav
             className="min-h-[760px] rounded-lg border border-ownlayer-border bg-ownlayer-surface-subtle p-4 max-[680px]:min-h-0"
@@ -398,6 +351,22 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
               <h1 className="mb-[7px] text-4xl font-semibold leading-[44px] tracking-[-.045em] max-[680px]:text-[29px] max-[680px]:leading-[35px]">
                 Configure your service
               </h1>
+              {services.length > 1 && (
+                <label className="mt-3 grid max-w-[360px] gap-1.5 text-xs">
+                  Service to review
+                  <select
+                    className="min-h-10 rounded-md border border-ownlayer-border bg-ownlayer-surface px-3 text-ownlayer-text"
+                    value={selectedServiceId}
+                    onChange={(event) => setSelectedServiceId(event.target.value)}
+                  >
+                    {services.map((service) => (
+                      <option key={service.service_id} value={service.service_id}>
+                        {service.specification.service_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <p className="m-0 text-sm leading-[22px] text-ownlayer-muted">
                 Set the Docker build and application runtime. Values are managed by your project.
               </p>
@@ -471,239 +440,24 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
             <p className="m-0 text-[13px] text-ownlayer-muted">GitHub Actions</p>
           </aside>
         </div>
-      ) : screen === "configure" && canConfigure ? (
-        <div className="mx-auto grid w-[min(1360px,calc(100%_-_80px))] grid-cols-[250px_minmax(0,1fr)_244px] items-start gap-8 max-[1050px]:grid-cols-[220px_minmax(0,1fr)] max-[1050px]:[&>aside]:col-start-2 max-[680px]:w-[calc(100%_-_32px)] max-[680px]:grid-cols-1 max-[680px]:gap-4">
-          <nav
-            className="min-h-[760px] rounded-lg border border-ownlayer-border bg-ownlayer-surface-subtle p-4 max-[680px]:min-h-0"
-            aria-label="Project setup steps"
-          >
-            <p className="mb-6 text-[11px] font-semibold tracking-[.08em] text-ownlayer-brand">STEP 2 OF 5</p>
-            <ol className="m-0 grid list-none gap-2 p-0 max-[680px]:grid-cols-2">
-              <li className="py-2 text-[13px] text-ownlayer-muted">
-                <Link
-                  className="hover:text-ownlayer-text"
-                  href={`/dashboard/projects/${projectId}/integrations`}
-                >
-                  ✓ &nbsp; Source code
-                </Link>
-              </li>
-              <li className="py-2 text-[13px] text-ownlayer-brand" aria-current="step">
-                02 &nbsp; Services
-              </li>
-              <li className="py-2 text-[13px] text-ownlayer-muted">
-                <Link className="hover:text-ownlayer-text" href={`/dashboard/projects/${projectId}/hosting`}>
-                  03 &nbsp; Infrastructure
-                </Link>
-              </li>
-              <li className="py-2 text-[13px] text-ownlayer-muted">
-                <Link className="hover:text-ownlayer-text" href={`/dashboard/projects/${projectId}/hosting`}>
-                  04 &nbsp; Review configuration
-                </Link>
-              </li>
-              <li className="py-2 text-[13px] text-ownlayer-muted">
-                <Link className="hover:text-ownlayer-text" href={`/dashboard/projects/${projectId}/delivery`}>
-                  05 &nbsp; Launch
-                </Link>
-              </li>
-            </ol>
-          </nav>
-          <section
-            className="grid content-start gap-5 border-0 bg-transparent p-0"
-            id="service-configuration"
-            aria-label="Configure runtime"
-          >
-            <header>
-              <h1 className="mb-[7px] text-4xl font-semibold leading-[44px] tracking-[-.045em] max-[680px]:text-[29px] max-[680px]:leading-[35px]">
-                Configure your service
-              </h1>
-              <p className="m-0 text-sm leading-[22px] text-ownlayer-muted">
-                Set the Docker build and application runtime. Values are managed by your project.
-              </p>
-            </header>
-            {!repositories.length ? (
-              <p className="notice">Connect a repository before creating a service.</p>
-            ) : (
-              <form className="grid gap-[14px]" onSubmit={createService}>
-                <div className="grid max-w-[790px] grid-cols-2 gap-4 max-[680px]:grid-cols-1">
-                  <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                    Dockerfile
-                    <input
-                      className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                      required
-                      maxLength={255}
-                      value={dockerfile}
-                      onChange={(event) => setDockerfile(event.target.value)}
-                    />
-                  </label>
-                  <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                    Build context
-                    <input
-                      className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                      required
-                      maxLength={255}
-                      value={buildContext}
-                      onChange={(event) => setBuildContext(event.target.value)}
-                    />
-                  </label>
-                  <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                    Application port
-                    <input
-                      className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                      required
-                      type="number"
-                      min={1}
-                      max={65535}
-                      value={port}
-                      onChange={(event) => setPort(event.target.value)}
-                    />
-                  </label>
-                  <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                    Health endpoint
-                    <input
-                      className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                      required
-                      maxLength={1024}
-                      value={healthPath}
-                      onChange={(event) => setHealthPath(event.target.value)}
-                    />
-                  </label>
-                </div>
-                <details className="border-t border-ownlayer-border pt-3">
-                  <summary className="cursor-pointer text-xs text-ownlayer-muted">
-                    Service and deployment options
-                  </summary>
-                  <div className="mt-[14px] grid grid-cols-3 gap-[14px] max-[680px]:grid-cols-1">
-                    <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                      Connected repository
-                      <select
-                        className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                        required
-                        value={repositoryId}
-                        onChange={(event) => setRepositoryId(event.target.value)}
-                      >
-                        {repositories.map((repository) => (
-                          <option key={repository.id} value={repository.id}>
-                            {repository.slug}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                      Service name
-                      <input
-                        className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                        required
-                        pattern="[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
-                        maxLength={63}
-                        value={serviceName}
-                        onChange={(event) => setServiceName(event.target.value)}
-                        placeholder="web"
-                      />
-                    </label>
-                    <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                      CPU request
-                      <select
-                        className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                        value={cpu}
-                        onChange={(event) => setCpu(event.target.value)}
-                      >
-                        {cpuOptions.map((value) => (
-                          <option key={value} value={value}>
-                            {value / 1000} vCPU
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                      Memory request
-                      <select
-                        className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                        value={memory}
-                        onChange={(event) => setMemory(event.target.value)}
-                      >
-                        {memoryOptions.map((value) => (
-                          <option key={value} value={value}>
-                            {value >= 1024 ? `${value / 1024} GB` : `${value} MB`}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                      PostgreSQL dependency
-                      <select
-                        className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                        value={postgresVersion}
-                        onChange={(event) => setPostgresVersion(event.target.value)}
-                      >
-                        <option value="">None</option>
-                        <option value="16">PostgreSQL 16</option>
-                        <option value="17">PostgreSQL 17</option>
-                      </select>
-                    </label>
-                    <label className="grid min-w-0 gap-1.5 text-xs font-medium">
-                      Pull request previews
-                      <select
-                        className="min-h-[40px] w-full rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-text"
-                        value={previewLifetime}
-                        onChange={(event) => setPreviewLifetime(event.target.value)}
-                      >
-                        <option value="0">Disabled</option>
-                        <option value="1">1 hour</option>
-                        <option value="24">24 hours</option>
-                        <option value="72">3 days</option>
-                        <option value="168">7 days</option>
-                        <option value="720">30 days</option>
-                      </select>
-                    </label>
-                  </div>
-                  <p className="mt-3 text-xs text-ownlayer-muted">
-                    Runtime values and secret references cannot be managed here yet.
-                  </p>
-                </details>
-                {reviewing && (
-                  <div
-                    className="grid gap-[5px] rounded-md border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-[10px] text-xs"
-                    role="status"
-                  >
-                    <strong className="font-semibold">Review service settings</strong>
-                    <span className="break-words text-ownlayer-muted">
-                      {serviceName} · {selectedRepository?.slug} · {dockerfile} · port {port} · {healthPath}
-                    </span>
-                  </div>
-                )}
-                <div className="flex flex-wrap items-center gap-2">
-                  {reviewing && (
-                    <button
-                      className="secondary-button"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setReviewing(false)}
-                    >
-                      Back to editing
-                    </button>
-                  )}
-                  <button className="primary-button" disabled={busy || !repositoryId || !serviceName.trim()}>
-                    {busy ? "Saving…" : reviewing ? "Save service configuration" : "Review service settings"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </section>
-          <aside className="panel m-0 grid min-h-[310px] content-start gap-3 p-5 max-[1050px]:col-start-2 max-[680px]:col-start-1">
-            <strong className="text-[17px]">{project?.name ?? "Project"}</strong>
-            <p className="m-0 text-[13px] text-ownlayer-muted">
-              Customer-owned /{" "}
-              {organizations.find((item) => item.organization_id === project?.organization_id)?.name ??
-                "Workspace"}
-            </p>
-            <p className="m-0 text-[13px] text-ownlayer-muted">Runtime configuration</p>
-            <p className="m-0 text-[13px] text-ownlayer-muted">GitHub Actions</p>
-          </aside>
-        </div>
       ) : screen === "configure" ? (
-        <p className="notice">
-          Service changes require project administrator access or explicit repository editor capabilities.
-        </p>
+        <ServiceConfigurationForm
+          projectId={projectId}
+          repositories={repositories}
+          projectRole={projectRole}
+          projectName={project?.name ?? "Project"}
+          organizationName={
+            organizations.find((item) => item.organization_id === project?.organization_id)?.name ??
+            "Workspace"
+          }
+          onCreated={(created) => {
+            setServices((current) => [
+              ...current.filter((item) => item.service_id !== created.service_id),
+              created,
+            ]);
+            setSelectedServiceId(created.service_id);
+          }}
+        />
       ) : null}
     </div>
   );

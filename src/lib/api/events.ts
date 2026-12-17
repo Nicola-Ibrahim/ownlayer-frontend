@@ -1,9 +1,80 @@
-import { ApiError, StaleApiRequest, handleAuthenticationExpired } from "@/lib/api/client";
+import { ApiError, StaleApiRequest, handleAuthenticationExpired, isStaleRequest } from "@/lib/api/client";
+
+export type OperationEvent = { id?: string; type: string; data: string };
+
+export async function followEventStream<T>({
+  signal,
+  connect,
+  reconcile,
+  parseSnapshot,
+  applySnapshot,
+  isTerminal,
+  maxFailures = 3,
+  retryDelay = (failures) => Math.min(1000 * 2 ** failures, 8000),
+}: {
+  signal: AbortSignal;
+  connect: (onEvent: (event: OperationEvent) => void, lastEventId?: string) => Promise<void>;
+  reconcile: (signal: AbortSignal) => Promise<T | null>;
+  parseSnapshot: (event: OperationEvent) => T | null;
+  applySnapshot: (snapshot: T) => void;
+  isTerminal: (snapshot: T) => boolean;
+  maxFailures?: number;
+  retryDelay?: (failures: number) => number;
+}) {
+  let lastEventId: string | undefined;
+  let failures = 0;
+  const delay = (milliseconds: number) =>
+    new Promise<void>((resolve) => {
+      if (signal.aborted) {
+        resolve();
+        return;
+      }
+      const timer = setTimeout(done, milliseconds);
+      function done() {
+        signal.removeEventListener("abort", cancel);
+        resolve();
+      }
+      function cancel() {
+        clearTimeout(timer);
+        done();
+      }
+      signal.addEventListener("abort", cancel, { once: true });
+    });
+
+  while (!signal.aborted && failures < maxFailures) {
+    try {
+      await connect((event) => {
+        if (event.id) lastEventId = event.id;
+        const snapshot = parseSnapshot(event);
+        if (snapshot) applySnapshot(snapshot);
+      }, lastEventId);
+      if (signal.aborted) return;
+      const latest = await reconcile(signal);
+      if (latest) {
+        applySnapshot(latest);
+        if (isTerminal(latest)) return;
+      }
+    } catch (cause) {
+      if (signal.aborted || isStaleRequest(cause)) return;
+      try {
+        const latest = await reconcile(signal);
+        if (latest) {
+          applySnapshot(latest);
+          if (isTerminal(latest)) return;
+        }
+      } catch {
+        if (signal.aborted) return;
+      }
+      failures += 1;
+      if (failures < maxFailures) await delay(retryDelay(failures));
+    }
+  }
+}
 
 export async function streamOperationEvents(
   eventsUrl: string,
   signal: AbortSignal,
-  onEvent: (event: { id?: string; type: string; data: string }) => void,
+  onEvent: (event: OperationEvent) => void,
   lastEventId?: string,
   onOpen?: () => void,
 ) {
@@ -21,7 +92,7 @@ export async function streamEvents(
   eventsUrl: string,
   allowedPath: RegExp,
   signal: AbortSignal,
-  onEvent: (event: { id?: string; type: string; data: string }) => void,
+  onEvent: (event: OperationEvent) => void,
   lastEventId?: string,
   onOpen?: () => void,
 ) {

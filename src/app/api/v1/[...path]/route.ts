@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requiresCsrfToken } from "@/lib/api/proxy-policy";
+import { isEventStreamRequest, requiresCsrfToken } from "@/lib/api/proxy-policy";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -79,12 +79,12 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
 
   let connectionTimer: ReturnType<typeof setTimeout> | null = null;
   try {
-    const isOperationStream = request.method === "GET" && /^operations\/[^/]+\/events$/.test(suffix);
-    const streamController = isOperationStream ? new AbortController() : null;
+    const isEventStream = isEventStreamRequest(request.method, suffix);
+    const streamController = isEventStream ? new AbortController() : null;
     const cancelStream = () => streamController?.abort(request.signal.reason);
-    if (isOperationStream) request.signal.addEventListener("abort", cancelStream, { once: true });
-    connectionTimer = isOperationStream
-      ? setTimeout(() => streamController?.abort(new Error("Operation stream connection timed out")), 10_000)
+    if (isEventStream) request.signal.addEventListener("abort", cancelStream, { once: true });
+    connectionTimer = isEventStream
+      ? setTimeout(() => streamController?.abort(new Error("Event stream connection timed out")), 10_000)
       : null;
     const upstream = await fetch(target, {
       method: request.method,
@@ -100,7 +100,10 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
-    if (isOperationStream && upstream.headers.get("content-type")?.startsWith("text/event-stream")) {
+    if (
+      isEventStream &&
+      upstream.headers.get("content-type")?.toLowerCase().startsWith("text/event-stream")
+    ) {
       for (const name of ["cache-control", "x-accel-buffering"]) {
         const value = upstream.headers.get(name);
         if (value) responseHeaders.set(name, value);

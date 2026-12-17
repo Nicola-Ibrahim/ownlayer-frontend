@@ -1,0 +1,120 @@
+.account-route .account-tabs {
+  margin-bottom: 18px;
+}
+
+.account-route .identity-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.account-route .identity-column {
+  min-width: 0;
+}
+
+.account-route .identity-subheading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.account-route .identity-subheading h3 {
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.account-route .identity-subheading p,
+.account-route .identity-password-form label small,
+.account-route .identity-muted {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.account-route .identity-danger-button {
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-danger) 9%, var(--color-surface));
+  color: var(--color-danger);
+  font-size: 10px;
+}
+
+.account-route .identity-revoke-all {
+  margin-top: 14px;
+}
+
+.account-route .identity-password-form,
+.account-route .identity-add-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.account-route .identity-password-form label,
+.account-route .identity-add-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.account-route .identity-password-form button,
+.account-route .identity-add-form button {
+  justify-self: start;
+}
+
+.account-route .identity-message {
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.account-route .identity-error {
+  background: var(--color-danger-subtle);
+  color: var(--color-danger);
+}
+
+.account-route .identity-success {
+  background: var(--color-success-subtle);
+  color: var(--color-success);
+}
+
+.account-route .account-card {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+}
+
+.account-route .account-card .panel-heading p {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.account-route .account-profile-form {
+  display: grid;
+  gap: 12px;
+}
+
+.account-route .account-profile-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.account-route .account-profile-form input {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.account-route .account-profile-form button {
+  justify-self: start;
+}

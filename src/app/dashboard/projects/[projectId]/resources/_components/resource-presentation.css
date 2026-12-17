@@ -1,5 +1,5 @@
 /* Dialog and technical-output rules shared by resource detail workflows. */
-:global(.resource-route) :global(.modal-backdrop) {
+.resource-route .modal-backdrop {
   position: fixed;
   z-index: 20;
   inset: 0;
@@ -10,7 +10,7 @@
   background: #0009;
 }
 
-:global(.resource-route) :global(.modal) {
+.resource-route .modal {
   position: relative;
   width: min(570px, 100%);
   max-height: 90vh;
@@ -19,7 +19,7 @@
   box-shadow: var(--shadow);
 }
 
-:global(.resource-route) :global(.modal-close) {
+.resource-route .modal-close {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -31,17 +31,17 @@
   font-size: 20px;
 }
 
-:global(.resource-route) :global(.modal h2) {
+.resource-route .modal h2 {
   font-size: 23px;
 }
 
-:global(.resource-route) :global(.modal p) {
+.resource-route .modal p {
   color: var(--color-text-muted);
   font-size: 12px;
   line-height: 1.8;
 }
 
-:global(.resource-route) :global(.modal textarea) {
+.resource-route .modal textarea {
   width: 100%;
   min-height: 95px;
   padding: 12px;
@@ -53,13 +53,13 @@
   resize: vertical;
 }
 
-:global(.resource-route) :global(.modal form label) {
+.resource-route .modal form label {
   display: grid;
   gap: 8px;
   font-size: 12px;
 }
 
-:global(.resource-route) :global(.modal select) {
+.resource-route .modal select {
   height: 42px;
   min-width: 0;
   padding: 0 11px;
@@ -70,7 +70,7 @@
   font-size: 12px;
 }
 
-:global(.resource-route) :global(.modal-footer) {
+.resource-route .modal-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -79,13 +79,13 @@
   margin-top: 18px;
 }
 
-:global(.resource-route) :global(.modal-footer > span) {
+.resource-route .modal-footer > span {
   flex: 1;
   color: var(--color-text-muted);
   font-size: 10px;
 }
 
-:global(.resource-route) :global(.connection-facts) {
+.resource-route .connection-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 15px;
@@ -95,19 +95,19 @@
   background: var(--color-background);
 }
 
-:global(.resource-route) :global(.connection-facts > span) {
+.resource-route .connection-facts > span {
   display: grid;
   min-width: 0;
   gap: 5px;
 }
 
-:global(.resource-route) :global(.connection-facts small) {
+.resource-route .connection-facts small {
   color: var(--color-text-muted);
   font-size: 9px;
   letter-spacing: 0.1em;
 }
 
-:global(.resource-route) :global(.connection-facts b) {
+.resource-route .connection-facts b {
   overflow-wrap: anywhere;
   color: var(--color-text);
   font-size: 11px;

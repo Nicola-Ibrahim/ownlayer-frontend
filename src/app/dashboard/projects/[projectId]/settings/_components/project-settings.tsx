@@ -7,10 +7,13 @@ import { createProjectEnvironment, updateEnvironmentPolicy, updateProject } from
 import { AccountPage } from "@/app/dashboard/account/_components/account-page";
 import { OrganizationAccess } from "./organization-access";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { hasProjectAdminAccess } from "@/lib/project-access";
 
 type SettingsTab = "general" | "environments" | "members";
 
 export function ProjectSettings({ initialTab = "general" }: { initialTab?: SettingsTab }) {
+  const { confirm, confirmationDialog } = useConfirmationDialog();
   const router = useRouter();
   const { project, principal, organizations, refresh } = useWorkspace();
   const [draft, setDraft] = useState({ projectId: project?.project_id ?? "", name: project?.name ?? "" });
@@ -22,9 +25,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
   const [environmentName, setEnvironmentName] = useState("");
   const [environmentLifetime, setEnvironmentLifetime] = useState<"ephemeral" | "persistent">("persistent");
   const [environmentMaximum, setEnvironmentMaximum] = useState("86400");
-  const isAdmin =
-    principal?.memberships.find((membership) => membership.project_id === project?.project_id)?.role ===
-    "admin";
+  const isAdmin = hasProjectAdminAccess(project, principal);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -70,11 +71,15 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
     const currentEnvironment = project.environments.find((item) => item.id === environmentId);
     if (
       currentEnvironment?.lifetime !== lifetime &&
-      !window.confirm(
-        lifetime === "ephemeral"
-          ? "Make this environment temporary? Its resources may be removed when the configured lifetime expires."
-          : "Make this environment persistent? Its resources will no longer expire automatically and may continue to incur cost.",
-      )
+      !(await confirm({
+        title:
+          lifetime === "ephemeral" ? "Make this environment temporary?" : "Make this environment persistent?",
+        description:
+          lifetime === "ephemeral"
+            ? "Its resources may be removed when the configured lifetime expires."
+            : "Its resources will no longer expire automatically and may continue to incur cost.",
+        confirmLabel: lifetime === "ephemeral" ? "Make temporary" : "Make persistent",
+      }))
     )
       return;
     setBusy(true);
@@ -102,15 +107,20 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
   ];
   return (
     <div className="content-wrap grid content-start gap-[18px]">
+      {confirmationDialog}
       <header className="flex items-start justify-between">
         <div>
           {activeTab === "members" && (
-            <a
-              className="mb-1 inline-block text-xs text-ownlayer-muted hover:text-ownlayer-brand"
-              href="?tab=general"
+            <button
+              className="mb-1 inline-block border-0 bg-transparent p-0 text-xs text-ownlayer-muted hover:text-ownlayer-brand"
+              type="button"
+              onClick={() => {
+                setActiveTab("general");
+                router.replace("?tab=general", { scroll: false });
+              }}
             >
               ← General settings
-            </a>
+            </button>
           )}
           <h1 className="mb-1 mt-2 text-[32px] leading-[44px] max-[740px]:text-[26px]">
             {activeTab === "members" ? "Members & access" : "Project settings"}

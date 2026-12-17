@@ -10,6 +10,12 @@ import {
   setProjectMemberRole,
 } from "@/lib/api/identity";
 import type { BrowserSession, ProjectMember } from "@/lib/api/identity";
+import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
+import { PasswordChangeForm } from "./password-change-form";
+import { SessionManagement } from "./session-management";
+import { ProjectMembershipManagement } from "./project-membership-management";
+import { getProjectRole } from "@/lib/project-access";
 type Principal = {
   user_id: string;
   user_name: string;
@@ -28,24 +34,14 @@ type Project = {
 export default function IdentityAdministration({
   principal,
   project,
-  parentBusy,
-  isStaleRequest,
-  getApiGeneration,
-  isApiGenerationCurrent,
   onSessionEnded,
   onIdentityChanged,
-  onMutationBusyChange,
   section = "all",
 }: {
   principal: Principal;
   project: Project;
-  parentBusy: boolean;
-  isStaleRequest: (cause: unknown) => boolean;
-  getApiGeneration: () => number;
-  isApiGenerationCurrent: (generation: number) => boolean;
-  onSessionEnded: (message?: string) => void;
+  onSessionEnded: () => void;
   onIdentityChanged: () => Promise<void>;
-  onMutationBusyChange: (busy: boolean) => void;
   section?: "all" | "account" | "members" | "sessions" | "password";
 }) {
   const [sessions, setSessions] = useState<BrowserSession[]>([]);
@@ -66,24 +62,20 @@ export default function IdentityAdministration({
   const sessionsLoadRef = useRef(0);
   const membersLoadRef = useRef(0);
   const currentProjectId = project?.project_id;
-  const currentRole = project
-    ? (principal.memberships.find((membership) => membership.project_id === project.project_id)?.role ??
-      principal.role)
-    : null;
+  const { confirm, confirmationDialog } = useConfirmationDialog();
+  const currentRole = getProjectRole(project?.project_id, principal);
   const isProjectAdmin = currentRole === "admin";
-  const controlsDisabled = busy || parentBusy;
+  const controlsDisabled = busy;
   function beginMutation() {
-    if (parentBusy || mutationLockRef.current !== null) return null;
+    if (mutationLockRef.current !== null) return null;
     const owner = Symbol("identity-mutation");
     mutationLockRef.current = owner;
-    onMutationBusyChange(true);
     setBusy(true);
     return owner;
   }
   function endMutation(owner: symbol) {
     if (mutationLockRef.current !== owner) return;
     mutationLockRef.current = null;
-    onMutationBusyChange(false);
     setBusy(false);
   }
   useEffect(() => {
@@ -103,7 +95,7 @@ export default function IdentityAdministration({
     }
     let active = true;
     let stale = false;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     const sequence = ++sessionsLoadRef.current;
     queueMicrotask(() => {
       if (active) {
@@ -137,7 +129,7 @@ export default function IdentityAdministration({
     return () => {
       active = false;
     };
-  }, [principal.session_id, getApiGeneration, isApiGenerationCurrent, isStaleRequest, section]);
+  }, [principal.session_id, section]);
   useEffect(() => {
     if (section === "account" || section === "password" || section === "sessions") {
       queueMicrotask(() => {
@@ -155,7 +147,7 @@ export default function IdentityAdministration({
     }
     let active = true;
     let stale = false;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     const sequence = ++membersLoadRef.current;
     queueMicrotask(() => {
       if (active) setMembersLoading(true);
@@ -183,9 +175,9 @@ export default function IdentityAdministration({
     return () => {
       active = false;
     };
-  }, [currentProjectId, isProjectAdmin, getApiGeneration, isApiGenerationCurrent, isStaleRequest, section]);
+  }, [currentProjectId, isProjectAdmin, section]);
   async function reloadSessions(): Promise<boolean> {
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     let rows: BrowserSession[];
     let nextCursor: string | null;
     try {
@@ -203,7 +195,7 @@ export default function IdentityAdministration({
   }
   async function loadMoreSessions() {
     if (!sessionsCursor) return;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     try {
       const page = await listBrowserSessions(sessionsCursor);
       if (!isApiGenerationCurrent(generation)) return;
@@ -219,7 +211,7 @@ export default function IdentityAdministration({
   }
   async function reloadMembers(): Promise<boolean> {
     if (!project || !currentProjectId) return false;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     let rows: ProjectMember[];
     try {
       rows = await listProjectMembers(currentProjectId);
@@ -233,13 +225,14 @@ export default function IdentityAdministration({
   }
   async function revokeSession(session: BrowserSession) {
     const current = session.current || session.session_id === principal.session_id;
-    const accepted = window.confirm(
-      current
-        ? "End your current session? You will need to sign in again."
-        : "Revoke this browser session? The device will need to sign in again.",
-    );
+    const accepted = await confirm({
+      title: current ? "End your current session?" : "Revoke this browser session?",
+      description: current ? "You will need to sign in again." : "This device will need to sign in again.",
+      confirmLabel: current ? "End session" : "Revoke session",
+      tone: "danger",
+    });
     if (!accepted) return;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     const owner = beginMutation();
     if (!owner) return;
     setError("");
@@ -247,7 +240,7 @@ export default function IdentityAdministration({
     try {
       await revokeBrowserSession(session.session_id);
       if (!isApiGenerationCurrent(generation)) return;
-      if (current) onSessionEnded("Your session was ended. Sign in again to continue.");
+      if (current) onSessionEnded();
       else {
         const updated = await reloadSessions();
         if (updated && isApiGenerationCurrent(generation)) setNotice("Session revoked.");
@@ -260,21 +253,25 @@ export default function IdentityAdministration({
     }
   }
   async function revokeAllSessions() {
+    if (mutationLockRef.current !== null) return;
     if (
-      parentBusy ||
-      mutationLockRef.current !== null ||
-      !window.confirm("Sign out every active session, including this one? You will need to sign in again.")
+      !(await confirm({
+        title: "Sign out every active session?",
+        description: "This includes your current session. You will need to sign in again.",
+        confirmLabel: "Sign out all sessions",
+        tone: "danger",
+      }))
     )
       return;
     const owner = beginMutation();
     if (!owner) return;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     setError("");
     setNotice("");
     try {
       await logoutAllSessions();
       if (!isApiGenerationCurrent(generation)) return;
-      onSessionEnded("All sessions were signed out. Sign in again to continue.");
+      onSessionEnded();
     } catch (cause) {
       if (!isStaleRequest(cause) && isApiGenerationCurrent(generation))
         setError(messageOf(cause, "Could not sign out all sessions"));
@@ -307,14 +304,14 @@ export default function IdentityAdministration({
       setConfirmPassword("");
       return;
     }
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     try {
       await submitPasswordChange(currentPassword, newPassword);
       if (!isApiGenerationCurrent(generation)) return;
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      onSessionEnded("Password changed. All sessions were ended; sign in with your new password.");
+      onSessionEnded();
     } catch (cause) {
       if (!isStaleRequest(cause) && isApiGenerationCurrent(generation))
         setError(messageOf(cause, "Could not change password"));
@@ -329,7 +326,7 @@ export default function IdentityAdministration({
     if (!project || role === member.role) return;
     const owner = beginMutation();
     if (!owner) return;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     setError("");
     setNotice("");
     try {
@@ -349,16 +346,19 @@ export default function IdentityAdministration({
     }
   }
   async function removeMember(member: ProjectMember) {
+    if (!project) return;
     if (
-      !project ||
-      !window.confirm(
-        `Remove ${member.username} from ${project.name}? Their access to this project will end.`,
-      )
+      !(await confirm({
+        title: `Remove ${member.username} from the project?`,
+        description: `Their access to ${project.name} will end.`,
+        confirmLabel: "Remove member",
+        tone: "danger",
+      }))
     )
       return;
     const owner = beginMutation();
     if (!owner) return;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     setError("");
     setNotice("");
     try {
@@ -387,7 +387,7 @@ export default function IdentityAdministration({
     }
     const owner = beginMutation();
     if (!owner) return;
-    const generation = getApiGeneration();
+    const generation = apiGeneration();
     setError("");
     setNotice("");
     try {
@@ -409,6 +409,7 @@ export default function IdentityAdministration({
   }
   return (
     <section className="panel identity-panel" aria-labelledby="identity-heading">
+      {confirmationDialog}
       {section !== "members" && (
         <div className="panel-heading">
           <div>
@@ -439,307 +440,80 @@ export default function IdentityAdministration({
                 <div>
                   <h3>{principal.user_name}</h3>
                   <p>Internal account · {principal.user_id}</p>
-                  <p>{project ? `${project.name} · ${currentRole ?? "developer"}` : "No project selected"}</p>
+                  <p>
+                    {project
+                      ? `${project.name} · ${currentRole ?? "Project access unavailable"}`
+                      : "No project selected"}
+                  </p>
                 </div>
               </section>
             )}
-            <div className="identity-subheading">
-              <div>
-                <h3>Active sessions</h3>
-                <p>Review devices that can access your account.</p>
-              </div>
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={() =>
-                  void reloadSessions().catch((cause: unknown) => {
-                    if (!isStaleRequest(cause)) setError(messageOf(cause, "Could not refresh sessions"));
-                  })
-                }
-                disabled={parentBusy}
-              >
-                Refresh
-              </button>
-            </div>
-            {sessionLoading ? (
-              <p className="identity-muted">Loading sessions…</p>
-            ) : sessions.length === 0 ? (
-              <p className="identity-muted">No active sessions were returned.</p>
-            ) : (
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Session</th>
-                      <th>Last active</th>
-                      <th>Idle expiry</th>
-                      <th>Absolute expiry</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sessions.map((session) => {
-                      const current = session.current || session.session_id === principal.session_id;
-                      return (
-                        <tr key={session.session_id}>
-                          <td>
-                            {current ? "This browser" : <span className="mono">{session.session_id}</span>}
-                          </td>
-                          <td>{formatDate(session.last_seen_at)}</td>
-                          <td>{formatDate(session.idle_expires_at)}</td>
-                          <td>{formatDate(session.absolute_expires_at)}</td>
-                          <td>
-                            <button
-                              className="identity-danger-button"
-                              type="button"
-                              onClick={() => void revokeSession(session)}
-                              disabled={controlsDisabled}
-                            >
-                              {current ? "End session" : "Revoke"}
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {sessionsCursor && (
-              <button className="secondary-button" type="button" onClick={() => void loadMoreSessions()}>
-                Load more sessions
-              </button>
-            )}
-            <button
-              className="identity-danger-button identity-revoke-all"
-              type="button"
-              onClick={() => void revokeAllSessions()}
-              disabled={controlsDisabled || sessions.length === 0}
-            >
-              {busy ? "Working…" : "Sign out all sessions"}
-            </button>
-
+            <SessionManagement
+              sessions={sessions}
+              cursor={sessionsCursor}
+              loading={sessionLoading}
+              busy={busy}
+              disabled={controlsDisabled}
+              currentSessionId={principal.session_id}
+              onRefresh={() =>
+                void reloadSessions().catch((cause: unknown) => {
+                  if (!isStaleRequest(cause)) setError(messageOf(cause, "Could not refresh sessions"));
+                })
+              }
+              onLoadMore={() => void loadMoreSessions()}
+              onRevoke={(session) => void revokeSession(session)}
+              onRevokeAll={() => void revokeAllSessions()}
+            />
             {section !== "sessions" && (
-              <form className="identity-password-form" onSubmit={changePassword}>
-                <div className="identity-subheading">
-                  <div>
-                    <h3>Change password</h3>
-                    <p>Changing it signs out every active session, including this one.</p>
-                  </div>
-                </div>
-                <label>
-                  Current password
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
-                    required
-                    disabled={controlsDisabled}
-                  />
-                </label>
-                <label>
-                  New password
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={12}
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                    required
-                    disabled={controlsDisabled}
-                  />
-                  <small>Use at least 12 characters.</small>
-                </label>
-                <label>
-                  Confirm new password
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    required
-                    disabled={controlsDisabled}
-                  />
-                </label>
-                <button
-                  className="primary-button"
-                  type="submit"
-                  disabled={controlsDisabled || !currentPassword || !newPassword || !confirmPassword}
-                >
-                  {busy ? "Updating…" : "Change password"}
-                </button>
-              </form>
+              <PasswordChangeForm
+                currentPassword={currentPassword}
+                newPassword={newPassword}
+                confirmPassword={confirmPassword}
+                disabled={controlsDisabled}
+                busy={busy}
+                onCurrentPasswordChange={setCurrentPassword}
+                onNewPasswordChange={setNewPassword}
+                onConfirmPasswordChange={setConfirmPassword}
+                onSubmit={changePassword}
+              />
             )}
           </div>
         )}
 
         {section === "password" && (
           <div className="identity-column">
-            <form className="identity-password-form" onSubmit={changePassword}>
-              <div className="identity-subheading">
-                <div>
-                  <h3>Change password</h3>
-                  <p>Changing it signs out every active session, including this one.</p>
-                </div>
-              </div>
-              <label>
-                Current password
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  value={currentPassword}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                  required
-                  disabled={controlsDisabled}
-                />
-              </label>
-              <label>
-                New password
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  required
-                  disabled={controlsDisabled}
-                />
-                <small>Use at least 12 characters.</small>
-              </label>
-              <label>
-                Confirm new password
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  required
-                  disabled={controlsDisabled}
-                />
-              </label>
-              <button
-                className="primary-button"
-                type="submit"
-                disabled={controlsDisabled || !currentPassword || !newPassword || !confirmPassword}
-              >
-                {busy ? "Updating…" : "Change password"}
-              </button>
-            </form>
+            <PasswordChangeForm
+              currentPassword={currentPassword}
+              newPassword={newPassword}
+              confirmPassword={confirmPassword}
+              disabled={controlsDisabled}
+              busy={busy}
+              onCurrentPasswordChange={setCurrentPassword}
+              onNewPasswordChange={setNewPassword}
+              onConfirmPasswordChange={setConfirmPassword}
+              onSubmit={changePassword}
+            />
           </div>
         )}
 
         {(section === "all" || section === "members") && (
           <div className="identity-column">
-            <div className="identity-subheading">
-              <div>
-                <h3>Project members</h3>
-                <p>
-                  {project
-                    ? `Manage access to ${project.name}.`
-                    : "Select a project to manage its membership."}
-                </p>
-              </div>
-            </div>
-            {!project ? (
-              <p className="identity-muted">No project is selected.</p>
-            ) : !isProjectAdmin ? (
-              <p className="identity-muted">
-                Project administrators can view and change membership. Your project role is{" "}
-                {currentRole ?? "developer"}.
-              </p>
-            ) : (
-              <>
-                {membersLoadRefing ? (
-                  <p className="identity-muted">Loading project members…</p>
-                ) : members.length === 0 ? (
-                  <p className="identity-muted">No project members were returned.</p>
-                ) : (
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>User</th>
-                          <th>User ID</th>
-                          <th>Role</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {members.map((member) => (
-                          <tr key={member.user_id}>
-                            <td>{member.username}</td>
-                            <td className="mono">{member.user_id}</td>
-                            <td>
-                              <select
-                                aria-label={`Role for ${member.username}`}
-                                value={member.role}
-                                disabled={controlsDisabled || !member.is_active}
-                                onChange={(event) =>
-                                  void updateMemberRole(member, event.target.value as "admin" | "developer")
-                                }
-                              >
-                                <option value="developer">Developer</option>
-                                <option value="admin">Admin</option>
-                              </select>
-                            </td>
-                            <td>{member.is_active ? "Active" : "Inactive"}</td>
-                            <td>
-                              <button
-                                className="identity-danger-button"
-                                type="button"
-                                onClick={() => void removeMember(member)}
-                                disabled={controlsDisabled || !member.is_active}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <form className="identity-add-form" onSubmit={addExistingMember}>
-                  <h4>Add an existing internal user</h4>
-                  <p>
-                    Users are created by an operator. Enter an existing account UUID; this does not create an
-                    account.
-                  </p>
-                  <label>
-                    User UUID
-                    <input
-                      value={existingUserId}
-                      onChange={(event) => setExistingUserId(event.target.value)}
-                      placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                      autoComplete="off"
-                      spellCheck={false}
-                      disabled={controlsDisabled}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Project role
-                    <select
-                      value={newMemberRole}
-                      onChange={(event) => setNewMemberRole(event.target.value as "admin" | "developer")}
-                      disabled={controlsDisabled}
-                    >
-                      <option value="developer">Developer</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </label>
-                  <button
-                    className="primary-button"
-                    type="submit"
-                    disabled={controlsDisabled || !existingUserId.trim()}
-                  >
-                    {busy ? "Saving…" : "Add existing user"}
-                  </button>
-                </form>
-              </>
-            )}
+            <ProjectMembershipManagement
+              project={project}
+              currentRole={currentRole}
+              isProjectAdmin={isProjectAdmin}
+              members={members}
+              loading={membersLoadRefing}
+              disabled={controlsDisabled}
+              busy={busy}
+              existingUserId={existingUserId}
+              newMemberRole={newMemberRole}
+              onRoleChange={(member, role) => void updateMemberRole(member, role)}
+              onRemove={(member) => void removeMember(member)}
+              onUserIdChange={setExistingUserId}
+              onMemberRoleChange={setNewMemberRole}
+              onAddMember={addExistingMember}
+            />
           </div>
         )}
       </div>
@@ -748,12 +522,6 @@ export default function IdentityAdministration({
 }
 function messageOf(cause: unknown, fallback: string) {
   return cause instanceof Error && cause.message ? cause.message : fallback;
-}
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "unknown"
-    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);

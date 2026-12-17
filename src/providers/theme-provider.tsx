@@ -5,10 +5,12 @@ import { createContext, useCallback, useContext, useMemo, useSyncExternalStore }
 type Theme = "dark" | "light";
 type ThemeContextValue = { theme: Theme; toggleTheme: () => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+const THEME_STORAGE_KEY = "ownlayer-theme";
+const THEME_CHANGE_EVENT = "ownlayer-theme-change";
 
 function subscribeToTheme(onChange: () => void) {
-  window.addEventListener("dh-theme-change", onChange);
-  return () => window.removeEventListener("dh-theme-change", onChange);
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  return () => window.removeEventListener(THEME_CHANGE_EVENT, onChange);
 }
 
 function readTheme(): Theme {
@@ -24,8 +26,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = useCallback(() => {
     const next: Theme = readTheme() === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    localStorage.setItem("dh-theme", next);
-    window.dispatchEvent(new Event("dh-theme-change"));
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
   const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

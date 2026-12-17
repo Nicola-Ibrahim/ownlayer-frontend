@@ -9,19 +9,15 @@ import {
   listOrganizationMembers,
 } from "@/lib/api/identity";
 import type { OrganizationInvitation, OrganizationMember } from "@/lib/api/identity";
-import { isSampleWorkspaceEnabled, SAMPLE_USER_ID } from "@/lib/api/sample-workspace";
-
-const sampleMembers: OrganizationMember[] = [
-  { user_id: SAMPLE_USER_ID, role: "owner" },
-  { user_id: "sample-user-maya", role: "member" },
-];
+import { sampleOrganizationMembers } from "@/lib/sample/fixtures";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 
 export function OrganizationAccess({ canManageProject }: { canManageProject: boolean }) {
   const { project, organizations, principal, refresh } = useWorkspace();
   const organization = organizations.find((row) => row.organization_id === project?.organization_id);
   const canInvite = organization?.role === "owner" || organization?.role === "admin";
   const sample = isSampleWorkspaceEnabled();
-  const [members, setMembers] = useState<OrganizationMember[]>(sample ? sampleMembers : []);
+  const [members, setMembers] = useState<OrganizationMember[]>(sample ? sampleOrganizationMembers : []);
   const [invitations, setInvitations] = useState<OrganizationInvitation[]>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [userId, setUserId] = useState("");
@@ -134,9 +130,9 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
             Organization members
           </h2>
           <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
-            {sample
-              ? `${organization?.name ?? "Studio North"} · ${organization?.role ?? "Owner"} · Example member role`
-              : `${organization?.name ?? "Organization"} · ${organization?.role ?? "member"} · ${members.length} member${members.length === 1 ? "" : "s"}`}
+            {organization?.name ?? "Organization"} · {organization?.role ?? "member"} · {members.length}{" "}
+            member
+            {members.length === 1 ? "" : "s"}
           </p>
           <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
             Project administrators and repository permissions remain distinct.
@@ -151,7 +147,7 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
             </button>
           )}
         </header>
-        {!sample && members.length > 0 && (
+        {members.length > 0 && (
           <details className="mt-4 border-t border-ownlayer-border pt-3">
             <summary className="cursor-pointer text-xs text-ownlayer-text">
               View organization members ({members.length})
@@ -183,7 +179,7 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
             </ul>
           </details>
         )}
-        {!sample && members.length === 0 && (
+        {members.length === 0 && (
           <p className="m-0 mt-4 text-xs leading-[1.55] text-ownlayer-muted">
             No organization members were returned.
           </p>

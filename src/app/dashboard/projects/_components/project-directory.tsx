@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useWorkspace } from "@/providers/workspace-provider";
-import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
+import { getProjectRole } from "@/lib/project-access";
 
 export function ProjectDirectory() {
   const { projects, organizations, principal, loading, error, refresh } = useWorkspace();
@@ -74,7 +75,10 @@ export function ProjectDirectory() {
         {projects
           .filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase()))
           .map((project) => {
-            const membership = principal?.memberships.find((item) => item.project_id === project.project_id);
+            const projectRole = getProjectRole(project.project_id, principal);
+            const organizationRole = organizations.find(
+              (org) => org.organization_id === project.organization_id,
+            )?.role;
             return (
               <Link
                 className="grid min-h-[190px] grid-cols-[48px_minmax(0,1fr)] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface px-[19px] pb-[9px] pt-[19px] transition-colors hover:border-ownlayer-brand hover:bg-ownlayer-surface-raised"
@@ -108,7 +112,10 @@ export function ProjectDirectory() {
                     {project.environments.length} environment{project.environments.length === 1 ? "" : "s"}
                   </span>
                   <span className="rounded-md bg-ownlayer-surface-raised px-2 py-[5px] text-[11px] capitalize">
-                    {membership?.role ?? "Member"}
+                    {projectRole ??
+                      (organizationRole === "owner" || organizationRole === "admin"
+                        ? `Org ${organizationRole}`
+                        : "Project access")}
                   </span>
                 </div>
                 <span className="col-span-full mt-[13px] flex min-h-[30px] items-center justify-between gap-2 text-[13px] text-ownlayer-brand">

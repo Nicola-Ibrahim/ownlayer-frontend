@@ -355,11 +355,15 @@ test("server registration clears the private key and gates runtime setup on veri
   expect(browserStorage).not.toContain("fixture-key");
   await expect(page.getByRole("heading", { name: "Verify customer server" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Verify server" })).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Verify server" }).click();
+  const verificationDialog = page.getByRole("alertdialog");
+  await expect(verificationDialog).toBeVisible();
+  await verificationDialog.getByRole("button", { name: "Verify server" }).click();
   await expect(page.getByRole("heading", { name: "Verified customer server" })).toBeVisible();
   await expect(page.getByText("Ubuntu · x86_64")).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Install approved runtime" }).click();
+  const configurationDialog = page.getByRole("alertdialog");
+  await expect(configurationDialog).toBeVisible();
+  await configurationDialog.getByRole("button", { name: "Install runtime" }).click();
   await expect(page.getByRole("button", { name: "Runtime configured" })).toBeVisible();
 });

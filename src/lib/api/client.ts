@@ -1,5 +1,6 @@
 "use client";
-import { getSampleApiResponse, isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
+import { getSampleApiResponse } from "@/lib/sample/api";
+import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 type SessionEnvelope = { csrf_token?: string };
 export class ApiError extends Error {
   constructor(
