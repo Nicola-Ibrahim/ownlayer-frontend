@@ -1,6 +1,10 @@
 # Backend contract gaps affecting frontend permissions and operation recovery
 
-The frontend was compared with the checked out `../Devops-Hub` API schemas and OPA delivery policy on 2026-12-15. The backend repository was inspected read-only; no backend changes were made.
+The frontend was compared with the checked out `../Devops-Hub` API schemas and OPA policies on 2026-12-16. The backend repository was inspected read-only; no backend changes were made.
+
+## Organization members and invitations
+
+The current backend supports organization member listing, inviting an existing active user by UUID, listing the signed-in user's pending invitations, and accepting an invitation. The frontend's Members & access screen uses these contracts, displays the organization role and member IDs, and gates invitation creation to organization owners and admins. Pending invitations can be accepted from this screen. The backend does not expose member names, email addresses, or account search, so the invite form asks for an existing account ID. Organization ownership transfer is supported by the API but is not exposed as an independent control in the current Figma member screen.
 
 ## Effective repository permissions
 

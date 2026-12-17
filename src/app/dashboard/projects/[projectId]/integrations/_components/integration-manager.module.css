@@ -1,20 +1,6 @@
-.page {
-  container-type: inline-size;
-}
-
-.workflowGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.72fr) minmax(250px, 0.88fr);
-  align-items: start;
-  gap: 16px;
-}
-
-.hiddenHeading {
-  display: none;
-}
-
 .archiveWorkflowGrid {
-  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr);
+  grid-template-columns: minmax(0, 2.045fr) minmax(250px, 1fr);
+  gap: 24px;
 }
 
 .archiveWorkflowGrid .providerCard,
@@ -24,268 +10,6 @@
 
 .archiveWorkflowGrid .sideColumn {
   display: contents;
-}
-
-.providerCard,
-.sideColumn {
-  min-width: 0;
-}
-
-.providerCard {
-  padding: 16px;
-}
-
-.cardHeading,
-.repositoryHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cardHeading h2,
-.repositoryHeading h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 650;
-}
-
-.cardHeading :global(.secondary-button) {
-  white-space: nowrap;
-}
-
-.sideColumn {
-  display: grid;
-  gap: 14px;
-}
-
-.accessNote {
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.accessNoteBody {
-  padding: 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-info-subtle);
-}
-
-.accessNote strong {
-  color: var(--color-info);
-  font-size: 12px;
-}
-
-.accessNote p {
-  margin: 6px 0 0;
-  color: var(--color-text);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.repositorySection {
-  margin-top: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-border);
-}
-
-.repositoryHeading {
-  margin-bottom: 10px;
-}
-
-.repositoryHeading span {
-  color: var(--color-text-muted);
-  font-size: 11px;
-}
-
-.connectionRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface-subtle);
-}
-
-.connectionRow:last-child,
-.repositoryRow:last-child {
-  border-bottom: 0;
-}
-
-.connectionDetails {
-  display: grid;
-  grid-column: 1;
-  gap: 5px;
-  min-width: 0;
-}
-
-.connectionDetails strong {
-  font-size: 18px;
-}
-
-.connectionDetails strong,
-.repositoryRow strong {
-  overflow-wrap: anywhere;
-}
-
-.connectionDetails small,
-.repositoryRow small {
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.connectionActions {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.connectionActions button {
-  min-height: 44px;
-}
-
-.connectionActions :global(.primary-button) {
-  min-width: 198px;
-  width: 198px;
-}
-
-.connectionActions :global(.delete-action) {
-  min-width: 143px;
-  color: var(--color-danger);
-  border-color: color-mix(in srgb, var(--color-danger) 25%, var(--color-border));
-  background: var(--color-danger-subtle);
-}
-
-.connectedState,
-.disconnectedState {
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  font-weight: 550;
-}
-
-.connectionRow > .connectedState,
-.connectionRow > .disconnectedState {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-}
-
-.connectionRow > .connectedState {
-  display: inline-flex;
-  min-width: 134px;
-  min-height: 32px;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 8px;
-  border-radius: 6px;
-  background: var(--color-success-subtle);
-}
-
-.connectedState {
-  justify-self: start;
-  color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface));
-}
-
-.disconnectedState {
-  color: var(--color-warning);
-  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
-}
-
-.availableRepos {
-  display: grid;
-  flex: 1 1 100%;
-  gap: 10px;
-  min-width: 0;
-  margin-top: 8px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-}
-
-.repositorySearch {
-  display: grid;
-  max-width: 310px;
-  gap: 6px;
-  font-size: 12px;
-}
-
-.repositorySearch input {
-  width: 100%;
-}
-
-.repositoryRow {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-}
-
-.repositoryRow > span {
-  display: grid;
-  min-width: 0;
-  gap: 5px;
-}
-
-.connectedRepositoryRow {
-  min-height: 68px;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-selection);
-}
-
-.repositoryCheck {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-brand-subtle);
-  color: var(--color-success);
-}
-
-.connectedRepositoryInfo {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-  gap: 4px;
-}
-
-.connectedRepositoryInfo strong {
-  font-size: 15px;
-  font-weight: 550;
-}
-
-.selectedState {
-  min-width: 80px;
-  min-height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px 10px;
-  border-radius: 7px;
-  background: var(--color-brand-subtle);
-  color: var(--color-success);
-  font-size: 11px;
-}
-
-.repositorySection > a {
-  margin-top: 10px;
 }
 
 .sourceImport {
@@ -305,7 +29,7 @@
 
 .archiveReviewPage > header h1 {
   margin: 0;
-  font-size: 26px;
+  font-size: 30px;
   font-weight: 650;
 }
 
@@ -332,7 +56,7 @@
 }
 
 .sourceImport.archiveReviewPage > header h1 {
-  font-size: 26px;
+  font-size: 30px;
 }
 
 .sourceImport.archiveReviewPage > header p {
@@ -354,7 +78,7 @@
 .archiveReviewPage .sourceImportForm {
   grid-column: 1;
   align-content: start;
-  padding: 20px;
+  padding: 22px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -363,23 +87,24 @@
 .archiveAccount {
   max-width: none !important;
   gap: 6px !important;
-  font-size: 12px !important;
+  font-size: 13px !important;
 }
 
 .archiveAccount select {
   width: 100%;
+  height: 42px;
 }
 
 .archiveAccount small,
 .archiveField > small {
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .archiveField {
   display: grid;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .archiveFileName {
@@ -433,6 +158,10 @@
   font-size: 12px;
 }
 
+.repositoryForm > label {
+  max-width: none;
+}
+
 .review {
   display: grid;
   gap: 14px;
@@ -445,18 +174,18 @@
 
 .review > h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .importWarning {
   display: grid;
   gap: 6px;
   margin: 0;
-  padding: 12px;
-  border-left: 3px solid var(--color-warning);
-  background: color-mix(in srgb, var(--color-warning) 9%, var(--color-surface));
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--color-warning-subtle);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .importWarning strong {
@@ -467,6 +196,7 @@
 .importWarning p {
   margin: 0;
   line-height: 1.45;
+  font-size: 13px;
 }
 
 .fileReview {
@@ -548,7 +278,7 @@
 
 .repositoryForm {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: 12px;
 }
@@ -560,7 +290,7 @@
 .archiveSummary {
   grid-column: 2;
   align-self: start;
-  padding: 20px;
+  padding: 24px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -568,13 +298,13 @@
 
 .archiveSummary h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .archiveSummary > p {
   margin: 8px 0 14px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -592,12 +322,16 @@
 
 .archiveSummary dt {
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .archiveSummary dd {
   margin: 0;
   overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.archiveReviewPage .fileIdentity code {
   font-size: 13px;
 }
 
@@ -654,10 +388,6 @@
 }
 
 @container (max-width: 640px) {
-  .workflowGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .archiveWorkflowGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -678,78 +408,6 @@
 
   .archiveSummary {
     margin-bottom: 16px;
-  }
-
-  .cardHeading,
-  .repositoryHeading {
-    align-items: flex-start;
-  }
-
-  .connectionRow,
-  .repositoryRow {
-    align-items: flex-start;
-  }
-
-  .repositoryRow {
-    flex-direction: column;
-  }
-
-  .connectedRepositoryRow {
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .connectionRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .connectionDetails {
-    grid-column: 1;
-  }
-
-  .connectionRow > .connectedState,
-  .connectionRow > .disconnectedState {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: start;
-  }
-
-  .connectionActions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .connectionActions :global(.primary-button) {
-    width: 198px;
-  }
-
-  .connectionActions :global(.delete-action) {
-    width: 100%;
-  }
-
-  .page > :global(.page-heading) > :global(.secondary-button) {
-    width: 100%;
-  }
-
-  .page > :global(.page-heading) {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .page > :global(.page-heading) h1 {
-    font-size: 26px;
-    line-height: 35px;
-  }
-
-  .page > :global(.page-heading) p {
-    font-size: 14px;
-  }
-
-  .cardHeading h2,
-  .sourceImport > header h2 {
-    font-size: 18px;
   }
 
   .fileReviewRow {

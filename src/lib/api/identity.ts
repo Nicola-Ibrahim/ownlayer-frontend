@@ -22,6 +22,13 @@ export type ProjectMember = {
   role: "admin" | "developer";
   is_active: boolean;
 };
+export type OrganizationMember = { user_id: string; role: "owner" | "admin" | "member" };
+export type OrganizationInvitation = {
+  invitation_id: string;
+  organization_id: string;
+  role: "admin" | "member";
+  expires_at: string;
+};
 type IdentityPage<T> = { items: T[]; next_cursor: string | null };
 
 const cursorQuery = (cursor?: string | null) => {
@@ -71,6 +78,26 @@ export const listProjectMembers = (projectId: string, signal?: AbortSignal) =>
   api<ProjectMember[]>(`projects/${encodeURIComponent(projectId)}/members`, { signal });
 
 export const listOrganizations = (signal?: AbortSignal) => api<Organization[]>("organizations", { signal });
+export const listOrganizationMembers = (organizationId: string, signal?: AbortSignal) =>
+  api<OrganizationMember[]>(`organizations/${encodeURIComponent(organizationId)}/members`, { signal });
+export const inviteOrganizationMember = (
+  organizationId: string,
+  userId: string,
+  role: "admin" | "member" = "member",
+  signal?: AbortSignal,
+) =>
+  api<OrganizationInvitation>(`organizations/${encodeURIComponent(organizationId)}/invitations`, {
+    method: "POST",
+    body: JSON.stringify({ user_id: userId, role }),
+    signal,
+  });
+export const listMyOrganizationInvitations = (signal?: AbortSignal) =>
+  api<OrganizationInvitation[]>("organization-invitations", { signal });
+export const acceptOrganizationInvitation = (invitationId: string, signal?: AbortSignal) =>
+  api<{ organization_id: string; user_id: string; role: "admin" | "member" }>(
+    `organization-invitations/${encodeURIComponent(invitationId)}/accept`,
+    { method: "POST", body: "{}", signal },
+  );
 
 export const createOrganization = (name: string, signal?: AbortSignal) =>
   api<CreatedOrganization>("organizations", {

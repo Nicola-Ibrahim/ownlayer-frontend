@@ -25,7 +25,6 @@ import type { ProjectService } from "@/lib/api/services";
 import { getProjectOnboarding } from "@/lib/api/repositories";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
-import styles from "./managed-delivery.module.css";
 
 const activeBuildStatuses = new Set(["queued", "running"]);
 const activeDeploymentStatuses = new Set(["requested", "deploying", "verifying"]);
@@ -453,27 +452,30 @@ export function ManagedDelivery({
     );
 
   return (
-    <div className={styles.presentation}>
-      <div className={styles.releaseRow}>
+    <div className="grid min-w-0 gap-5 max-[680px]:gap-4">
+      <div className="flex min-h-[142px] flex-wrap items-start gap-4 max-[680px]:grid max-[680px]:min-h-0 max-[680px]:gap-3">
         {releaseDeployment && (
-          <article className={styles.releaseCard} aria-label="Latest release">
-            <h2>
-              Release ·{" "}
-              {project?.environments.find((item) => item.id === releaseDeployment.environment_id)?.name ??
-                "deployment"}
+          <article
+            className="grid h-[142px] w-[min(340px,100%)] content-start gap-1 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
+            aria-label="Latest release"
+          >
+            <h2 className="m-0 text-[17px] font-semibold leading-[22px] tracking-[-0.02em] text-ownlayer-text">
+              {sampleMode
+                ? "Release v1.2.0"
+                : `Release · ${project?.environments.find((item) => item.id === releaseDeployment.environment_id)?.name ?? "deployment"}`}
             </h2>
-            <p>
-              Commit {releaseDeployment.source_commit_sha.slice(0, 8)} ·{" "}
+            <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
+              Commit {releaseDeployment.source_commit_sha.slice(0, 7)} ·{" "}
               {releaseBuild?.execution_strategy === "customer_github_actions"
                 ? "GitHub Actions"
                 : "Ownlayer delivery"}
             </p>
-            <p className={styles.releaseMeta}>
+            <p className="m-0 text-xs leading-[18px] text-ownlayer-muted">
               {releaseBuild?.artifact_digest ? "Immutable artifact · " : ""}
               {releaseDeployment.status === "ready" ? "health verified" : releaseDeployment.status}
             </p>
             <span
-              className={`${styles.state} ${releaseDeployment.status === "ready" ? styles.healthy : releaseDeployment.status === "failed" ? styles.failed : releaseDeployment.status === "requested" ? styles.pending : styles.running}`}
+              className={`inline-flex min-h-8 w-[182px] items-center rounded-md px-2 py-2 text-xs font-medium leading-4 ${releaseDeployment.status === "ready" ? "bg-ownlayer-success-subtle text-ownlayer-success" : releaseDeployment.status === "failed" ? "bg-ownlayer-danger-subtle text-ownlayer-danger" : releaseDeployment.status === "requested" ? "bg-ownlayer-warning-subtle text-ownlayer-warning" : "bg-ownlayer-info-subtle text-ownlayer-info"}`}
             >
               {releaseDeployment.status === "ready"
                 ? "✓  Healthy"
@@ -482,12 +484,21 @@ export function ManagedDelivery({
           </article>
         )}
         {!releaseDeployment && releaseBuild && (
-          <article className={styles.releaseCard} aria-label="Latest build">
-            <h2>Build {releaseBuild.id.slice(0, 8)}</h2>
-            <p>Commit {releaseBuild.source_commit_sha.slice(0, 8)} · Ownlayer build</p>
-            <p className={styles.releaseMeta}>Immutable artifact · {releaseBuild.status}</p>
+          <article
+            className="grid h-[142px] w-[min(340px,100%)] content-start gap-1 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
+            aria-label="Latest build"
+          >
+            <h2 className="m-0 text-[17px] font-semibold leading-[22px] tracking-[-0.02em] text-ownlayer-text">
+              Build {releaseBuild.id.slice(0, 8)}
+            </h2>
+            <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
+              Commit {releaseBuild.source_commit_sha.slice(0, 8)} · Ownlayer build
+            </p>
+            <p className="m-0 text-xs leading-[18px] text-ownlayer-muted">
+              Immutable artifact · {releaseBuild.status}
+            </p>
             <span
-              className={`${styles.state} ${releaseBuild.status === "succeeded" ? styles.healthy : styles.running}`}
+              className={`inline-flex min-h-8 w-[182px] items-center rounded-md px-2 py-2 text-xs font-medium leading-4 ${releaseBuild.status === "succeeded" ? "bg-ownlayer-success-subtle text-ownlayer-success" : "bg-ownlayer-info-subtle text-ownlayer-info"}`}
             >
               {releaseBuild.status === "succeeded" ? "✓  Healthy" : `↻  ${releaseBuild.status}`}
             </span>
@@ -495,7 +506,7 @@ export function ManagedDelivery({
         )}
         {recentOperations.map((operation) => (
           <span
-            className={`${styles.state} ${operation.status === "failed" ? styles.failed : operation.status === "requested" || operation.status === "queued" ? styles.pending : styles.running}`}
+            className={`inline-flex min-h-8 w-[182px] max-w-full items-center rounded-md px-2 py-2 text-xs font-medium leading-4 ${operation.status === "failed" ? "bg-ownlayer-danger-subtle text-ownlayer-danger" : operation.status === "requested" || operation.status === "queued" ? "bg-ownlayer-warning-subtle text-ownlayer-warning" : "bg-ownlayer-info-subtle text-ownlayer-info"}`}
             key={operation.id}
           >
             {operation.status === "failed"
@@ -507,27 +518,40 @@ export function ManagedDelivery({
           </span>
         ))}
         {!releaseDeployment && !releaseBuild && (
-          <p className={styles.empty}>No releases are available yet.</p>
+          <p className="m-0 text-ownlayer-muted">No releases are available yet.</p>
         )}
       </div>
 
-      <section className={styles.outputPanel} aria-labelledby="delivery-output-title">
-        <h2 id="delivery-output-title">
+      <section
+        className="grid min-h-[350px] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5 max-[680px]:p-4"
+        aria-labelledby="delivery-output-title"
+      >
+        <h2
+          className="m-0 text-[17px] font-semibold leading-[22px] text-ownlayer-text"
+          id="delivery-output-title"
+        >
           {outputDeployment ? `Operation ${outputDeployment.id.slice(0, 8)}` : "Execution output"}
         </h2>
-        <p>Deployment output · timestamps and explicit status labels · credentials redacted</p>
+        <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
+          {sampleMode
+            ? "Demo output · timestamps and explicit status labels · credentials redacted"
+            : "Deployment output · timestamps and explicit status labels · credentials redacted"}
+        </p>
         {summaryLogs &&
         outputDeployment &&
         summaryLogs.deploymentId === outputDeployment.id &&
         summaryLogs.content ? (
-          <pre className={styles.outputLines}>
+          <pre className="grid w-full max-w-[620px] content-start gap-2 overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-[18px] text-ownlayer-text">
             {summaryLogs.content
               .split(/\r?\n/)
               .filter(Boolean)
               .map((line, index) => {
                 const match = line.match(/^(\d{2}:\d{2}:\d{2})\s+(.+)$/);
                 return (
-                  <span className={styles.outputLine} key={`${index}-${line}`}>
+                  <span
+                    className="grid min-h-9 grid-cols-[84px_minmax(0,1fr)] gap-3 bg-ownlayer-surface-subtle p-2"
+                    key={`${index}-${line}`}
+                  >
                     {match ? (
                       <>
                         <time>{match[1]}</time>
@@ -541,7 +565,7 @@ export function ManagedDelivery({
               })}
           </pre>
         ) : (
-          <p className={styles.noOutput}>
+          <p className="m-0 text-[13px] text-ownlayer-muted">
             {outputDeployment
               ? "Deployment logs are not available for this release."
               : "Build or deploy a revision to view its execution output."}
@@ -549,7 +573,7 @@ export function ManagedDelivery({
         )}
       </section>
       <button
-        className={`primary-button ${styles.promotionButton}`}
+        className="min-h-11 w-[250px] max-w-full rounded-lg bg-ownlayer-brand px-3 py-2 text-sm font-medium text-ownlayer-brand-on disabled:cursor-not-allowed disabled:opacity-50 max-[680px]:w-full"
         onClick={() => {
           if (!controlsRef.current) return;
           controlsRef.current.open = true;
@@ -571,7 +595,10 @@ export function ManagedDelivery({
         Review production promotion
       </button>
 
-      <details className={styles.controls} ref={controlsRef}>
+      <details
+        className="mt-5 border-t border-ownlayer-border pt-0 [&>summary]:cursor-pointer [&>summary]:py-[14px] [&>summary]:text-[13px] [&>summary]:text-ownlayer-muted [&[open]>summary]:mb-3"
+        ref={controlsRef}
+      >
         <summary>Build, workflow and deployment controls</summary>
         <section className="panel settings-panel" aria-labelledby="managed-delivery-title">
           <header className="panel-heading">

@@ -110,6 +110,10 @@ test("service form submits only supported deployment specification fields", asyn
 
   await page.goto(`/dashboard/projects/${projectId}/services`);
   await page.setViewportSize({ width: 1440, height: 920 });
+  await expect(page.getByRole("heading", { name: "Services", exact: true })).toBeVisible();
+  await expect(page.getByText("Service and deployment options", { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Configure service" }).click();
+  await expect(page.getByRole("heading", { name: "Configure your service" })).toBeVisible();
   await page.getByText("Service and deployment options").click();
   await page.getByLabel("Service name").fill("web");
   await page.getByLabel("PostgreSQL dependency").selectOption("16");
@@ -119,8 +123,10 @@ test("service form submits only supported deployment specification fields", asyn
   expect(created).toBeNull();
   await page.getByRole("button", { name: "Save service configuration" }).click();
   await expect(page.getByRole("status").getByText("Service configuration saved.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "web" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Runtime configuration" })).toBeVisible();
+  await expect(page.locator("output").nth(1)).toHaveText(".");
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "web", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "web / Runtime configuration" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(page.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();

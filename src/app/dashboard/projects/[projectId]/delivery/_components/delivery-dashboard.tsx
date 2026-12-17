@@ -1,8 +1,6 @@
 "use client";
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 
-import styles from "./delivery-dashboard.module.css";
-
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
@@ -188,8 +186,8 @@ export function DeliveryDashboard() {
     { id: "deployments", label: "Deployments" },
   ];
   return (
-    <div className={`content-wrap ${styles.page}`}>
-      <header className={`page-heading ${styles.heading}`}>
+    <div className="content-wrap">
+      <header className="page-heading mb-5 max-[640px]:mb-[15px] [&>div>h1]:mb-5 [&>div>p]:text-sm [&>div>p]:leading-[22px]">
         <div>
           <h1>Delivery</h1>
           <p>Customer-owned GitHub Actions workflows and immutable release history.</p>
@@ -207,7 +205,7 @@ export function DeliveryDashboard() {
       )}
       {repository && <ManagedDelivery repository={repository} isProjectAdmin={isProjectAdmin} />}
       {repositories.length > 0 && (
-        <details className={styles.providerDetails}>
+        <details className="mt-5 border-t border-ownlayer-border pt-0 [&>summary]:cursor-pointer [&>summary]:py-[14px] [&>summary]:text-[13px] [&>summary]:text-ownlayer-muted [&[open]>summary]:mb-3">
           <summary>Provider workflows and deployment history</summary>
           <section className="panel">
             <div className="panel-heading">
@@ -277,7 +275,7 @@ export function DeliveryDashboard() {
                   ))}
                 </div>
                 <div
-                  className={styles.tabPanel}
+                  className="min-w-0"
                   id={`delivery-panel-${tab}`}
                   role="tabpanel"
                   aria-labelledby={`delivery-tab-${tab}`}
@@ -316,7 +314,7 @@ export function DeliveryDashboard() {
                         <p className="empty-state">No workflows were returned for this repository.</p>
                       )}
                       {canDispatch ? (
-                        <div className={`workflow-dispatch ${styles.workflowDispatch}`}>
+                        <div className="workflow-dispatch max-w-[720px] max-[640px]:max-w-none">
                           <h3>Dispatch workflow</h3>
                           <form className="request-form" onSubmit={dispatch}>
                             <label>

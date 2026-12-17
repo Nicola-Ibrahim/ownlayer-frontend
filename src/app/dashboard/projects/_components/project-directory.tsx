@@ -1,206 +1,50 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createOrganization, createOrganizationProject } from "@/lib/api/identity";
 import { useWorkspace } from "@/providers/workspace-provider";
-import styles from "./project-directory.module.css";
+import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
 
 export function ProjectDirectory() {
-  const { projects, organizations, principal, loading, error, refresh, rememberOrganization } =
-    useWorkspace();
-  const [organizationId, setOrganizationId] = useState("");
-  const [organizationName, setOrganizationName] = useState("");
-  const [projectName, setProjectName] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [creationStep, setCreationStep] = useState<"organization" | "project">("organization");
-  const [createError, setCreateError] = useState("");
+  const { projects, organizations, principal, loading, error, refresh } = useWorkspace();
+  const sampleMode = isSampleWorkspaceEnabled();
   const [search, setSearch] = useState("");
-  const router = useRouter();
-  async function chooseOrganization(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!organizationId) return;
-    setCreating(true);
-    setCreateError("");
-    try {
-      if (organizationId === "new") {
-        if (!organizationName.trim()) {
-          setCreateError("Enter an organization name.");
-          return;
-        }
-        const created = await createOrganization(organizationName.trim());
-        setOrganizationId(created.organization_id);
-        rememberOrganization(created);
-      }
-      setCreationStep("project");
-    } catch (cause) {
-      setCreateError(cause instanceof Error ? cause.message : "Could not create organization");
-      await refresh();
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  async function createProject(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!organizationId || organizationId === "new" || !projectName.trim()) return;
-    setCreating(true);
-    setCreateError("");
-    try {
-      const createdProject = await createOrganizationProject(organizationId, projectName.trim());
-      await refresh();
-      router.push(`/dashboard/projects/${createdProject.project_id}`);
-    } catch (cause) {
-      setCreateError(cause instanceof Error ? cause.message : "Could not create project");
-      await refresh();
-    } finally {
-      setCreating(false);
-    }
-  }
   return (
-    <div className={`content-wrap ${styles.directory}`}>
-      <header className="page-heading">
+    <div className="content-wrap grid content-start gap-5">
+      <header className="flex min-h-[75px] items-start justify-between gap-4 max-[740px]:grid max-[740px]:gap-3">
         <div>
-          <h1>Projects</h1>
-          <p>Manage the projects in your workspace.</p>
+          <h1 className="mb-1 text-[29px] font-semibold leading-[35px] tracking-[-.04em] max-[740px]:mb-0 max-[740px]:text-[26px] max-[740px]:leading-[44px]">
+            Projects
+          </h1>
+          <p className="text-[13px]">Manage the projects in your workspace.</p>
         </div>
-        <button
-          className="primary-button"
-          aria-expanded={createOpen}
-          aria-controls={createOpen ? "project-create-form" : undefined}
-          onClick={() => setCreateOpen((open) => !open)}
-          disabled={loading}
-        >
-          {createOpen ? "Close project form" : "Create project"}
-        </button>
+        {sampleMode ? (
+          <button
+            className="primary-button w-[208px] max-[740px]:!w-full max-[740px]:!min-h-11"
+            type="button"
+            disabled
+            title="The sample workspace is read only."
+          >
+            Create project
+          </button>
+        ) : (
+          <Link
+            className="primary-button w-[208px] max-[740px]:!w-full max-[740px]:!min-h-11"
+            href="/dashboard/projects/new"
+          >
+            Create project
+          </Link>
+        )}
       </header>
-      {createOpen && (
-        <form
-          id="project-create-form"
-          className={`panel ${styles.createPanel}`}
-          aria-labelledby="project-create-heading"
-          onSubmit={creationStep === "organization" ? chooseOrganization : createProject}
-        >
-          <div className="panel-heading">
-            <div>
-              <div className="eyebrow">SETUP / STEP {creationStep === "organization" ? "1" : "2"} OF 2</div>
-              <h2 id="project-create-heading">
-                {creationStep === "organization" ? "Create an organization" : "Create a project"}
-              </h2>
-              <p>
-                {creationStep === "organization"
-                  ? "An organization owns projects, members and infrastructure connections."
-                  : "Start with a project name. Connect source code after the project is created."}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => {
-                setCreateOpen(false);
-                setCreationStep("organization");
-                setCreateError("");
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-          {creationStep === "organization" ? (
-            <>
-              <label>
-                Organization
-                <select
-                  aria-label="Organization for new project"
-                  required
-                  value={organizationId}
-                  onChange={(event) => setOrganizationId(event.target.value)}
-                >
-                  <option value="">Choose an organization</option>
-                  {organizations.map((organization) => (
-                    <option key={organization.organization_id} value={organization.organization_id}>
-                      {organization.name}
-                    </option>
-                  ))}
-                  <option value="new">Create a new organization</option>
-                </select>
-              </label>
-              {organizationId === "new" && (
-                <label>
-                  Organization name
-                  <input
-                    required
-                    value={organizationName}
-                    onChange={(event) => setOrganizationName(event.target.value)}
-                  />
-                </label>
-              )}
-            </>
-          ) : (
-            <>
-              <label>
-                Organization
-                <input
-                  value={
-                    organizations.find((item) => item.organization_id === organizationId)?.name ??
-                    organizationName
-                  }
-                  readOnly
-                />
-              </label>
-              <label>
-                Project name
-                <input
-                  required
-                  maxLength={100}
-                  value={projectName}
-                  onChange={(event) => setProjectName(event.target.value)}
-                />
-              </label>
-            </>
-          )}
-          {createError && (
-            <p role="alert" className="alert error">
-              {createError}
-            </p>
-          )}
-          <div className={styles.formActions}>
-            <button className="primary-button" disabled={creating || loading}>
-              {creating
-                ? creationStep === "organization"
-                  ? "Creating organization…"
-                  : "Creating project…"
-                : creationStep === "organization"
-                  ? organizationId === "new"
-                    ? "Create organization"
-                    : "Continue"
-                  : "Create project"}
-            </button>
-            {creationStep === "project" && (
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={creating}
-                onClick={() => {
-                  setCreationStep("organization");
-                  setCreateError("");
-                }}
-              >
-                Back
-              </button>
-            )}
-          </div>
-        </form>
-      )}
       {loading && <p role="status">Loading projects…</p>}
       {error && (
         <p role="alert" className="alert error">
           {error} <button onClick={() => void refresh()}>Retry</button>
         </p>
       )}
-      <div className={styles.directoryToolbar}>
-        <label className={styles.searchLabel}>
+      <div className="flex min-h-[42px] items-center justify-between gap-4 max-[740px]:grid max-[740px]:gap-[10px]">
+        <label className="block w-[min(100%,340px)] max-[740px]:w-full">
           <input
+            className="!min-h-10 w-full"
             type="search"
             aria-label="Search projects"
             placeholder="Search projects…"
@@ -208,7 +52,7 @@ export function ProjectDirectory() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        <span className={styles.projectCount}>
+        <span className="text-[11px] text-ownlayer-muted">
           {
             projects.filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase()))
               .length
@@ -217,43 +61,63 @@ export function ProjectDirectory() {
         </span>
       </div>
       {!loading && !error && !projects.length && (
-        <div className={`panel ${styles.emptyCard}`}>
-          <h2>No projects yet</h2>
-          <p>Create a project to connect a repository and configure customer-owned infrastructure.</p>
+        <div className="w-[min(100%,360px)] min-h-[76px] rounded-lg border border-ownlayer-border bg-ownlayer-surface p-[14px]">
+          <h2 className="m-0 overflow-hidden text-ellipsis whitespace-nowrap text-[17px] font-semibold">
+            No projects yet
+          </h2>
+          <p className="mt-[7px] text-[11px] leading-[1.5] text-ownlayer-muted">
+            Create a project to connect a repository and configure customer-owned infrastructure.
+          </p>
         </div>
       )}
-      <div className={styles.projectGrid}>
+      <div className="grid grid-cols-3 items-start gap-5 max-[1000px]:grid-cols-2 max-[740px]:grid-cols-1">
         {projects
           .filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase()))
           .map((project) => {
             const membership = principal?.memberships.find((item) => item.project_id === project.project_id);
             return (
-              <article className={`panel ${styles.projectCard}`} key={project.project_id}>
-                <span className={styles.projectIcon} aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
+              <Link
+                className="grid min-h-[190px] grid-cols-[48px_minmax(0,1fr)] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface px-[19px] pb-[9px] pt-[19px] transition-colors hover:border-ownlayer-brand hover:bg-ownlayer-surface-raised"
+                key={project.project_id}
+                href={`/dashboard/projects/${project.project_id}`}
+              >
+                <span
+                  className="grid size-12 place-items-center rounded-[10px] bg-ownlayer-brand-subtle text-ownlayer-brand"
+                  aria-hidden="true"
+                >
+                  <svg className="size-[19px] fill-none stroke-current stroke-[1.8]" viewBox="0 0 24 24">
                     <rect x="3" y="3" width="8" height="8" rx="1" />
                     <rect x="13" y="3" width="8" height="8" rx="1" />
                     <rect x="3" y="13" width="8" height="8" rx="1" />
                     <rect x="13" y="13" width="8" height="8" rx="1" />
                   </svg>
                 </span>
-                <Link className={styles.projectLink} href={`/dashboard/projects/${project.project_id}`}>
-                  <h2>{project.name}</h2>
-                  <small>
+                <span className="grid min-h-[52px] min-w-0 content-center gap-1 text-ownlayer-text">
+                  <h2 className="m-0 overflow-hidden text-ellipsis whitespace-nowrap text-[17px] font-semibold">
+                    {project.name}
+                  </h2>
+                  <small className="text-[13px] text-ownlayer-muted">
                     {organizations.find((org) => org.organization_id === project.organization_id)?.name ??
                       "Workspace"}
                   </small>
-                </Link>
-                <div className={styles.projectMeta}>
-                  <span>
+                </span>
+                <div className="col-span-full h-px bg-ownlayer-border" aria-hidden="true" />
+                <div className="col-span-full flex min-h-[30px] items-center justify-between gap-[10px] text-[13px] text-ownlayer-muted">
+                  <span className="flex items-center gap-2">
+                    <span className="nav-icon icon-environments size-[14px]" aria-hidden="true" />
                     {project.environments.length} environment{project.environments.length === 1 ? "" : "s"}
                   </span>
-                  <span>{membership?.role ?? "Member"}</span>
+                  <span className="rounded-md bg-ownlayer-surface-raised px-2 py-[5px] text-[11px] capitalize">
+                    {membership?.role ?? "Member"}
+                  </span>
                 </div>
-                <Link className={styles.openProject} href={`/dashboard/projects/${project.project_id}`}>
-                  Open project <span aria-hidden="true">→</span>
-                </Link>
-              </article>
+                <span className="col-span-full mt-[13px] flex min-h-[30px] items-center justify-between gap-2 text-[13px] text-ownlayer-brand">
+                  Open project{" "}
+                  <span className="text-ownlayer-brand" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              </Link>
             );
           })}
       </div>

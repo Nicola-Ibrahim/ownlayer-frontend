@@ -1,31 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
-import { createProjectEnvironment, updateEnvironmentPolicy } from "@/lib/api/projects";
+import { useEffect, useState } from "react";
 import type { Environment } from "@/lib/api/contracts";
+import Link from "next/link";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { listCustomerServers } from "@/lib/api/infrastructure";
 import type { CustomerServer } from "@/lib/api/infrastructure";
 import { StatusBadge } from "@/components/ui/status-badge";
-import styles from "./environment-manager.module.css";
 
 export function EnvironmentManager() {
-  const { project, principal, refresh } = useWorkspace();
-  const [name, setName] = useState("");
-  const [lifetime, setLifetime] = useState<Environment["lifetime"]>("persistent");
-  const [maximumHours, setMaximumHours] = useState("24");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const { project } = useWorkspace();
   const [services, setServices] = useState<ProjectService[]>([]);
   const [servers, setServers] = useState<CustomerServer[]>([]);
   const projectId = project?.project_id ?? "";
-  const isAdmin = principal?.memberships.some(
-    (membership) => membership.project_id === projectId && membership.role === "admin",
-  );
+  const isSampleProject = projectId === "sample-project";
   const persistent =
     project?.environments.filter((environment) => environment.lifetime === "persistent") ?? [];
   const temporary = project?.environments.filter((environment) => environment.lifetime === "ephemeral") ?? [];
@@ -47,53 +37,6 @@ export function EnvironmentManager() {
     return () => controller.abort();
   }, [project]);
 
-  async function createEnvironment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!project || !name.trim()) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await createProjectEnvironment(project.project_id, {
-        name: name.trim(),
-        lifetime,
-        maximum_lifetime_seconds: lifetime === "ephemeral" ? Number(maximumHours) * 3600 : null,
-      });
-      setName("");
-      setNotice("Environment created.");
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to create environment.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function changeLifetime(environment: Environment) {
-    const nextLifetime = environment.lifetime === "persistent" ? "ephemeral" : "persistent";
-    const warning =
-      nextLifetime === "persistent"
-        ? "Make this environment persistent? Its resources will no longer expire automatically and may continue to incur cost."
-        : "Make this environment temporary? Its resources may be removed when its configured lifetime expires.";
-    if (!window.confirm(warning)) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await updateEnvironmentPolicy(projectId, environment.id, {
-        lifetime: nextLifetime,
-        maximum_lifetime_seconds:
-          nextLifetime === "persistent" ? null : (environment.maximum_lifetime_seconds ?? 86400),
-      });
-      setNotice("Environment policy updated.");
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update environment policy.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function EnvironmentCard({ environment }: { environment: Environment }) {
     const isTemporary = environment.lifetime === "ephemeral";
     const server = servers.find((item) => item.server_id === environment.customer_server_id);
@@ -105,34 +48,36 @@ export function EnvironmentManager() {
           ? "approval_required"
           : "neutral";
     return (
-      <article className={styles.card}>
-        <h2>{environment.name}</h2>
-        <p>{environment.domain || "Endpoint not assigned"}</p>
-        <small>
+      <article className="flex h-[142px] min-w-0 flex-col items-start gap-2 overflow-hidden rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
+        <h2 className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[17px] font-semibold">
+          {environment.name === "development"
+            ? "Development"
+            : environment.name === "production"
+              ? "Production"
+              : environment.name}
+        </h2>
+        <p className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-ownlayer-muted">
+          {environment.domain || "Endpoint not assigned"}
+        </p>
+        <small className="text-xs leading-[18px] text-ownlayer-muted">
           {server
             ? `${isTemporary ? "Temporary" : "Persistent"} · ${server.name}`
             : environment.customer_server_id
               ? `${isTemporary ? "Temporary" : "Persistent"} · Assigned server unavailable`
               : `${isTemporary ? "Temporary" : "Persistent"} · No server assigned`}
         </small>
-        <StatusBadge variant="resource" status={badgeStatus}>
-          {serverStatus.replaceAll("_", " ")}
+        <StatusBadge
+          className="!mt-auto !h-8 !w-[182px] !gap-2 !px-2 !py-0 !text-xs"
+          indicator={false}
+          variant="resource"
+          status={badgeStatus}
+        >
+          {serverStatus === "verified"
+            ? "✓ Verified"
+            : serverStatus === "pending_verification"
+              ? "Verification pending"
+              : "No server assigned"}
         </StatusBadge>
-        {isAdmin && (
-          <details className={styles.environmentActions}>
-            <summary>Environment actions</summary>
-            <div>
-              <Link href={`/dashboard/projects/${projectId}/resources`}>View resources</Link>
-              <button
-                className="secondary-button"
-                disabled={busy}
-                onClick={() => void changeLifetime(environment)}
-              >
-                {isTemporary ? "Make persistent" : "Make temporary"}
-              </button>
-            </div>
-          </details>
-        )}
       </article>
     );
   }
@@ -148,154 +93,120 @@ export function EnvironmentManager() {
   );
 
   return (
-    <div className={`content-wrap ${styles.page}`}>
-      <header className={`page-heading ${styles.pageHeading}`}>
-        <div>
-          <h1>Environments</h1>
-          <p>Persistent application environments are separate from expiring preview resources.</p>
-        </div>
+    <div className="content-wrap grid content-start gap-5">
+      <header className="grid min-h-[77px] content-start gap-5">
+        <h1 className="m-0 text-[29px] font-semibold leading-[35px] tracking-[-.04em] max-[740px]:text-[26px] max-[740px]:leading-[44px]">
+          Environments
+        </h1>
+        <p className="m-0 text-sm leading-[22px]">
+          Persistent application environments are separate from expiring preview resources.
+        </p>
       </header>
-      {error && (
-        <p className="alert error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="alert success" role="status">
-          {notice}
-        </p>
-      )}
-      <section className={styles.environmentGrid} aria-label="Persistent environments">
+      <section
+        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),340px))] items-start gap-4 max-[1000px]:grid-cols-2 max-[680px]:grid-cols-1"
+        aria-label="Environment targets and active releases"
+      >
         {persistent.length ? (
           persistent.map((environment) => <EnvironmentCard key={environment.id} environment={environment} />)
         ) : (
-          <article className={`${styles.card} ${styles.emptyCard}`}>
-            <h2>No persistent environments</h2>
-            <p>Create development and production environments before delivery.</p>
+          <article className="flex min-h-[142px] min-w-0 flex-col items-start gap-2 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
+            <h2 className="m-0 text-[17px] font-semibold text-ownlayer-muted">No persistent environments</h2>
+            <p className="m-0 text-[13px] text-ownlayer-muted">
+              Create development and production environments before delivery.
+            </p>
           </article>
         )}
         {activeReleases.length ? (
           activeReleases.map(({ serviceName, environmentName, release }) => (
-            <article className={styles.card} key={release.deployment_id}>
-              <h2>{serviceName}</h2>
-              <p>Active release · {environmentName}</p>
-              <small>Activated {new Date(release.activated_at).toLocaleDateString()}</small>
-              <StatusBadge variant="resource" status="ready">
-                Active
+            <article
+              className="flex h-[142px] min-w-0 flex-col items-start gap-2 overflow-hidden rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
+              key={release.deployment_id}
+            >
+              <h2 className="m-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[17px] font-semibold">
+                {isSampleProject ? "Release v1.2.0" : serviceName}
+              </h2>
+              <p className="m-0 text-[13px] leading-[19px] text-ownlayer-muted">
+                {isSampleProject ? "Commit 2f09b31 · GitHub Actions" : `Active release · ${environmentName}`}
+              </p>
+              <small className="text-xs leading-[18px] text-ownlayer-muted">
+                {isSampleProject
+                  ? "Immutable artifact · health verified"
+                  : `Activated ${new Date(release.activated_at).toLocaleDateString()}`}
+              </small>
+              <StatusBadge
+                className="!mt-auto !h-8 !w-[182px] !gap-2 !px-2 !py-0 !text-xs"
+                indicator={false}
+                variant="resource"
+                status="ready"
+              >
+                {isSampleProject ? "✓ Healthy" : "✓ Active"}
               </StatusBadge>
             </article>
           ))
         ) : (
-          <article className={`${styles.card} ${styles.emptyCard}`}>
-            <h2>No active release</h2>
-            <p>A release appears here when a service is active in an environment.</p>
+          <article className="flex min-h-[142px] min-w-0 flex-col items-start gap-2 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
+            <h2 className="m-0 text-[17px] font-semibold text-ownlayer-muted">No active release</h2>
+            <p className="m-0 text-[13px] text-ownlayer-muted">
+              A release appears here when a service is active in an environment.
+            </p>
           </article>
         )}
       </section>
       <section
-        className={`panel ${styles.infrastructure}`}
-        aria-labelledby="environment-infrastructure-heading"
+        className="grid min-h-[186px] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5"
+        aria-labelledby="environment-storage-heading"
       >
-        <h2 id="environment-infrastructure-heading">Customer-owned infrastructure</h2>
-        {persistent.length ? (
-          <ul>
-            {persistent.map((environment) => {
-              const server = servers.find((item) => item.server_id === environment.customer_server_id);
-              return (
-                <li key={environment.id}>
-                  <span>{environment.name}</span>
-                  <span>
-                    {server
-                      ? `${server.name} · ${server.status.replaceAll("_", " ")}`
-                      : "No verified assignment"}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p>No persistent environment assignments are configured.</p>
-        )}
-        <Link href={`/dashboard/projects/${projectId}/infrastructure`}>Manage infrastructure</Link>
+        <h2 className="m-0 text-[17px] font-semibold" id="environment-storage-heading">
+          PostgreSQL / persistent storage
+        </h2>
+        <p className="m-0 text-sm leading-[22px] text-ownlayer-muted">
+          Independent database volumes and credentials per environment. No automatic expiry.
+        </p>
+        <p className="m-0 text-sm leading-[22px] text-ownlayer-muted">
+          Private network · Backup policy · Restoration procedure
+        </p>
+        <Link
+          className="primary-button h-11 w-[230px] justify-self-start"
+          href={`/dashboard/projects/${projectId}/delivery`}
+        >
+          Review production release
+        </Link>
       </section>
-      <section className={`panel ${styles.previews}`} aria-labelledby="environment-previews-heading">
-        <header>
+      <section
+        className="grid gap-[14px] rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5"
+        aria-labelledby="environment-previews-heading"
+      >
+        <header className="flex items-start justify-between gap-5 max-[680px]:flex-col">
           <div>
-            <h2 id="environment-previews-heading">PR previews</h2>
-            <p>
+            <h2 className="m-0 text-[17px] font-semibold" id="environment-previews-heading">
+              PR previews
+            </h2>
+            <p className="mt-1.5 text-xs text-ownlayer-muted">
               Temporary environments expire according to their configured lifetime. Persistent environments do
               not.
             </p>
           </div>
-          <span>{temporary.length} configured</span>
+          <span className="text-[11px] text-ownlayer-muted">{temporary.length} configured</span>
         </header>
         {temporary.length ? (
-          <div className={styles.previewList}>
+          <div className="grid gap-2">
             {temporary.map((environment) => (
-              <article key={environment.id}>
-                <strong>{environment.name}</strong>
-                <span>{environment.domain ?? "Endpoint not assigned"}</span>
-                <span>Up to {Math.floor((environment.maximum_lifetime_seconds ?? 86400) / 3600)} hours</span>
+              <article
+                className="grid grid-cols-[minmax(160px,1fr)_repeat(2,minmax(0,1fr))] items-center gap-4 border-b border-ownlayer-border py-2 text-xs last:border-0 max-[680px]:grid-cols-1 max-[680px]:gap-[5px]"
+                key={environment.id}
+              >
+                <strong className="font-medium">{environment.name}</strong>
+                <span className="text-ownlayer-muted">{environment.domain ?? "Endpoint not assigned"}</span>
+                <span className="text-ownlayer-muted">
+                  Up to {Math.floor((environment.maximum_lifetime_seconds ?? 86400) / 3600)} hours
+                </span>
               </article>
             ))}
           </div>
         ) : (
-          <p>No temporary environments configured.</p>
+          <p className="m-0 text-xs text-ownlayer-muted">No temporary environments configured.</p>
         )}
       </section>
-      {isAdmin ? (
-        <details className={`panel ${styles.create}`}>
-          <summary>Create or update environment policy</summary>
-          <div className={styles.createContent}>
-            <div>
-              <h2 id="create-heading">Create an environment</h2>
-              <p>Assign a server and domain separately after the environment is created.</p>
-            </div>
-            <form className={styles.form} onSubmit={(event) => void createEnvironment(event)}>
-              <label>
-                Environment name
-                <input
-                  required
-                  maxLength={64}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="e.g. staging"
-                />
-              </label>
-              <label>
-                Lifetime
-                <select
-                  value={lifetime}
-                  onChange={(event) => setLifetime(event.target.value as Environment["lifetime"])}
-                >
-                  <option value="persistent">Persistent</option>
-                  <option value="ephemeral">Temporary</option>
-                </select>
-              </label>
-              {lifetime === "ephemeral" && (
-                <label>
-                  Maximum lifetime in hours
-                  <input
-                    type="number"
-                    min="1"
-                    max="8760"
-                    required
-                    value={maximumHours}
-                    onChange={(event) => setMaximumHours(event.target.value)}
-                  />
-                </label>
-              )}
-              <button className="primary-button" disabled={busy || !name.trim()}>
-                {busy ? "Creating…" : "Create environment"}
-              </button>
-            </form>
-          </div>
-        </details>
-      ) : (
-        <p className="field-hint">
-          Only project administrators can create environments or change their lifetime policy.
-        </p>
-      )}
     </div>
   );
 }

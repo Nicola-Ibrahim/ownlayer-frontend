@@ -18,11 +18,9 @@ const operateLinks = [
   ["delivery", "Delivery"],
   ["infrastructure", "Infrastructure"],
   ["resources", "Temporary resources"],
-] as const;
-const manageLinks = [
-  ["settings", "Settings & access"],
   ["activity", "Activity"],
 ] as const;
+const manageLinks = [["settings", "Settings & access"]] as const;
 type NavName =
   | (typeof configureLinks)[number][0]
   | (typeof operateLinks)[number][0]
@@ -54,6 +52,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const sampleMode = isSampleWorkspaceEnabled();
   const [organizationSelection, setOrganizationSelection] = useState("");
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const closeNavigation = useCallback(() => {
@@ -143,25 +142,38 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       <a className="skip-link" href="#workspace-content">
         Skip to main content
       </a>
-      <div className="shell">
+      <div
+        className={`shell ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${pathname.endsWith("/services/configure") ? "onboarding-shell" : ""}`}
+      >
         <aside
           id="workspace-sidebar"
-          className={`sidebar ${navigationOpen ? "navigation-open" : ""}`}
+          className={`sidebar transition-[width,flex-basis] duration-200 ease-out motion-reduce:transition-none ${navigationOpen ? "navigation-open" : ""}`}
           onClick={(event) => {
             if ((event.target as HTMLElement).closest("a")) setNavigationOpen(false);
           }}
         >
-          <Link className="brand" href="/dashboard/projects">
-            <span className="brand-name">ownlayer</span>
-            <NavIcon name="panel" />
-          </Link>
+          <div className="brand">
+            <Link className="brand-home" href="/dashboard/projects">
+              <span className="brand-name">ownlayer</span>
+            </Link>
+            <button
+              className="sidebar-panel-toggle"
+              type="button"
+              aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
+              aria-expanded={!sidebarCollapsed}
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              <NavIcon name="panel" />
+            </button>
+          </div>
           <button
             ref={closeButtonRef}
             className="sidebar-close-button"
             type="button"
             onClick={closeNavigation}
+            aria-label="Close navigation"
           >
-            Close navigation
+            Close
           </button>
           <label className="switcher">
             <span className="workspace-avatar" aria-hidden="true">
@@ -173,8 +185,10 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 .toUpperCase()}
             </span>
             <span className="workspace-copy" aria-hidden="true">
+              <span className="mobile-workspace-label">Workspace</span>
               <strong>{selectedOrganization?.name ?? "Workspace"}</strong>
-              <small>Workspace</small>
+              <small className="desktop-workspace-subtitle">Workspace</small>
+              <small className="mobile-workspace-subtitle">Project navigation</small>
             </span>
             <span className="workspace-chevron" aria-hidden="true">
               ⌄
@@ -198,6 +212,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               ))}
             </select>
           </label>
+          <div className="mobile-workspace-group-title">Workspace</div>
           <nav className="nav" aria-label="Global">
             <Link
               className={`nav-item ${isGlobal && active === "projects" ? "active" : ""}`}
@@ -208,6 +223,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <span>All projects</span>
             </Link>
           </nav>
+          {!isGlobal && project && (
+            <section className="mobile-project-heading" aria-label="Current project">
+              <h2>{project.name}</h2>
+              <p>Customer-owned infrastructure</p>
+            </section>
+          )}
           <div className="nav-label project-list-label">
             <span>Projects</span>
             <span>{visibleProjects.length}</span>
@@ -242,7 +263,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                           <span>Overview</span>
                         </Link>
                       </nav>
-                      <div className="nav-label">CONFIGURE</div>
+                      <div className="nav-label">Configure</div>
                       <nav className="nav" aria-label="Configure">
                         {configureLinks.map(([id, label]) => (
                           <Link
@@ -256,7 +277,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                           </Link>
                         ))}
                       </nav>
-                      <div className="nav-label">OPERATE</div>
+                      <div className="nav-label">Operate</div>
                       <nav className="nav" aria-label="Operate">
                         {operateLinks.map(([id, label]) => (
                           <Link
@@ -266,18 +287,21 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                             href={scoped(id)}
                           >
                             <NavIcon name={id} />
-                            <span>{label}</span>
+                            <span className="nav-label-desktop">{label}</span>
+                            <span className="nav-label-mobile">
+                              {id === "delivery" ? "Delivery & logs" : label}
+                            </span>
                           </Link>
                         ))}
                       </nav>
-                      <div className="nav-label">MANAGE</div>
+                      <div className="nav-label">Manage</div>
                       <nav className="nav" aria-label="Manage">
                         {manageLinks.map(([id, label]) => (
                           <Link
                             key={id}
                             className={`nav-item ${active === id ? "active" : ""}`}
                             aria-current={active === id ? "page" : undefined}
-                            href={scoped(id)}
+                            href={`${scoped(id)}?tab=members`}
                           >
                             <NavIcon name={id} />
                             <span>{label}</span>
@@ -417,7 +441,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               Switching project…
             </p>
           ) : (
-            <div key={`${principal.session_id}:${project?.project_id ?? "global"}`}>{children}</div>
+            <div
+              className="page-transition-shell motion-safe:animate-[page-enter_180ms_cubic-bezier(0.2,0.75,0.25,1)]"
+              key={`${principal.session_id}:${project?.project_id ?? "global"}:${pathname}`}
+            >
+              {children}
+            </div>
           )}
         </main>
       </div>

@@ -18,23 +18,59 @@ test("local sample workspace opens the real dashboard without login or backend w
   );
   await expect(page.getByRole("heading", { name: "Atlas API" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Development" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent delivery" })).toBeVisible();
+  const recentDeliveryRows = page.getByRole("region", { name: "Recent delivery" }).getByRole("listitem");
+  await expect(recentDeliveryRows).toHaveCount(2);
+  await expect(recentDeliveryRows.nth(0).getByRole("link")).toHaveText("development · deployment");
+  await expect(recentDeliveryRows.nth(1).getByRole("link")).toHaveText("Build and test");
   await page.goto("/dashboard/projects?sample=1");
   await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await expect(page.getByText("3 projects")).toBeVisible();
   await page.goto("/dashboard/projects/sample-project?sample=1");
   await page.getByRole("link", { name: "Services" }).click();
-  await expect(page.getByRole("heading", { name: "atlas-api", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Delivery" }).click();
-  await expect(page.getByRole("heading", { name: "Release · development" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Atlas API", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Delivery", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Release v1.2.0" })).toBeVisible();
   await expect(page.getByText("Development health check passed")).toBeVisible();
   await page.getByRole("button", { name: "Review production promotion" }).click();
   await expect(page.getByText("Build, workflow and deployment controls")).toBeVisible();
   await page.goto("/dashboard/projects/sample-project/resources?sample=1");
   await expect(page.getByRole("heading", { name: "Temporary resources" })).toBeVisible();
+  await expect(page.getByLabel("Resource name")).toHaveValue("checkout-feature-test");
+  await expect(page.getByText("Sample workspace is read only. Requests are disabled.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Request database" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Request database" })).toHaveCSS("width", "208px");
+  await expect(page.getByText("✓ Ready", { exact: true })).toHaveCSS("width", "120px");
   await page.getByRole("link", { name: "View resource" }).click();
   await expect(page.locator("h1")).toHaveText("atlas-integration-test-db");
-  await expect(page.getByRole("heading", { name: "Resource lifecycle" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lease and lifecycle" })).toBeVisible();
   await expect(page.getByText(/Succeeded/).first()).toBeVisible();
+  await page.goto("/dashboard/projects/sample-project/hosting?sample=1");
+  await expect(page.getByRole("heading", { name: "Hosting setup" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start with your source" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Project context" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue to blueprint" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Application configuration" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Configuration pull request" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Configure GitHub environments" })).toHaveCount(0);
+  await page.goto("/dashboard/projects/sample-project/infrastructure?sample=1");
+  await expect(page.getByRole("heading", { name: "Development VPS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Production VPS" })).toBeVisible();
+  await expect(page.getByText(/Pending/).first()).toBeVisible();
+  await expect(
+    page.getByText("Verify the host fingerprint and prerequisites before runtime configuration."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "View verified server" }).first().click();
+  await expect(page.getByRole("heading", { name: "Verified customer server" })).toBeVisible();
+  await expect(page.getByText("Ubuntu · x86_64")).toBeVisible();
+  await page.getByRole("link", { name: "Back to servers" }).click();
+  await page.getByRole("link", { name: "Verify server" }).click();
+  await expect(page.getByRole("heading", { name: "Verify customer server" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Sample workspace is read only.");
+  await expect(page.getByRole("button", { name: "Verify server" })).toBeDisabled();
+  await page.goto("/dashboard/projects/sample-project/infrastructure/register?sample=1");
+  await expect(page.getByRole("heading", { name: "Register a VPS" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Register server" })).toBeDisabled();
   await page.goto("/dashboard/projects/sample-project/integrations?sample=1");
   await expect(page.getByRole("heading", { name: "GitHub connections" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Connected project repositories" })).toBeVisible();
@@ -44,6 +80,14 @@ test("local sample workspace opens the real dashboard without login or backend w
   await page.goto("/dashboard/projects/sample-project/repositories?sample=1");
   await expect(page.getByText("2 connected repositories")).toBeVisible();
   await expect(page.getByText("studio-north/atlas-web")).toBeVisible();
+  const githubPanel = page
+    .locator("aside")
+    .filter({ has: page.getByRole("heading", { name: "GitHub App" }) });
+  const managementButton = await githubPanel.getByRole("link", { name: "Manage connections" }).boundingBox();
+  const importButton = await githubPanel.getByRole("link", { name: "Import local ZIP" }).boundingBox();
+  expect(managementButton).not.toBeNull();
+  expect(importButton).not.toBeNull();
+  expect(importButton!.y).toBeGreaterThan(managementButton!.y);
   await page.getByRole("link", { name: "Inspect source" }).click();
   await expect(page.getByRole("heading", { name: "Inspect connected source" })).toBeVisible();
   await expect(page.getByText("FastAPI")).toBeVisible();
@@ -54,19 +98,26 @@ test("local sample workspace opens the real dashboard without login or backend w
 test("project workflows stay within mobile and tablet widths", async ({ page }) => {
   const routes = [
     "/dashboard/projects",
+    "/dashboard/projects/new",
+    "/setup/workspace",
     "/dashboard/projects/sample-project",
     "/dashboard/projects/sample-project/integrations",
     "/dashboard/projects/sample-project/repositories",
     "/dashboard/projects/sample-project/repositories/11111111-1111-4111-8111-111111111111",
     "/dashboard/projects/sample-project/repositories/22222222-2222-4222-8222-222222222222",
     "/dashboard/projects/sample-project/services",
+    "/dashboard/projects/sample-project/services/configure",
     "/dashboard/projects/sample-project/environments",
     "/dashboard/projects/sample-project/hosting",
     "/dashboard/projects/sample-project/delivery",
     "/dashboard/projects/sample-project/infrastructure",
+    "/dashboard/projects/sample-project/infrastructure/register",
+    "/dashboard/projects/sample-project/infrastructure/sample-server",
+    "/dashboard/projects/sample-project/infrastructure/sample-production-server",
     "/dashboard/projects/sample-project/resources",
     "/dashboard/projects/sample-project/resources/728f12ca-0000-4000-8000-000000000001",
     "/dashboard/projects/sample-project/settings",
+    "/dashboard/projects/sample-project/settings?tab=members",
     "/dashboard/projects/sample-project/activity",
     "/dashboard/account",
   ];
@@ -95,6 +146,47 @@ test("project workflows stay within mobile and tablet widths", async ({ page }) 
     }
   }
   expect(pageErrors).toEqual([]);
+});
+
+test("mobile workspace navigation follows the full-screen Figma layout and routes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/dashboard/projects/sample-project?sample=1");
+  await page.getByRole("button", { name: "Menu" }).click();
+
+  const sidebar = page.locator("#workspace-sidebar");
+  await expect(sidebar.getByRole("button", { name: "Close navigation" })).toBeVisible();
+  await expect(sidebar.getByText("Project navigation")).toBeVisible();
+  await expect(sidebar.getByRole("heading", { name: "Atlas API", exact: true })).toBeVisible();
+  const drawer = await sidebar.boundingBox();
+  expect(drawer?.width).toBeCloseTo(390, 1);
+
+  await sidebar.getByRole("link", { name: "Delivery & logs" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/projects\/sample-project\/delivery$/);
+  await expect(sidebar).not.toHaveClass(/navigation-open/);
+});
+
+test("desktop navigation panel collapses smoothly and route content transitions", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/projects/sample-project?sample=1");
+  await expect(page.getByRole("heading", { name: "Atlas API", exact: true })).toBeVisible();
+
+  const sidebar = page.locator("#workspace-sidebar");
+  const collapseButton = page.getByRole("button", { name: "Collapse navigation" });
+  await expect(collapseButton).toHaveAttribute("aria-expanded", "true");
+  await collapseButton.click();
+  await expect(page.getByRole("button", { name: "Expand navigation" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(sidebar).toHaveCSS("width", "72px");
+  await expect(sidebar.getByRole("link", { name: "Services" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Expand navigation" }).click();
+  await expect(sidebar).toHaveCSS("width", "280px");
+  await sidebar.getByRole("link", { name: "Services" }).click();
+  await expect(page).toHaveURL(/\/services$/);
+  await expect(page.getByRole("heading", { name: "Services", exact: true })).toBeVisible();
+  await expect(page.locator(".page-transition-shell")).toHaveCSS("animation-name", "page-enter");
 });
 
 test("retired demo URLs no longer serve old demo pages", async ({ page }) => {

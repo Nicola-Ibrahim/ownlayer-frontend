@@ -1,7 +1,8 @@
 ## Project Stack
 
 - Next.js 16, React 19, TypeScript, App Router
-- CSS Modules, CSS variables, npm
+- Tailwind CSS 4, CSS variables, npm
+- CSS Modules for scoped rules that are awkward or unsafe to express with utilities
 - ESLint, Prettier, Playwright
 - Docker standalone deployment
 
@@ -22,7 +23,10 @@
 - Follow `DESIGN.md` for all UI/UX work.
 - Preserve brand identity, design tokens and component patterns.
 - When implementing Figma designs, inspect the referenced frames, variables and component variants.
-- Reuse existing React components and CSS Modules.
+- Use Tailwind utilities by default for layout, spacing, sizing, typography, color, borders, responsive behavior and interaction states.
+- Use the semantic Ownlayer token utilities backed by `src/styles/tokens.css`; never replace design tokens with one-off color values.
+- Keep CSS Modules for complex selectors, pseudo-elements, keyframes, and other scoped rules that would make utility class strings harder to understand. Do not duplicate utility styling in CSS Modules.
+- Reuse existing React components and migrate touched screens away from legacy custom styles as part of the redesign.
 - Keep Figma, DESIGN.md and CSS tokens synchronized.
 - Verify affected pages in both themes and responsive layouts.
 

@@ -9,6 +9,7 @@ import { useWorkspace } from "@/providers/workspace-provider";
 import { useResources } from "./use-resources";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requestResource } from "@/lib/api/resources";
+import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
 type PendingRequest = {
   body: string;
   key: string;
@@ -30,6 +31,7 @@ const formatBytes = (value: number) =>
   value >= 1024 ** 3 ? `${Number((value / 1024 ** 3).toFixed(1))} GB` : `${Math.round(value / 1024 ** 2)} MB`;
 export function ResourceDashboard() {
   const { project, principal } = useWorkspace();
+  const sampleMode = isSampleWorkspaceEnabled();
   const now = useCurrentMinute();
   const projectRole = principal?.memberships.find(
     (membership) => membership.project_id === project?.project_id,
@@ -63,6 +65,7 @@ export function ResourceDashboard() {
     () => options.find((option) => optionKey(option) === optionValue),
     [options, optionValue],
   );
+  const displayedName = sampleMode && !name ? "checkout-feature-test" : name;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -92,9 +95,12 @@ export function ResourceDashboard() {
       active = false;
     };
   }, [project, options, optionValue]);
-
   async function createResource(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sampleMode) {
+      setActionError("The sample workspace is read only. This request was not sent to your backend.");
+      return;
+    }
     if (!project || !selectedOption?.requestable || !environment || !name.trim()) return;
     const body = JSON.stringify({
       environment_id: environment,
@@ -131,8 +137,8 @@ export function ResourceDashboard() {
     }
   }
   return (
-    <div className="content-wrap resource-route">
-      <header className="page-heading">
+    <div className="content-wrap resource-dashboard grid gap-4">
+      <header className="page-heading mb-0 [&>div>h1]:mb-[7px] [&>div>p]:text-sm [&>div>p]:leading-[22px]">
         <div>
           <h1>Temporary resources</h1>
           <p>Request approved development databases and track their lifecycle.</p>
@@ -154,12 +160,14 @@ export function ResourceDashboard() {
           </button>
         </p>
       )}
-      <div className="dashboard-grid">
-        <section className="panel request-panel">
-          <div className="panel-heading">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[900px]:grid-cols-1">
+        <section className="panel m-0 min-w-0 p-6 max-[680px]:p-4">
+          <div className="panel-heading mb-4">
             <div>
-              <h2>Request a database</h2>
-              <p>Select an approved catalog option. Capacity and availability come from the backend.</p>
+              <h2 className="m-0 text-[17px] leading-[22px]">Request a database</h2>
+              <p className="mt-2 max-w-[600px] text-xs leading-[18px] text-ownlayer-muted">
+                Select an approved catalog option. Capacity and availability come from the backend.
+              </p>
             </div>
           </div>
           {!project?.environments.length && (
@@ -178,7 +186,10 @@ export function ResourceDashboard() {
             </p>
           )}
           {canRequestResources ? (
-            <form className="request-form" onSubmit={createResource}>
+            <form
+              className="grid gap-3 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:text-xs [&_label]:leading-[17px] [&_input]:h-[42px] [&_input]:w-full [&_input]:min-w-0 [&_input]:rounded-md [&_input]:border [&_input]:border-ownlayer-border [&_input]:bg-ownlayer-surface [&_input]:px-[11px] [&_input]:text-xs [&_input]:text-ownlayer-text [&_select]:h-[42px] [&_select]:w-full [&_select]:min-w-0 [&_select]:rounded-md [&_select]:border [&_select]:border-ownlayer-border [&_select]:bg-ownlayer-surface [&_select]:px-[11px] [&_select]:text-xs [&_select]:text-ownlayer-text [&_.field-hint]:text-[10px] [&_.field-hint]:leading-[15px] [&_.field-hint]:text-ownlayer-muted"
+              onSubmit={createResource}
+            >
               <label>
                 Database option
                 <select
@@ -198,28 +209,32 @@ export function ResourceDashboard() {
                 <span className="field-hint">Approved option from the resource catalog.</span>
               </label>
               {selectedOption && (
-                <div className="option-specs">
-                  <span>
-                    <small>vCPU</small>
-                    <b>{selectedOption.size.cpu_millis / 1000}</b>
+                <div className="mb-2 grid grid-cols-3 gap-2 rounded-lg bg-ownlayer-subtle p-3">
+                  <span className="grid min-h-[54px] content-center gap-1 rounded-lg border border-ownlayer-border p-2.5 text-[10px] text-ownlayer-muted">
+                    <small className="text-[10px] text-ownlayer-muted">vCPU</small>
+                    <b className="text-[15px] text-ownlayer-text">{selectedOption.size.cpu_millis / 1000}</b>
                   </span>
-                  <span>
-                    <small>Memory</small>
-                    <b>{formatBytes(selectedOption.size.memory_bytes)}</b>
+                  <span className="grid min-h-[54px] content-center gap-1 rounded-lg border border-ownlayer-border p-2.5 text-[10px] text-ownlayer-muted">
+                    <small className="text-[10px] text-ownlayer-muted">Memory</small>
+                    <b className="text-[15px] text-ownlayer-text">
+                      {formatBytes(selectedOption.size.memory_bytes)}
+                    </b>
                   </span>
-                  <span>
-                    <small>Storage</small>
-                    <b>{formatBytes(selectedOption.size.storage_bytes)}</b>
+                  <span className="grid min-h-[54px] content-center gap-1 rounded-lg border border-ownlayer-border p-2.5 text-[10px] text-ownlayer-muted">
+                    <small className="text-[10px] text-ownlayer-muted">Storage</small>
+                    <b className="text-[15px] text-ownlayer-text">
+                      {formatBytes(selectedOption.size.storage_bytes)}
+                    </b>
                   </span>
                 </div>
               )}
-              <div className="resource-fields">
+              <div className="grid grid-cols-2 gap-3 max-[680px]:grid-cols-1">
                 <label>
                   Resource name
                   <input
                     required
                     maxLength={100}
-                    value={name}
+                    value={displayedName}
                     onChange={(event) => setName(event.target.value)}
                     placeholder="e.g. checkout-feature-test"
                   />
@@ -275,15 +290,24 @@ export function ResourceDashboard() {
                   {selectedOption ? `${Math.floor(selectedOption.max_lifetime_seconds / 3600)} hours` : "—"}
                 </span>
               </label>
-              <div className="form-footer">
-                <div className="policy-note" role="note">
-                  <strong>Temporary data</strong>
+              <div className="grid justify-items-start gap-2.5">
+                <div
+                  className="grid w-full gap-1 rounded-lg bg-ownlayer-warning-subtle p-3 text-[11px] leading-4 text-ownlayer-text"
+                  role="note"
+                >
+                  <strong className="text-xs text-ownlayer-warning">Temporary data</strong>
                   <span>The database and stored data are removed at expiry.</span>
                 </div>
+                {sampleMode && (
+                  <p className="m-0 text-[11px] leading-4 text-ownlayer-muted" role="status">
+                    Sample workspace is read only. Requests are disabled.
+                  </p>
+                )}
                 <button
-                  className="primary-button"
+                  className="primary-button w-[208px] max-[680px]:w-full"
                   type="submit"
                   disabled={
+                    sampleMode ||
                     busy ||
                     !project?.environments.length ||
                     !environment ||
@@ -299,11 +323,11 @@ export function ResourceDashboard() {
             <p className="notice-box muted">Your project role does not include resource request access.</p>
           )}
         </section>
-        <aside className="resource-aside">
-          <section className="panel resources-panel">
-            <div className="panel-heading resources-heading">
+        <aside className="grid min-w-0 content-start gap-4">
+          <section className="panel m-0 min-w-0 p-6 max-[680px]:p-4">
+            <div className="panel-heading mb-4">
               <div>
-                <h2>Active resources</h2>
+                <h2 className="m-0 text-[17px] leading-[22px]">Active resources</h2>
               </div>
             </div>
             {resourceError && (
@@ -320,26 +344,38 @@ export function ResourceDashboard() {
                 No resources yet. Requested resources will appear with their status and expiry.
               </p>
             )}
-            <div className="resource-list">
+            <div className="grid gap-3">
               {resources.map((resource) => {
                 return (
-                  <article className="resource-card" key={resource.id}>
-                    <div className="resource-card-top">
-                      <div className="resource-title">
+                  <article
+                    className="grid min-w-0 gap-1.5 rounded-lg border border-ownlayer-border bg-ownlayer-background p-3"
+                    key={resource.id}
+                  >
+                    <div className="grid items-start gap-1.5">
+                      <div className="min-w-0">
                         <Link href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}>
-                          <strong>{resource.display_name}</strong>
+                          <strong className="break-words text-xs font-medium text-ownlayer-text">
+                            {resource.display_name}
+                          </strong>
                         </Link>
                       </div>
-                      <StatusBadge variant="resource" status={resource.status}>
+                      <StatusBadge
+                        className="w-[120px] min-h-8 justify-self-start"
+                        indicator={false}
+                        variant="resource"
+                        status={resource.status}
+                      >
                         {resource.status === "ready" ? "✓ Ready" : resource.status.replaceAll("_", " ")}
                       </StatusBadge>
                     </div>
-                    <p className="resource-description">
+                    <p className="m-0 text-[11px] leading-4 text-ownlayer-muted">
                       {project?.environments.find((item) => item.id === resource.environment_id)?.name ??
                         "Environment"}{" "}
                       · {resource.template_id.replaceAll("_", " ")} · {resource.size_id}
                     </p>
-                    <p className="resource-expiry">{formatRemaining(resource.expires_at, now)}</p>
+                    <p className="m-0 text-[11px] leading-4 text-ownlayer-text">
+                      {formatRemaining(resource.expires_at, now)}
+                    </p>
                     {operations[resource.id] && (
                       <div className={`operation-line operation-${operations[resource.id].status}`}>
                         Operation {operations[resource.id].action} · {operations[resource.id].status}
@@ -362,7 +398,7 @@ export function ResourceDashboard() {
                       </div>
                     )}
                     <Link
-                      className="resource-view"
+                      className="mt-2 flex min-h-11 w-[152px] items-center justify-center rounded-lg border border-ownlayer-border bg-ownlayer-surface text-xs font-medium text-ownlayer-text no-underline"
                       href={`/dashboard/projects/${project?.project_id}/resources/${resource.id}`}
                     >
                       View resource
@@ -378,7 +414,10 @@ export function ResourceDashboard() {
             )}
             {error && <p role="status">{error}</p>}
           </section>
-          <section className="panel lease-policy" aria-labelledby="lease-policy-title">
+          <section
+            className="panel m-0 px-6 py-[18px] [&>h2]:m-0 [&>h2]:text-[17px] [&>p]:mt-2 [&>p]:text-xs [&>p]:leading-[18px] [&>p]:text-ownlayer-muted"
+            aria-labelledby="lease-policy-title"
+          >
             <h2 id="lease-policy-title">Lease policy</h2>
             <p>Choose a permitted lifetime. You can extend a ready resource within the catalog limit.</p>
           </section>

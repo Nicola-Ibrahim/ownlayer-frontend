@@ -169,15 +169,19 @@ export function IntegrationManager() {
   }
 
   return (
-    <div className={`content-wrap ${styles.page}`}>
-      <header className={`page-heading ${archiveReviewMode ? styles.hiddenHeading : ""}`}>
+    <div className="content-wrap @container grid content-start gap-5">
+      <header
+        className={`flex min-h-[75px] items-start justify-between gap-4 max-[740px]:grid max-[740px]:gap-3 ${archiveReviewMode ? "hidden" : ""}`}
+      >
         <div>
-          <h1>Source control</h1>
-          <p>Manage authorized GitHub connections and connect repositories.</p>
+          <h1 className="mb-1 text-[29px] font-semibold leading-[35px] tracking-[-.04em] max-[740px]:mb-0 max-[740px]:text-[26px] max-[740px]:leading-[44px]">
+            Source control
+          </h1>
+          <p className="text-[13px]">Manage authorized GitHub connections and connect repositories.</p>
         </div>
         {canManage && (
           <button
-            className="secondary-button"
+            className="secondary-button min-h-11 w-[198px] whitespace-nowrap px-4 max-[740px]:w-full"
             onClick={() => void connectGithub()}
             disabled={authorizationBusy}
           >
@@ -196,31 +200,45 @@ export function IntegrationManager() {
         </p>
       )}
 
-      <div className={`${styles.workflowGrid} ${archiveReviewMode ? styles.archiveWorkflowGrid : ""}`}>
-        <section className={`panel ${styles.providerCard}`} aria-labelledby="connections-heading">
-          <header className={styles.cardHeading}>
-            <h2 id="connections-heading">GitHub connections</h2>
+      <div
+        className={`grid grid-cols-[minmax(0,1.72fr)_minmax(250px,0.88fr)] items-start gap-4 max-[1100px]:grid-cols-1 ${archiveReviewMode ? styles.archiveWorkflowGrid : ""}`}
+      >
+        <section
+          className={`grid min-w-0 gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface !p-4 ${styles.providerCard}`}
+          aria-labelledby="connections-heading"
+        >
+          <header className="flex items-center justify-between gap-3">
+            <h2 className="mb-0 text-[18px] font-semibold" id="connections-heading">
+              GitHub connections
+            </h2>
           </header>
           {loading ? (
             <p role="status">Loading GitHub connections…</p>
           ) : connectors.length ? (
             connectors.map((connector) => (
-              <div className={styles.connectionRow} key={connector.id}>
-                <div className={styles.connectionDetails}>
-                  <strong>{connector.account}</strong>
-                  <small>
+              <div
+                className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-ownlayer-border bg-ownlayer-surface-subtle p-4"
+                key={connector.id}
+              >
+                <div className="col-start-1 grid min-w-0 gap-[5px]">
+                  <strong className="[overflow-wrap:anywhere] text-lg font-semibold">
+                    {connector.account}
+                  </strong>
+                  <small className="text-[13px] text-ownlayer-muted">
                     {connector.connected
                       ? "GitHub App · verified account"
                       : "Authorization needs to be completed again."}
                   </small>
                 </div>
-                <span className={connector.connected ? styles.connectedState : styles.disconnectedState}>
+                <span
+                  className={`col-start-2 row-start-1 justify-self-end rounded-md px-2 py-1 text-[11px] font-medium ${connector.connected ? "bg-ownlayer-success-subtle text-ownlayer-success" : "bg-ownlayer-warning-subtle text-ownlayer-warning"}`}
+                >
                   {connector.connected ? "✓ Connected" : "Disconnected"}
                 </span>
                 {canManage && connector.connected && (
-                  <div className={styles.connectionActions}>
+                  <div className="col-span-full flex flex-wrap gap-2">
                     <button
-                      className="primary-button"
+                      className="primary-button min-h-11 w-[198px]"
                       disabled={discoveryLoading === connector.id}
                       onClick={() => void discover(connector)}
                       aria-expanded={selected === connector.id}
@@ -228,7 +246,7 @@ export function IntegrationManager() {
                       {discoveryLoading === connector.id ? "Loading repositories…" : "Discover repositories"}
                     </button>
                     <button
-                      className="secondary-button delete-action"
+                      className="secondary-button min-h-11 w-[143px] border-ownlayer-danger/25 bg-ownlayer-danger-subtle text-ownlayer-danger"
                       disabled={busy}
                       onClick={() => void removeConnector(connector)}
                     >
@@ -237,14 +255,15 @@ export function IntegrationManager() {
                   </div>
                 )}
                 {selected === connector.id && (
-                  <div className={styles.availableRepos}>
+                  <div className="col-span-full mt-2 grid min-w-0 flex-[1_1_100%] gap-[10px] rounded-lg border border-ownlayer-border bg-ownlayer-surface-subtle p-4">
                     {discoveryLoading === connector.id ? (
                       <p role="status">Loading repositories from GitHub…</p>
                     ) : available[connector.id]?.length ? (
                       <>
-                        <label className={styles.repositorySearch}>
+                        <label className="grid max-w-[310px] gap-1.5 text-xs">
                           Search available repositories
                           <input
+                            className="min-h-10 w-full rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-[13px] text-ownlayer-text"
                             type="search"
                             value={repositorySearch}
                             onChange={(event) => setRepositorySearch(event.target.value)}
@@ -258,15 +277,18 @@ export function IntegrationManager() {
                               .includes(repositorySearch.toLowerCase()),
                           )
                           .map((repository) => (
-                            <div className={styles.repositoryRow} key={repository.provider_repository_id}>
-                              <span>
-                                <strong>{repository.slug}</strong>
-                                <small>
+                            <div
+                              className="flex min-w-0 items-center justify-between gap-4 rounded-lg border border-ownlayer-border bg-ownlayer-surface-subtle p-3 max-[640px]:flex-col max-[640px]:items-start"
+                              key={repository.provider_repository_id}
+                            >
+                              <span className="grid min-w-0 gap-[5px]">
+                                <strong className="[overflow-wrap:anywhere]">{repository.slug}</strong>
+                                <small className="text-[13px] text-ownlayer-muted">
                                   {repository.private ? "Private" : "Public"} · {repository.default_branch}
                                 </small>
                               </span>
                               <button
-                                className="secondary-button"
+                                className="secondary-button min-w-[154px] justify-center"
                                 disabled={busy}
                                 onClick={() => void connectRepository(connector, repository)}
                               >
@@ -290,28 +312,37 @@ export function IntegrationManager() {
           ) : (
             <div className="empty-state">No GitHub account is connected to this project yet.</div>
           )}
-          <div className={styles.repositorySection}>
-            <header className={styles.repositoryHeading}>
-              <h3 id="repositories-heading">Connected project repositories</h3>
+          <div className="mt-3 grid gap-3 border-t border-ownlayer-border pt-[14px]">
+            <header className="flex items-center justify-between gap-3">
+              <h3 className="mb-0 text-[17px] font-semibold" id="repositories-heading">
+                Connected project repositories
+              </h3>
             </header>
             {loading ? (
               <p role="status">Loading connected repositories…</p>
             ) : connectedRepositories.length ? (
               connectedRepositories.map((repository) => (
                 <div
-                  className={`${styles.repositoryRow} ${styles.connectedRepositoryRow}`}
+                  className="flex min-h-[68px] min-w-0 items-center gap-3 rounded-lg bg-ownlayer-selection px-[14px] py-2.5"
                   key={repository.id}
                 >
-                  <span className={styles.repositoryCheck} aria-hidden="true">
+                  <span
+                    className="grid size-6 shrink-0 place-items-center rounded-full border border-ownlayer-border bg-ownlayer-brand-subtle text-ownlayer-success"
+                    aria-hidden="true"
+                  >
                     ✓
                   </span>
-                  <span className={styles.connectedRepositoryInfo}>
-                    <strong>{repository.slug}</strong>
-                    <small>
+                  <span className="grid min-w-0 flex-1 gap-1">
+                    <strong className="text-[15px] font-medium [overflow-wrap:anywhere]">
+                      {repository.slug}
+                    </strong>
+                    <small className="text-[13px] text-ownlayer-muted">
                       {repository.provider} · {repository.default_branch} · connected
                     </small>
                   </span>
-                  <span className={styles.selectedState}>Selected</span>
+                  <span className="inline-flex min-h-[30px] min-w-20 items-center justify-center rounded-[7px] bg-ownlayer-brand-subtle px-2.5 py-[5px] text-[11px] text-ownlayer-success">
+                    Selected
+                  </span>
                 </div>
               ))
             ) : (
@@ -321,7 +352,7 @@ export function IntegrationManager() {
             )}
             {!!connectedRepositories.length && (
               <Link
-                className="secondary-button"
+                className="secondary-button mt-[10px] w-fit"
                 href={`/dashboard/projects/${encodeURIComponent(projectId)}/repositories`}
               >
                 View connected repositories
@@ -329,7 +360,7 @@ export function IntegrationManager() {
             )}
           </div>
         </section>
-        <aside className={styles.sideColumn}>
+        <aside className={`grid min-w-0 content-start gap-[14px] ${styles.sideColumn}`}>
           <SourceImport
             projectId={projectId}
             connectors={connectors}
@@ -337,10 +368,14 @@ export function IntegrationManager() {
             onPublished={load}
             onWorkflowModeChange={setArchiveReviewMode}
           />
-          <section className={styles.accessNote}>
-            <div className={styles.accessNoteBody}>
-              <strong>Repository-level access</strong>
-              <p>Ownlayer only lists repositories returned by the verified GitHub connection.</p>
+          <section
+            className={`rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4 ${styles.accessNote}`}
+          >
+            <div className="rounded-lg bg-ownlayer-info-subtle p-[14px]">
+              <strong className="text-xs text-ownlayer-info">Repository-level access</strong>
+              <p className="mt-1.5 text-xs leading-[1.5] text-ownlayer-text">
+                Ownlayer only lists repositories returned by the verified GitHub connection.
+              </p>
             </div>
           </section>
         </aside>

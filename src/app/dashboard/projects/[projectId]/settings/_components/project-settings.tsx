@@ -2,18 +2,20 @@
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 
 import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createProjectEnvironment, updateEnvironmentPolicy, updateProject } from "@/lib/api/projects";
 import { AccountPage } from "@/app/dashboard/account/_components/account-page";
+import { OrganizationAccess } from "./organization-access";
 import { useWorkspace } from "@/providers/workspace-provider";
-import styles from "./project-settings.module.css";
 
 type SettingsTab = "general" | "environments" | "members";
 
-export function ProjectSettings() {
+export function ProjectSettings({ initialTab = "general" }: { initialTab?: SettingsTab }) {
+  const router = useRouter();
   const { project, principal, organizations, refresh } = useWorkspace();
   const [draft, setDraft] = useState({ projectId: project?.project_id ?? "", name: project?.name ?? "" });
   const name = project?.project_id === draft.projectId ? draft.name : (project?.name ?? "");
-  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -99,11 +101,25 @@ export function ProjectSettings() {
     { id: "members", label: "Members" },
   ];
   return (
-    <div className={`content-wrap ${styles.settingsPage}`}>
-      <header className="page-heading">
+    <div className="content-wrap grid content-start gap-[18px]">
+      <header className="flex items-start justify-between">
         <div>
-          <h1>Project settings</h1>
-          <p>Manage configuration and access for {project?.name ?? "this project"}.</p>
+          {activeTab === "members" && (
+            <a
+              className="mb-1 inline-block text-xs text-ownlayer-muted hover:text-ownlayer-brand"
+              href="?tab=general"
+            >
+              ← General settings
+            </a>
+          )}
+          <h1 className="mb-1 mt-2 text-[32px] leading-[44px] max-[740px]:text-[26px]">
+            {activeTab === "members" ? "Members & access" : "Project settings"}
+          </h1>
+          <p className="text-[13px] text-ownlayer-muted">
+            {activeTab === "members"
+              ? "Organization ownership, project access and safe management handover."
+              : `Manage configuration and access for ${project?.name ?? "this project"}.`}
+          </p>
         </div>
       </header>
       {error && (
@@ -116,9 +132,11 @@ export function ProjectSettings() {
           {notice}
         </p>
       )}
-      <div className={styles.settingsLayout}>
+      <div
+        className={`grid items-start gap-5 max-[740px]:grid-cols-1 max-[740px]:gap-3 ${activeTab === "members" ? "grid-cols-1" : "grid-cols-[minmax(0,220px)_minmax(0,1fr)]"}`}
+      >
         <div
-          className={styles.settingsTabs}
+          className={`grid content-start gap-1 ${activeTab === "members" ? "hidden" : ""} max-[740px]:grid-cols-3`}
           role="tablist"
           aria-label="Project settings sections"
           onKeyDown={moveTabWithArrowKeys}
@@ -132,33 +150,39 @@ export function ProjectSettings() {
               aria-selected={activeTab === id}
               aria-controls={`settings-panel-${id}`}
               tabIndex={activeTab === id ? 0 : -1}
-              className={activeTab === id ? "active" : ""}
-              onClick={() => setActiveTab(id)}
+              className={`min-h-[42px] rounded-[var(--radius-sm)] px-3 text-left text-[13px] transition-colors max-[740px]:px-2 max-[740px]:text-center ${activeTab === id ? "bg-ownlayer-surface-raised text-ownlayer-text" : "bg-transparent text-ownlayer-muted hover:bg-ownlayer-surface hover:text-ownlayer-text"}`}
+              onClick={() => {
+                setActiveTab(id);
+                router.replace(`?tab=${id}`, { scroll: false });
+              }}
             >
               {label}
             </button>
           ))}
         </div>
         <section
-          className={styles.settingsPanel}
+          className="min-w-0"
           id={`settings-panel-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`settings-tab-${activeTab}`}
         >
           {activeTab === "general" && (
-            <form className={styles.generalForm} onSubmit={save}>
-              <section className="panel settings-panel">
-                <header className="panel-heading">
+            <form className="grid gap-[18px]" onSubmit={save}>
+              <section className="grid w-full max-w-[860px] gap-0 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+                <header className="mb-[17px] flex items-center justify-between gap-3">
                   <div>
-                    <h2>Project information</h2>
-                    <p>Update the project name and review its workspace association.</p>
+                    <h2 className="mb-0 text-[17px] font-semibold">Project information</h2>
+                    <p className="mt-1 text-xs text-ownlayer-muted">
+                      Update the project name and review its workspace association.
+                    </p>
                   </div>
                 </header>
                 {isAdmin ? (
-                  <div className="request-form">
-                    <label>
+                  <div className="mt-5 grid max-w-[500px] gap-7">
+                    <label className="grid min-w-0 gap-1.5 text-xs">
                       Project name
                       <input
+                        className="min-h-10 w-full rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-2 text-[13px] text-ownlayer-text"
                         required
                         maxLength={100}
                         value={name}
@@ -167,9 +191,10 @@ export function ProjectSettings() {
                         }
                       />
                     </label>
-                    <label>
+                    <label className="grid min-w-0 gap-1.5 text-xs">
                       Organization
                       <input
+                        className="min-h-10 w-full rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-2 text-[13px] text-ownlayer-text read-only:opacity-80"
                         value={
                           organizations.find(
                             (organization) => organization.organization_id === project?.organization_id,
@@ -190,26 +215,31 @@ export function ProjectSettings() {
                 )}
               </section>
               {isAdmin && (
-                <button className="primary-button" disabled={busy || name.trim() === project?.name}>
+                <button
+                  className="primary-button w-[208px] min-w-0 justify-self-end"
+                  disabled={busy || name.trim() === project?.name}
+                >
                   {busy ? "Saving…" : "Save changes"}
                 </button>
               )}
             </form>
           )}
           {activeTab === "environments" && (
-            <section className="panel settings-panel">
-              <header className="panel-heading">
+            <section className="grid max-w-[860px] gap-4 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+              <header className="mb-[17px] flex items-center justify-between gap-3">
                 <div>
-                  <div className="eyebrow">PROJECT CONFIGURATION</div>
-                  <h2>Environments</h2>
-                  <p>
+                  <div className="mb-2 text-[10px] font-semibold tracking-[.08em] text-ownlayer-brand">
+                    PROJECT CONFIGURATION
+                  </div>
+                  <h2 className="mb-0 text-[17px] font-semibold">Environments</h2>
+                  <p className="mt-1 text-xs text-ownlayer-muted">
                     Keep persistent development and production environments separate from temporary preview
                     infrastructure.
                   </p>
                 </div>
               </header>
               {project?.environments.length ? (
-                <div className="table-scroll">
+                <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
                   <table>
                     <thead>
                       <tr>
@@ -251,14 +281,20 @@ export function ProjectSettings() {
                   </table>
                 </div>
               ) : (
-                <p className="empty-state">No environments are configured for this project.</p>
+                <p className="rounded-md border border-ownlayer-border bg-ownlayer-surface-subtle p-4 text-[13px] text-ownlayer-muted">
+                  No environments are configured for this project.
+                </p>
               )}
               {isAdmin && (
-                <form className="request-form" onSubmit={createEnvironment}>
-                  <h3>Create an environment</h3>
-                  <label>
+                <form
+                  className="mt-2 grid max-w-[760px] grid-cols-2 gap-4 max-[740px]:grid-cols-1"
+                  onSubmit={createEnvironment}
+                >
+                  <h3 className="col-span-full mb-0 text-sm font-semibold">Create an environment</h3>
+                  <label className="grid min-w-0 gap-1.5 text-xs">
                     Environment name
                     <input
+                      className="min-h-10 w-full rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-2 text-[13px] text-ownlayer-text"
                       required
                       pattern="[a-z][a-z0-9_-]{0,63}"
                       maxLength={64}
@@ -267,9 +303,10 @@ export function ProjectSettings() {
                       onChange={(event) => setEnvironmentName(event.target.value)}
                     />
                   </label>
-                  <label>
+                  <label className="grid min-w-0 gap-1.5 text-xs">
                     Lifetime
                     <select
+                      className="min-h-10 w-full rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-2 text-[13px] text-ownlayer-text"
                       value={environmentLifetime}
                       onChange={(event) =>
                         setEnvironmentLifetime(event.target.value as "ephemeral" | "persistent")
@@ -280,9 +317,10 @@ export function ProjectSettings() {
                     </select>
                   </label>
                   {environmentLifetime === "ephemeral" && (
-                    <label>
+                    <label className="grid min-w-0 gap-1.5 text-xs">
                       Maximum lifetime
                       <select
+                        className="min-h-10 w-full rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-2 text-[13px] text-ownlayer-text"
                         value={environmentMaximum}
                         onChange={(event) => setEnvironmentMaximum(event.target.value)}
                       >
@@ -293,7 +331,10 @@ export function ProjectSettings() {
                       </select>
                     </label>
                   )}
-                  <button className="primary-button" disabled={busy || !environmentName.trim()}>
+                  <button
+                    className="primary-button col-span-full w-fit min-w-[208px]"
+                    disabled={busy || !environmentName.trim()}
+                  >
                     Create environment
                   </button>
                 </form>
@@ -301,30 +342,19 @@ export function ProjectSettings() {
             </section>
           )}
           {activeTab === "members" && (
-            <div className={styles.membersLayout}>
-              <AccountPage members />
-              {!isAdmin && (
-                <section className={styles.permissionNotice} aria-labelledby="permission-required-heading">
-                  <h2 id="permission-required-heading">Permission required</h2>
-                  <p>
-                    Ask a project administrator for access. Your current role is{" "}
-                    {principal?.memberships.find(
-                      (membership) => membership.project_id === project?.project_id,
-                    )?.role ?? "viewer"}
-                    .
+            <div className="grid gap-[14px]">
+              <OrganizationAccess canManageProject={isAdmin} />
+              {isAdmin && (
+                <details className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
+                  <summary className="cursor-pointer text-xs text-ownlayer-text">
+                    Manage project members
+                  </summary>
+                  <p className="mt-3 text-[11px] text-ownlayer-muted">
+                    Project membership is managed separately from organization membership.
                   </p>
-                </section>
+                  <AccountPage members />
+                </details>
               )}
-              <section className={`panel ${styles.handover}`} aria-labelledby="management-handover-heading">
-                <h2 id="management-handover-heading">Management disconnection</h2>
-                <p>
-                  Revoking management access does not destroy your servers, repositories or persistent data.
-                </p>
-                <small>
-                  Explicit confirmation is required for destructive actions; these actions remain governed by
-                  the backend.
-                </small>
-              </section>
             </div>
           )}
         </section>

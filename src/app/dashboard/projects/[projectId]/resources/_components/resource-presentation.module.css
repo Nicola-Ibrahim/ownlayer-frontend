@@ -1,121 +1,4 @@
-/* Resource forms, details, identity and authentication */
-:global(.resource-route) :global(.dashboard-grid) {
-  display: grid;
-  grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.18fr);
-  align-items: start;
-  gap: 18px;
-}
-:global(.resource-route) :global(.resource-list) {
-  display: grid;
-  gap: 12px;
-}
-:global(.resource-route) :global(.resource-card) {
-  padding: 16px;
-}
-:global(.resource-route) :global(.resource-card:hover) {
-  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
-}
-:global(.resource-route) :global(.resource-card-top) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-:global(.resource-route) :global(.db-icon) {
-  display: grid;
-  flex: 0 0 35px;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 7px;
-  color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
-}
-:global(.resource-route) :global(.resource-title) {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-}
-:global(.resource-route) :global(.resource-title strong) {
-  overflow-wrap: anywhere;
-  font-size: 13px;
-}
-:global(.resource-route) :global(.resource-title > span) {
-  color: var(--color-text-muted);
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-:global(.resource-route) :global(.resource-meta) {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr 0.8fr;
-  gap: 10px;
-  padding: 16px 0 12px;
-}
-:global(.resource-route) :global(.resource-meta > span) {
-  display: grid;
-  min-width: 0;
-  gap: 5px;
-}
-:global(.resource-route) :global(.resource-meta small),
-:global(.resource-route) :global(.preview-meta small),
-:global(.resource-route) :global(.connection-facts small) {
-  color: var(--color-text-muted);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-}
-:global(.resource-route) :global(.resource-meta b) {
-  font-size: 11px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-:global(.resource-route) :global(.resource-actions) {
-  display: flex;
-  justify-content: space-between;
-  gap: 5px;
-  padding-top: 9px;
-  border-top: 1px solid var(--color-border);
-}
-:global(.resource-route) :global(.resource-actions button) {
-  min-height: 34px;
-  padding: 5px 7px;
-  color: var(--color-text-muted);
-  background: transparent;
-  font-size: 11px;
-}
-:global(.resource-route) :global(.resource-actions button:hover:not(:disabled)) {
-  color: var(--color-text);
-  background: var(--color-surface-hover);
-}
-:global(.resource-route) :global(.resource-actions .delete-action),
-:global(.resource-route) :global(.identity-danger-button) {
-  color: var(--color-danger);
-}
-:global(.resource-route) :global(.option-specs),
-:global(.resource-route) :global(.connection-facts) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  color: var(--color-text-muted);
-  background: var(--color-surface-raised);
-  font-size: 11px;
-}
-:global(.resource-route) :global(.option-specs b),
-:global(.resource-route) :global(.connection-facts b) {
-  color: var(--color-text);
-}
-:global(.resource-route) :global(.form-footer) {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-:global(.resource-route) :global(.policy-note) {
-  color: var(--color-text-muted);
-  font-size: 10px;
-}
+/* Dialog and technical-output rules shared by resource detail workflows. */
 :global(.resource-route) :global(.modal-backdrop) {
   position: fixed;
   z-index: 20;
@@ -126,6 +9,7 @@
   padding: 20px;
   background: #0009;
 }
+
 :global(.resource-route) :global(.modal) {
   position: relative;
   width: min(570px, 100%);
@@ -134,6 +18,7 @@
   padding: 28px;
   box-shadow: var(--shadow);
 }
+
 :global(.resource-route) :global(.modal-close) {
   position: absolute;
   top: 12px;
@@ -145,478 +30,85 @@
   background: var(--color-surface-hover);
   font-size: 20px;
 }
+
 :global(.resource-route) :global(.modal h2) {
   font-size: 23px;
 }
-:global(.resource-route) :global(.modal p) {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-:global(.resource-route) :global(.modal textarea) {
-  width: 100%;
-  min-height: 95px;
-  font-family: ui-monospace, monospace;
-  font-size: 11px;
-}
-:global(.resource-route) :global(.modal-footer) {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-  flex-wrap: wrap;
-}
-:global(.resource-route) :global(.modal-footer > span) {
-  flex: 1;
-  color: var(--color-text-muted);
-  font-size: 10px;
-}
-:global(.resource-route) :global(.detail-content) {
-  max-width: 1050px;
-}
-:global(.resource-route) :global(.detail-facts) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  margin: 0;
-}
-:global(.resource-route) :global(.detail-facts dt) {
-  margin-bottom: 5px;
-  color: var(--color-text-muted);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-:global(.resource-route) :global(.detail-facts dd) {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-}
-:global(.resource-route) :global(.detail-content > h1) {
-  margin-top: 12px;
-  overflow-wrap: anywhere;
-  font-size: 32px;
-}
-:global(.resource-route) :global(.log-output) {
-  max-height: 560px;
-  overflow: auto;
-  padding: 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  color: var(--color-text);
-  background: var(--color-background);
-  font:
-    12px/1.6 var(--font-geist-mono),
-    ui-monospace,
-    monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-:global(.resource-route) :global(.modal-icon) {
-  display: block;
-  font-size: 25px;
-  color: var(--color-success);
-  margin-bottom: 15px;
-}
+
 :global(.resource-route) :global(.modal p) {
   color: var(--color-text-muted);
   font-size: 12px;
   line-height: 1.8;
 }
+
 :global(.resource-route) :global(.modal textarea) {
   width: 100%;
   min-height: 95px;
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  font-family: monospace;
-  font-size: 11px;
   color: var(--color-text);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
   resize: vertical;
 }
+
 :global(.resource-route) :global(.modal form label) {
   display: grid;
   gap: 8px;
   font-size: 12px;
 }
-:global(.resource-route) :global(.connection-facts) {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  background: var(--color-background);
-  border-radius: 7px;
-  padding: 15px;
-  margin-bottom: 15px;
-}
-:global(.resource-route) :global(.connection-facts > span) {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-:global(.resource-route) :global(.connection-facts small) {
-  font-size: 9px;
-  color: var(--color-text-muted);
-  letter-spacing: 0.1em;
-}
-:global(.resource-route) :global(.connection-facts b) {
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-:global(.resource-route) :global(.overview-stats),
-:global(.resource-route) :global(.stats-grid) {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-:global(.resource-route) :global(.stat-card) {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 22px;
-}
-:global(.resource-route) :global(.stat-card strong) {
-  display: block;
-  font-size: 30px;
-  font-weight: 500;
-}
-:global(.resource-route) :global(.stat-card span) {
-  font-size: 11px;
-  color: var(--color-text-muted);
-}
 
-:global(.resource-route) :global(.request-form),
-:global(.resource-route) :global(.request-form label) {
-  display: grid;
-  gap: 9px;
-}
-:global(.resource-route) :global(.request-form) {
-  gap: 18px;
-}
-:global(.resource-route) :global(.request-form label) {
-  font-size: 11px;
-}
-:global(.resource-route) :global(.request-form input),
-:global(.resource-route) :global(.request-form select),
 :global(.resource-route) :global(.modal select) {
   height: 42px;
   min-width: 0;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  border-radius: 6px;
   padding: 0 11px;
-  color: var(--color-text);
-  font-size: 12px;
-}
-:global(.resource-route) :global(.option-specs) {
-  display: flex;
-  gap: 14px;
-  padding: 12px;
-  background: var(--color-background);
-  font-size: 10px;
-  color: var(--color-text-muted);
-  border-radius: 6px;
-}
-:global(.resource-route) :global(.option-specs b) {
-  color: var(--color-text);
-}
-:global(.resource-route) :global(.form-footer) {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-:global(.resource-route) :global(.policy-note) {
-  font-size: 10px;
-  color: var(--color-text-muted);
-}
-:global(.resource-route) :global(.resource-list) {
-  display: grid;
-  gap: 13px;
-}
-:global(.resource-route) :global(.resource-card) {
   border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 16px;
-  min-width: 0;
-}
-:global(.resource-route) :global(.resource-card-top) {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-:global(.resource-route) :global(.db-icon) {
-  width: 35px;
-  height: 35px;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
-  color: var(--color-accent);
-  border-radius: 7px;
-  flex-shrink: 0;
-  font-size: 18px;
-}
-:global(.resource-route) :global(.resource-title) {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-:global(.resource-route) :global(.resource-title strong) {
+  border-radius: 6px;
+  color: var(--color-text);
+  background: var(--color-surface);
   font-size: 12px;
-  overflow-wrap: anywhere;
 }
 
-:global(.resource-route) :global(.page-heading) {
-  margin-bottom: 20px;
-}
-:global(.resource-route) :global(.page-heading h1) {
-  margin-bottom: 7px;
-}
-:global(.resource-route) :global(.page-heading p) {
-  font-size: 14px;
-  line-height: 22px;
-}
-:global(.resource-route) :global(.dashboard-grid) {
-  grid-template-columns: minmax(0, 2fr) minmax(250px, 0.98fr);
-  align-items: start;
-  gap: 24px;
-}
-:global(.resource-route) :global(.request-panel),
-:global(.resource-route) :global(.resources-panel) {
-  min-width: 0;
-  margin: 0;
-  padding: 24px;
-}
-:global(.resource-route) :global(.request-panel > .panel-heading),
-:global(.resource-route) :global(.resources-panel > .panel-heading) {
-  margin-bottom: 16px;
-}
-:global(.resource-route) :global(.request-panel .panel-heading h2),
-:global(.resource-route) :global(.resources-panel .panel-heading h2),
-:global(.resource-route) :global(.lease-policy h2) {
-  margin: 0;
-  font-size: 17px;
-  line-height: 22px;
-}
-:global(.resource-route) :global(.request-panel .panel-heading p) {
-  max-width: 600px;
-  margin: 8px 0 0;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-:global(.resource-route) :global(.request-form) {
-  display: grid;
-  gap: 12px;
-}
-:global(.resource-route) :global(.request-form label) {
-  display: grid;
-  min-width: 0;
-  gap: 6px;
-  color: var(--color-text);
-  font-size: 12px;
-  line-height: 17px;
-}
-:global(.resource-route) :global(.request-form input),
-:global(.resource-route) :global(.request-form select) {
-  width: 100%;
-  height: 42px;
-}
-:global(.resource-route) :global(.option-specs) {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+:global(.resource-route) :global(.modal-footer) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--color-surface-subtle);
-  margin-bottom: 10px;
+  margin-top: 18px;
 }
-:global(.resource-route) :global(.option-specs span) {
-  display: grid;
-  gap: 4px;
-  min-height: 54px;
-  align-content: center;
-  padding: 8px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+
+:global(.resource-route) :global(.modal-footer > span) {
+  flex: 1;
   color: var(--color-text-muted);
   font-size: 10px;
 }
-:global(.resource-route) :global(.option-specs b) {
-  color: var(--color-text);
-  font-size: 15px;
-}
-:global(.resource-route) :global(.option-specs small) {
-  color: var(--color-text-muted);
-  font-size: 10px;
-}
-:global(.resource-route) :global(.resource-fields) {
+
+:global(.resource-route) :global(.connection-facts) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-:global(.resource-route) :global(.field-hint) {
-  color: var(--color-text-muted);
-  font-size: 10px;
-  line-height: 15px;
-}
-:global(.resource-route) :global(.form-footer) {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-}
-:global(.resource-route) :global(.policy-note) {
-  display: grid;
-  width: 100%;
-  gap: 4px;
-  padding: 12px;
-  border-radius: 8px;
-  color: var(--color-text);
-  background: var(--color-warning-subtle);
-  font-size: 11px;
-  line-height: 16px;
-}
-:global(.resource-route) :global(.policy-note strong) {
-  color: var(--color-warning);
-  font-size: 12px;
-}
-:global(.resource-route) :global(.form-footer .primary-button) {
-  min-width: 150px;
-  min-height: 44px;
-}
-:global(.resource-route) :global(.resource-aside) {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-  min-width: 0;
-}
-:global(.resource-route) :global(.resource-list) {
-  display: grid;
-  gap: 12px;
-}
-:global(.resource-route) :global(.resource-card) {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+  gap: 15px;
+  margin-bottom: 15px;
+  padding: 15px;
+  border-radius: 7px;
   background: var(--color-background);
 }
-:global(.resource-route) :global(.resource-card-top) {
+
+:global(.resource-route) :global(.connection-facts > span) {
   display: grid;
-  align-items: start;
-  gap: 6px;
-}
-:global(.resource-route) :global(.resource-title) {
-  display: block;
-}
-:global(.resource-route) :global(.resource-title strong) {
-  font-size: 12px;
-}
-:global(.resource-route) :global(.resource-card .status) {
-  width: fit-content;
-  min-height: 32px;
-  padding: 8px;
-  font-size: 10px;
-}
-:global(.resource-route) :global(.resource-card .status-icon) {
-  display: none;
-}
-:global(.resource-route) :global(.resource-description),
-:global(.resource-route) :global(.resource-expiry) {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  line-height: 16px;
-}
-:global(.resource-route) :global(.resource-expiry) {
-  color: var(--color-text);
-}
-:global(.resource-route) :global(.resource-view) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 152px;
-  min-height: 44px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  color: var(--color-text);
-  background: var(--color-surface);
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  margin-top: 8px;
-}
-:global(.resource-route) :global(.lease-policy) {
-  margin: 0;
-  padding: 18px 24px;
-}
-:global(.resource-route) :global(.lease-policy p) {
-  margin: 8px 0 0;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-@media (max-width: 900px) {
-  :global(.resource-route) :global(.dashboard-grid) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 680px) {
-  :global(.resource-route) :global(.request-panel),
-  :global(.resource-route) :global(.resources-panel) {
-    padding: 16px;
-  }
-  :global(.resource-route) :global(.resource-fields) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  :global(.resource-route) :global(.option-specs) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-:global(.resource-route) :global(.resource-title > span) {
-  font-size: 9px;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-:global(.resource-route) :global(.resource-meta) {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr 0.8fr;
-  gap: 10px;
-  padding: 19px 0 14px;
-}
-:global(.resource-route) :global(.resource-meta > span) {
-  display: grid;
-  gap: 5px;
   min-width: 0;
-}
-:global(.resource-route) :global(.resource-meta small),
-:global(.resource-route) :global(.preview-meta small) {
-  font-size: 8px;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-}
-:global(.resource-route) :global(.resource-meta b) {
-  font-size: 10px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-:global(.resource-route) :global(.resource-actions) {
-  display: flex;
   gap: 5px;
-  justify-content: space-between;
-  border-top: 1px solid var(--color-border);
-  padding-top: 11px;
 }
-:global(.resource-route) :global(.resource-actions button) {
-  background: transparent;
+
+:global(.resource-route) :global(.connection-facts small) {
   color: var(--color-text-muted);
-  font-size: 10px;
-  min-height: 34px;
-  padding: 4px 7px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
 }
-:global(.resource-route) :global(.resource-actions .delete-action) {
-  color: var(--color-danger);
+
+:global(.resource-route) :global(.connection-facts b) {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: 11px;
 }

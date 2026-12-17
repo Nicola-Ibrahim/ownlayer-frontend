@@ -181,6 +181,7 @@ test("server registration clears the private key and gates runtime setup on veri
   let verified = false;
   let configured = false;
   const envelope = { csrf_token: "fixture-token", principal: identity };
+  await page.setViewportSize({ width: 1440, height: 920 });
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -273,20 +274,24 @@ test("server registration clears the private key and gates runtime setup on veri
         }),
       });
     } else if (path === `/api/v1/organizations/${organizationId}/servers/${serverId}/verification`) {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          operation_id: "dc5a26bd-0040-4560-b759-75585233877d",
-          organization_id: organizationId,
-          server_id: serverId,
-          status: "succeeded",
-          attempts: 1,
-          created_at: "2026-01-15T12:00:00Z",
-          completed_at: "2026-01-15T12:10:00Z",
-          error_code: null,
-        }),
-      });
+      await route.fulfill(
+        verified
+          ? {
+              status: 200,
+              contentType: "application/json",
+              body: JSON.stringify({
+                operation_id: "dc5a26bd-0040-4560-b759-75585233877d",
+                organization_id: organizationId,
+                server_id: serverId,
+                status: "succeeded",
+                attempts: 1,
+                created_at: "2026-01-15T12:00:00Z",
+                completed_at: "2026-01-15T12:10:00Z",
+                error_code: null,
+              }),
+            }
+          : { status: 404, contentType: "application/json", body: '{"detail":"Not found"}' },
+      );
     } else if (
       path === `/api/v1/organizations/${organizationId}/servers/${serverId}/configuration` &&
       request.method() === "GET"
@@ -333,21 +338,28 @@ test("server registration clears the private key and gates runtime setup on veri
   });
 
   await page.goto(`/dashboard/projects/${projectId}/infrastructure`);
-  await page.getByRole("button", { name: "Register VPS" }).click();
+  await page.getByRole("link", { name: "Register VPS" }).click();
+  await expect(page.getByRole("heading", { name: "Register a VPS" })).toBeVisible();
   await page.getByLabel("Server name").fill("Development VPS");
-  await page.getByLabel("Hostname or IP address").fill("dev.example.com");
+  await page.getByLabel("Hostname").fill("dev.example.com");
   await page.getByLabel("SSH username").fill("ownlayer");
-  await page.getByLabel("SSH host key fingerprint").fill(`SHA256:${"A".repeat(43)}`);
+  await page.getByLabel("Host key fingerprint").fill(`SHA256:${"A".repeat(43)}`);
   await page
     .getByLabel("SSH private key")
     .fill("-----BEGIN OPENSSH PRIVATE KEY-----\nfixture-key\n-----END OPENSSH PRIVATE KEY-----");
   await page.getByRole("button", { name: "Register server" }).click();
-  await expect(page.getByLabel("SSH private key")).toHaveValue("");
+  await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/infrastructure/${serverId}$`));
+  const browserStorage = await page.evaluate(() =>
+    JSON.stringify([...Object.entries(localStorage), ...Object.entries(sessionStorage)]),
+  );
+  expect(browserStorage).not.toContain("fixture-key");
+  await expect(page.getByRole("heading", { name: "Verify customer server" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Verify server" })).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Verify server" }).click();
-  await expect(page.getByText(/Ubuntu 24\.04/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verified customer server" })).toBeVisible();
+  await expect(page.getByText("Ubuntu · x86_64")).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Install approved runtime" }).click();
-  await expect(page.getByText("Runtime configured")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Runtime configured" })).toBeVisible();
 });

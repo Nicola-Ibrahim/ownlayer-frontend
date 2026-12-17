@@ -1,6 +1,5 @@
 "use client";
 import "./resource-presentation.module.css";
-import styles from "./detail.module.css";
 import { ConnectionDialog } from "./connection-dialog";
 import { LeaseDialog } from "./lease-dialog";
 
@@ -31,6 +30,15 @@ const dateTime = (value?: string) => {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(value),
   );
+};
+const lifetimeLabel = (createdAt: string, expiresAt: string) => {
+  const duration = Date.parse(expiresAt) - Date.parse(createdAt);
+  if (!Number.isFinite(duration) || duration <= 0) return "Not available";
+  const hours = Math.floor(duration / 3_600_000);
+  const minutes = Math.floor((duration % 3_600_000) / 60_000);
+  if (hours === 0) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  if (minutes === 0) return `${hours} hour${hours === 1 ? "" : "s"}`;
+  return `${hours}h ${minutes}m`;
 };
 const formatBytes = (value: number) =>
   value >= 1024 ** 3 ? `${Number((value / 1024 ** 3).toFixed(1))} GB` : `${Math.round(value / 1024 ** 2)} MB`;
@@ -334,8 +342,8 @@ export function ResourceDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className={`content-wrap detail-content resource-route ${styles.page}`}>
-      <header className="page-heading">
+    <div className="content-wrap resource-route grid max-w-[1050px] gap-4 [container-type:inline-size]">
+      <header className="page-heading mb-0 [&>div>h1]:mb-[7px] [&>div>h1]:[overflow-wrap:anywhere] [&>div>p]:text-[13px] [&>div>p]:leading-[19px] [&>div>p_a]:text-ownlayer-muted [&>div>p_a]:no-underline">
         <div>
           <h1>{data?.display_name ?? "Resource details"}</h1>
           <p>
@@ -371,12 +379,12 @@ export function ResourceDetail({ id }: { id: string }) {
         </section>
       ) : (
         data && (
-          <div className="resource-detail-grid">
-            <section className="panel resource-primary">
-              <div className="resource-intro">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[1100px]:grid-cols-1">
+            <section className="panel m-0 grid min-w-0 gap-4 p-6 max-[680px]:p-4">
+              <div className="flex items-center justify-between gap-4 border-b border-ownlayer-border pb-4 max-[500px]:items-start max-[500px]:flex-col">
                 <div>
-                  <h2>{data.display_name}</h2>
-                  <p>
+                  <h2 className="m-0 break-words text-[17px] leading-[22px]">{data.display_name}</h2>
+                  <p className="mb-0 mt-1 text-xs leading-[17px] text-ownlayer-muted">
                     {templateLabel} {resourceOption?.version ?? ""} · {data.size_id} ·{" "}
                     {project?.environments.find((item) => item.id === data.environment_id)?.name ??
                       "unassigned"}
@@ -387,82 +395,129 @@ export function ResourceDetail({ id }: { id: string }) {
                 </StatusBadge>
               </div>
               {resourceOption && (
-                <div className="resource-capacity" aria-label="Resource capacity">
-                  <div>
-                    <span>CPU</span>
-                    <strong>{resourceOption.size.cpu_millis / 1000} vCPU</strong>
+                <div
+                  className="grid grid-cols-3 gap-2 border-b border-ownlayer-border py-4 max-[420px]:grid-cols-1"
+                  aria-label="Resource capacity"
+                >
+                  <div className="grid min-h-14 min-w-0 content-center gap-[5px] rounded-lg border border-ownlayer-border bg-ownlayer-subtle p-[10px]">
+                    <span className="text-[10px] text-ownlayer-muted">CPU</span>
+                    <strong className="text-[15px] font-semibold">
+                      {resourceOption.size.cpu_millis / 1000} vCPU
+                    </strong>
                   </div>
-                  <div>
-                    <span>Memory</span>
-                    <strong>{formatBytes(resourceOption.size.memory_bytes)}</strong>
+                  <div className="grid min-h-14 min-w-0 content-center gap-[5px] rounded-lg border border-ownlayer-border bg-ownlayer-subtle p-[10px]">
+                    <span className="text-[10px] text-ownlayer-muted">Memory</span>
+                    <strong className="text-[15px] font-semibold">
+                      {formatBytes(resourceOption.size.memory_bytes)}
+                    </strong>
                   </div>
-                  <div>
-                    <span>Storage</span>
-                    <strong>{formatBytes(resourceOption.size.storage_bytes)}</strong>
+                  <div className="grid min-h-14 min-w-0 content-center gap-[5px] rounded-lg border border-ownlayer-border bg-ownlayer-subtle p-[10px]">
+                    <span className="text-[10px] text-ownlayer-muted">Storage</span>
+                    <strong className="text-[15px] font-semibold">
+                      {formatBytes(resourceOption.size.storage_bytes)}
+                    </strong>
                   </div>
                 </div>
               )}
-              <section className="resource-progress" aria-labelledby="resource-progress-title">
-                <header className="resource-section-heading">
-                  <div>
-                    <h2 id="resource-progress-title">Operation progress</h2>
-                    <p>Track the latest operation snapshot and live updates.</p>
-                  </div>
-                  <StatusBadge variant="resource" status={operation?.status ?? resourceStatus}>
-                    {String(operation?.status ?? resourceStatus).replaceAll("_", " ")}
-                  </StatusBadge>
-                </header>
-                {operation ? (
-                  <div className="resource-operation">
-                    <div className="resource-operation-heading">
-                      <strong>
-                        {operation.action === "provision" ? "Provision resource" : operation.action}
-                      </strong>
-                      <StatusBadge variant="resource" status={String(operation.status ?? resourceStatus)}>
-                        {String(operation.status ?? resourceStatus)}
-                      </StatusBadge>
+              {data.status === "ready" ? (
+                <section className="grid gap-3" aria-labelledby="resource-information-title">
+                  <h2 className="m-0 text-[15px] leading-[22px]" id="resource-information-title">
+                    Resource information
+                  </h2>
+                  <dl className="m-0 grid grid-cols-1 gap-0 border-b border-ownlayer-border pb-4 text-xs [&>div]:grid [&>div]:grid-cols-[minmax(0,110px)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:py-[7px] [&_dt]:text-[11px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words">
+                    <div>
+                      <dt>Environment</dt>
+                      <dd>
+                        {project?.environments.find((item) => item.id === data.environment_id)?.name ??
+                          "unassigned"}
+                      </dd>
                     </div>
-                    <dl className="detail-facts">
-                      <div>
-                        <dt>Operation ID</dt>
-                        <dd className="mono">{operation.id.slice(0, 8)}</dd>
+                    <div>
+                      <dt>Database option</dt>
+                      <dd>
+                        {templateLabel} {resourceOption?.version ?? ""} · {data.size_id}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Resource ID</dt>
+                      <dd className="font-mono">{data.id.slice(0, 8)}</dd>
+                    </div>
+                    <div>
+                      <dt>Expires</dt>
+                      <dd>{dateTime(data.expires_at)}</dd>
+                    </div>
+                  </dl>
+                </section>
+              ) : (
+                <section className="grid gap-3 pt-4" aria-labelledby="resource-progress-title">
+                  <header className="flex items-center justify-between gap-3 max-[500px]:items-start max-[500px]:flex-col">
+                    <div>
+                      <h2 className="m-0 text-[17px] leading-[22px]" id="resource-progress-title">
+                        Operation progress
+                      </h2>
+                      <p className="mb-0 mt-1.5 text-xs leading-[18px] text-ownlayer-muted">
+                        Track the latest operation snapshot and live updates.
+                      </p>
+                    </div>
+                    <StatusBadge variant="resource" status={operation?.status ?? resourceStatus}>
+                      {String(operation?.status ?? resourceStatus).replaceAll("_", " ")}
+                    </StatusBadge>
+                  </header>
+                  {operation ? (
+                    <div className="grid gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-subtle p-[14px]">
+                      <div className="flex items-center justify-between gap-2.5 text-[13px]">
+                        <strong>
+                          {operation.action === "provision" ? "Provision resource" : operation.action}
+                        </strong>
+                        <StatusBadge variant="resource" status={String(operation.status ?? resourceStatus)}>
+                          {String(operation.status ?? resourceStatus)}
+                        </StatusBadge>
                       </div>
-                      <div>
-                        <dt>Attempt</dt>
-                        <dd>{operation.attempts}</dd>
-                      </div>
-                      <div>
-                        <dt>Updates</dt>
-                        <dd>{streamState}</dd>
-                      </div>
-                      <div>
-                        <dt>Latest status</dt>
-                        <dd>{operation.status}</dd>
-                      </div>
-                      {operation.error_code && (
+                      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs [&_dt]:mb-1 [&_dt]:text-[10px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words">
                         <div>
-                          <dt>Error code</dt>
-                          <dd>{operation.error_code}</dd>
+                          <dt>Operation ID</dt>
+                          <dd className="mono">{operation.id.slice(0, 8)}</dd>
                         </div>
-                      )}
-                    </dl>
-                  </div>
-                ) : operationLoading ? (
-                  <p role="status">Checking for an operation snapshot…</p>
-                ) : operationError ? (
-                  <p className="failure-line" role="alert">
-                    {operationError}
-                  </p>
-                ) : (
-                  <p className="identity-muted">
-                    No operation snapshot is currently available for this resource.
-                  </p>
-                )}
-              </section>
-              {operation && (
-                <p className="resource-operation-notice" role="status">
+                        <div>
+                          <dt>Attempt</dt>
+                          <dd>{operation.attempts}</dd>
+                        </div>
+                        <div>
+                          <dt>Updates</dt>
+                          <dd>{streamState}</dd>
+                        </div>
+                        <div>
+                          <dt>Latest status</dt>
+                          <dd>{operation.status}</dd>
+                        </div>
+                        {operation.error_code && (
+                          <div>
+                            <dt>Error code</dt>
+                            <dd>{operation.error_code}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  ) : operationLoading ? (
+                    <p role="status">Checking for an operation snapshot…</p>
+                  ) : operationError ? (
+                    <p className="failure-line" role="alert">
+                      {operationError}
+                    </p>
+                  ) : (
+                    <p className="identity-muted">
+                      No operation snapshot is currently available for this resource.
+                    </p>
+                  )}
+                </section>
+              )}
+              {operation && data.status !== "ready" && (
+                <p
+                  className="m-0 grid gap-1 rounded-lg bg-ownlayer-info-subtle p-3 text-xs font-medium text-ownlayer-info"
+                  role="status"
+                >
                   {terminal.has(operation.status) ? "Operation complete" : "Operation accepted"}
-                  <span>
+                  <span className="text-[11px] font-normal leading-4 text-ownlayer-text">
                     {data.status === "ready"
                       ? "The resource is ready. Connection details are available through Connect."
                       : "Connection details are not available until the backend reports the resource as ready."}
@@ -475,9 +530,14 @@ export function ResourceDetail({ id }: { id: string }) {
                 </p>
               )}
               {canManageResource && (
-                <section className="resource-management" aria-labelledby="resource-management-title">
-                  <h2 id="resource-management-title">Management</h2>
-                  <div className="resource-management-actions">
+                <section
+                  className="mt-0 border-t border-ownlayer-border pt-4"
+                  aria-labelledby="resource-management-title"
+                >
+                  <h2 className="m-0 text-[17px] leading-[22px]" id="resource-management-title">
+                    Management
+                  </h2>
+                  <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       className="primary-button"
                       disabled={busy || connectionLoading || data.status !== "ready"}
@@ -507,7 +567,7 @@ export function ResourceDetail({ id }: { id: string }) {
                 </section>
               )}
               {operation && !terminal.has(operation.status) && (
-                <div className="resource-detail-actions">
+                <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     className="secondary-button"
                     onClick={() => setOperationRefresh((value) => value + 1)}
@@ -525,31 +585,33 @@ export function ResourceDetail({ id }: { id: string }) {
                 </button>
               )}
             </section>
-            <aside className="resource-aside">
-              <section className="panel resource-lifecycle">
-                <h2>Resource lifecycle</h2>
-                <p>Credentials are requested only when you open the connection dialog.</p>
-                <dl className="detail-facts">
+            <aside className="grid min-w-0 content-start gap-4">
+              <section className="panel m-0 min-w-0 p-6 max-[680px]:p-4">
+                <h2 className="m-0 text-[17px] leading-[22px]">Lease and lifecycle</h2>
+                <p className="my-2 mb-[14px] text-[11px] leading-4 text-ownlayer-muted">
+                  Credentials are requested only when you open the connection dialog.
+                </p>
+                <dl className="m-0 grid grid-cols-1 gap-0 [&>div+div]:border-t [&>div+div]:border-ownlayer-border [&>div+div]:pt-[10px] [&>div+div]:mt-[10px]">
                   <div>
-                    <dt>Resource name</dt>
-                    <dd>{data.display_name}</dd>
+                    <dt className="mb-1 text-[10px] text-ownlayer-muted">Status</dt>
+                    <dd className="m-0 text-xs">{resourceStatus.replaceAll("_", " ")}</dd>
                   </div>
                   <div>
-                    <dt>Desired state</dt>
-                    <dd>{data.desired_state}</dd>
+                    <dt className="mb-1 text-[10px] text-ownlayer-muted">Lifetime</dt>
+                    <dd className="m-0 text-xs">{lifetimeLabel(data.created_at, data.expires_at)}</dd>
                   </div>
                   <div>
-                    <dt>Status</dt>
-                    <dd>{resourceStatus.replaceAll("_", " ")}</dd>
+                    <dt className="mb-1 text-[10px] text-ownlayer-muted">Expires</dt>
+                    <dd className="m-0 text-xs">{dateTime(data.expires_at)}</dd>
                   </div>
                   <div>
-                    <dt>Lease</dt>
-                    <dd>{dateTime(data.expires_at)}</dd>
+                    <dt className="mb-1 text-[10px] text-ownlayer-muted">Desired state</dt>
+                    <dd className="m-0 text-xs">{data.desired_state}</dd>
                   </div>
                 </dl>
               </section>
-              <section className="panel resource-lifecycle-operation">
-                <h2>Provisioning operation</h2>
+              <section className="panel m-0 grid content-start justify-items-start gap-3 p-6 max-[680px]:p-4">
+                <h2 className="m-0 text-[17px] leading-[22px]">Provisioning operation</h2>
                 {operation ? (
                   <>
                     <StatusBadge variant="resource" status={String(operation.status ?? resourceStatus)}>
@@ -557,14 +619,16 @@ export function ResourceDetail({ id }: { id: string }) {
                         ? "✓ Succeeded"
                         : String(operation.status ?? resourceStatus)}
                     </StatusBadge>
-                    <p>
+                    <p className="m-0 text-xs leading-[18px] text-ownlayer-muted">
                       Attempt {operation.attempts} · {streamState} operation snapshot
                     </p>
                   </>
                 ) : operationLoading ? (
                   <p role="status">Loading operation status…</p>
                 ) : (
-                  <p>{operationError || "No operation snapshot is available."}</p>
+                  <p className="m-0 text-xs leading-[18px] text-ownlayer-muted">
+                    {operationError || "No operation snapshot is available."}
+                  </p>
                 )}
               </section>
             </aside>

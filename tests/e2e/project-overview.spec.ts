@@ -86,8 +86,17 @@ test("project overview shows backend environments, infrastructure, releases and 
     csrf_token: "fixture-token",
     principal: { user_id: userId, session_id: "e6a979c5-398c-41d4-8e36-9a9fc91ca7d1" },
   };
+  let pendingOrganizationInvitations = [
+    {
+      invitation_id: "2f0a4b11-c788-41f0-a915-5dd375e9112a",
+      organization_id: "d5ce1c79-8946-473a-9058-350e3018a1b0",
+      role: "member",
+      expires_at: "2027-01-01T00:00:00Z",
+    },
+  ];
   await page.route("**/api/v1/**", async (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
     const response = (body: unknown, status = 200) =>
       route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (path === "/api/v1/me/browser" || path === "/api/v1/me/browser/csrf") {
@@ -108,6 +117,34 @@ test("project overview shows backend environments, infrastructure, releases and 
       ]);
     } else if (path === `/api/v1/projects/${projectId}/members`) {
       await response([{ user_id: userId, username: "owner", role: "admin", is_active: true }]);
+    } else if (path === `/api/v1/organizations/${organizationId}/members`) {
+      await response([
+        { user_id: userId, role: "owner" },
+        { user_id: "2b9c6428-df45-4ea6-8fd1-20518bca493e", role: "member" },
+      ]);
+    } else if (path === "/api/v1/organization-invitations" && request.method() === "GET") {
+      await response(pendingOrganizationInvitations);
+    } else if (path === `/api/v1/organizations/${organizationId}/invitations`) {
+      await response(
+        {
+          invitation_id: "invitation-id",
+          organization_id: organizationId,
+          role: "member",
+          expires_at: "2027-01-01T00:00:00Z",
+        },
+        201,
+      );
+    } else if (
+      path === "/api/v1/organization-invitations/2f0a4b11-c788-41f0-a915-5dd375e9112a/accept" &&
+      request.method() === "POST"
+    ) {
+      expect(request.postDataJSON()).toEqual({});
+      pendingOrganizationInvitations = [];
+      await response({
+        organization_id: "d5ce1c79-8946-473a-9058-350e3018a1b0",
+        user_id: userId,
+        role: "member",
+      });
     } else if (path === `/api/v1/projects/${projectId}`) {
       await response(project);
     } else if (path === `/api/v1/projects/${projectId}/repositories`) {
@@ -122,6 +159,20 @@ test("project overview shows backend environments, infrastructure, releases and 
       await response([service]);
     } else if (path === `/api/v1/organizations/${organizationId}/servers`) {
       await response([
+        {
+          server_id: "unassigned-server-id",
+          organization_id: organizationId,
+          name: "Unassigned VPS",
+          hostname: "other.example.com",
+          port: 22,
+          username: "deploy",
+          host_key_fingerprint: "SHA256:other-fixture",
+          status: "verified",
+          version: 1,
+          created_at: "2026-12-13T10:00:00Z",
+          verified_at: "2026-12-13T10:05:00Z",
+          inspection: null,
+        },
         {
           server_id: "server-id",
           organization_id: organizationId,
@@ -177,14 +228,27 @@ test("project overview shows backend environments, infrastructure, releases and 
   await expect(activeNavigationItem).toBeVisible();
   await expect(activeNavigationItem).toHaveCSS("background-color", "rgb(53, 67, 89)");
   await expect(page.getByRole("region", { name: "Project environments" })).toBeVisible();
-  await expect(page.locator(".page-heading h1")).toHaveCSS("color", "rgb(241, 244, 247)");
+  await expect(
+    page.locator("section[aria-label='Project summary'] article").first().locator("strong"),
+  ).toHaveText("1");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(241, 244, 247)");
   await expect(page.getByRole("link", { name: "Active release · web" })).toHaveCSS(
     "color",
     "rgb(241, 244, 247)",
   );
   await expect(page.getByText("Customer VPS · verified")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Hosting & infrastructure/ })).toContainText("Customer VPS");
+  await expect(page.getByRole("link", { name: /Hosting & infrastructure/ })).not.toContainText(
+    "Unassigned VPS",
+  );
   await expect(page.getByText(/Active release · web/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent delivery" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Operate" }).getByRole("link", { name: "Activity" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Manage" }).getByRole("link", { name: "Activity" }),
+  ).toHaveCount(0);
   await expect(page.locator(".status-running")).toContainText("deploying");
   await expect(page.getByRole("link", { name: "Configuration PR #18" })).toHaveAttribute(
     "href",
@@ -193,7 +257,7 @@ test("project overview shows backend environments, infrastructure, releases and 
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(page.locator(".sidebar")).toHaveCSS("background-color", "rgb(245, 246, 248)");
   await expect(page.locator(".topbar")).toHaveCSS("background-color", "rgb(245, 246, 248)");
-  await expect(page.locator(".page-heading h1")).toHaveCSS("color", "rgb(25, 33, 45)");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(25, 33, 45)");
   await expect(activeNavigationItem).toHaveCSS("background-color", "rgb(231, 236, 248)");
   await expect(page.getByRole("link", { name: "Active release · web" })).toHaveCSS(
     "color",
@@ -207,19 +271,39 @@ test("project overview shows backend environments, infrastructure, releases and 
   await expect(menuButton).toBeVisible();
   await menuButton.click();
   await expect(page.getByRole("navigation", { name: "Configure" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Source control", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Configure" }).getByRole("link", { name: /^Source control/ }),
+  ).toBeVisible();
   await expect(page.locator(".mobile-menu-button")).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("button", { name: "Close navigation", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("navigation", { name: "Configure" })).toBeHidden();
   await expect(page.locator(".mobile-menu-button")).toBeFocused();
   await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("link", { name: "Settings & access", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Project settings" })).toBeVisible();
-  await page.getByRole("tab", { name: "Members" }).click();
-  await expect(page.getByRole("row", { name: /owner.*admin.*active/i })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Manage" })
+    .getByRole("link", { name: /^Settings & access/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Members & access" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Organization members" })).toBeVisible();
+  await page.getByRole("button", { name: "Invite member" }).click();
+  await expect(page.getByRole("heading", { name: "Invite an existing Ownlayer account" })).toBeVisible();
+  await page.getByLabel("Account ID").fill("72ed52cb-b1ec-4dfb-86a3-4f20d41211ea");
+  await page.getByRole("button", { name: "Send invitation" }).click();
+  await expect(page.getByRole("status")).toContainText("Invitation sent");
+  await expect(page.getByRole("heading", { name: "Pending invitations" })).toBeVisible();
+  const acceptRequest = page.waitForRequest(
+    (request) =>
+      request
+        .url()
+        .endsWith("/api/v1/organization-invitations/2f0a4b11-c788-41f0-a915-5dd375e9112a/accept") &&
+      request.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Accept" }).click();
+  await acceptRequest;
+  await expect(page.getByRole("heading", { name: "Pending invitations" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Management disconnection" })).toBeVisible();
-  await page.getByRole("tab", { name: "General" }).click();
+  await page.getByRole("link", { name: "General settings" }).click();
   await expect(page.getByRole("heading", { name: "Project settings" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Project information" })).toBeVisible();
 });

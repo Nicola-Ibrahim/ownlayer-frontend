@@ -47,7 +47,6 @@ export function SourceImport({
   const [excludedPaths, setExcludedPaths] = useState<Set<string>>(new Set());
   const [approvedPaths, setApprovedPaths] = useState<Set<string>>(new Set());
   const [repositoryName, setRepositoryName] = useState("");
-  const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -102,7 +101,6 @@ export function SourceImport({
         importId: review.import_id,
         archiveSha256: review.archive_sha256,
         repositoryName: repositoryName.trim(),
-        description: description.trim() || undefined,
         excludePaths: [...excludedPaths],
         approvedWarningPaths: [...approvedPaths],
       });
@@ -111,7 +109,6 @@ export function SourceImport({
       setReview(null);
       onWorkflowModeChange(false);
       setRepositoryName("");
-      setDescription("");
       await onPublished();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to publish the reviewed archive.");
@@ -132,7 +129,7 @@ export function SourceImport({
 
   return (
     <section
-      className={`panel overview-list ${styles.sourceImport} ${archiveReviewMode ? styles.archiveReviewPage : ""}`}
+      className={`panel ${styles.sourceImport} ${archiveReviewMode ? styles.archiveReviewPage : ""}`}
       aria-labelledby="source-import-heading"
     >
       <header className="panel-heading">
@@ -326,7 +323,7 @@ export function SourceImport({
                 })}
               </div>
               <div className={styles.repositoryForm}>
-                <label>
+                <label className="grid max-w-none gap-1.5 text-[13px]">
                   New private repository name
                   <input
                     required
@@ -335,25 +332,24 @@ export function SourceImport({
                     value={repositoryName}
                     onChange={(event) => setRepositoryName(event.target.value)}
                   />
+                  <small className="text-xs text-ownlayer-muted">Description is optional.</small>
                 </label>
-                <label>
-                  Description <span className="field-hint">Optional</span>
-                  <input
-                    maxLength={200}
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                  />
-                </label>
-                <button
-                  className="primary-button"
-                  disabled={busy || !warningDecisionsComplete || !hasIncludedFiles || !repositoryNameValid}
-                  onClick={() => void publish()}
-                >
-                  {busy ? "Publishing archive…" : "Create private repository and connect"}
-                </button>
-                <button className="secondary-button" disabled={busy} onClick={() => void reviewArchive()}>
-                  Review again
-                </button>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    className="primary-button h-11 w-[320px] max-[460px]:w-full"
+                    disabled={busy || !warningDecisionsComplete || !hasIncludedFiles || !repositoryNameValid}
+                    onClick={() => void publish()}
+                  >
+                    {busy ? "Publishing archive…" : "Create private repository and connect"}
+                  </button>
+                  <button
+                    className="secondary-button h-11 w-[144px] max-[460px]:w-full"
+                    disabled={busy}
+                    onClick={() => void reviewArchive()}
+                  >
+                    Review again
+                  </button>
+                </div>
               </div>
             </div>
           )}

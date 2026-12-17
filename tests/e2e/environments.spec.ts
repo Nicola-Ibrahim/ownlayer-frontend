@@ -14,6 +14,14 @@ test("environments separate persistent targets and temporary previews using back
     name: "Customer App",
     environments: [
       {
+        id: "development-id",
+        name: "development",
+        lifetime: "persistent",
+        maximum_lifetime_seconds: null,
+        customer_server_id: null,
+        domain: "dev.example.com",
+      },
+      {
         id: "production-id",
         name: "production",
         lifetime: "persistent",
@@ -79,7 +87,7 @@ test("environments separate persistent targets and temporary previews using back
       await route.fulfill({
         status: 201,
         contentType: "application/json",
-        body: JSON.stringify(project.environments[1]),
+        body: JSON.stringify(project.environments[project.environments.length - 1]),
       });
     } else {
       await route.fulfill({ status: 404, contentType: "application/json", body: '{"detail":"Not found"}' });
@@ -88,9 +96,14 @@ test("environments separate persistent targets and temporary previews using back
 
   await page.goto(`/dashboard/projects/${projectId}/environments`);
   await expect(page.getByRole("heading", { name: "Environments" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Customer-owned infrastructure" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "PostgreSQL / persistent storage" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Development", exact: true })).toBeVisible();
+  await expect(page.getByText("Environment actions")).toHaveCount(0);
   await expect(page.getByText("app.example.com")).toBeVisible();
-  await page.getByText("Create or update environment policy").click();
+  await page.goto(`/dashboard/projects/${projectId}/settings`);
+  await page.getByRole("tab", { name: "Environments" }).click();
+  await expect(page.getByRole("tab", { name: "Environments" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/tab=environments/);
   await page.getByLabel("Environment name").fill("staging");
   await page.getByLabel("Lifetime").selectOption("ephemeral");
   await page.getByRole("button", { name: "Create environment" }).click();

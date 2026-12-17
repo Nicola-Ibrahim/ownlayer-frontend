@@ -1,19 +1,12 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { isStaleRequest } from "@/lib/api/client";
-import {
-  getServerConfiguration,
-  getServerVerification,
-  listCustomerServers,
-  registerCustomerServer,
-  requestServerConfiguration,
-  requestServerVerification,
-} from "@/lib/api/infrastructure";
+import { getServerConfiguration, getServerVerification, listCustomerServers } from "@/lib/api/infrastructure";
 import type { CustomerServer, ServerOperation } from "@/lib/api/infrastructure";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { TerraformManager } from "./terraform-manager";
-import styles from "./infrastructure-manager.module.css";
 
 type OperationKind = "verification" | "configuration";
 type ActiveOperation = { kind: OperationKind; value: ServerOperation };
@@ -30,8 +23,13 @@ const operationLabel = (operation: ServerOperation) =>
         : operation.status === "cancelled"
           ? "Cancelled"
           : "Failed";
-const formatBytes = (value: number) =>
-  value >= 1024 ** 3 ? `${(value / 1024 ** 3).toFixed(1)} GB` : `${Math.round(value / 1024 ** 2)} MB`;
+const formatBytes = (value: number) => {
+  if (value >= 1024 ** 3) {
+    const gigabytes = value / 1024 ** 3;
+    return `${Number.isInteger(gigabytes) ? gigabytes : gigabytes.toFixed(1)} GB`;
+  }
+  return `${Math.round(value / 1024 ** 2)} MB`;
+};
 
 export function InfrastructureManager() {
   const { project, organizations } = useWorkspace();
@@ -41,16 +39,7 @@ export function InfrastructureManager() {
   const [servers, setServers] = useState<CustomerServer[]>([]);
   const [operations, setOperations] = useState<Record<string, ActiveOperation>>({});
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [name, setName] = useState("");
-  const [hostname, setHostname] = useState("");
-  const [port, setPort] = useState("22");
-  const [username, setUsername] = useState("");
-  const [fingerprint, setFingerprint] = useState("");
-  const [privateKey, setPrivateKey] = useState("");
-  const [showRegistration, setShowRegistration] = useState(false);
   const [terraformFocused, setTerraformFocused] = useState(false);
 
   const refresh = useCallback(
@@ -135,292 +124,146 @@ export function InfrastructureManager() {
     };
   }, [operations, organizationId, refresh]);
 
-  const registrationReady = useMemo(
-    () => name.trim() && hostname.trim() && username.trim() && fingerprint.trim() && privateKey.trim(),
-    [name, hostname, username, fingerprint, privateKey],
-  );
-
-  async function submitRegistration(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!organizationId || !canManage || !registrationReady) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await registerCustomerServer(organizationId, {
-        name: name.trim(),
-        hostname: hostname.trim(),
-        port: Number(port),
-        username: username.trim(),
-        host_key_fingerprint: fingerprint.trim(),
-        private_key: privateKey,
-      });
-      setName("");
-      setHostname("");
-      setPort("22");
-      setUsername("");
-      setFingerprint("");
-      setNotice("Server registered. Verify it before installing the approved runtime.");
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not register the server");
-    } finally {
-      setPrivateKey("");
-      setBusy(false);
-    }
-  }
-
-  async function beginOperation(server: CustomerServer, kind: OperationKind) {
-    if (!canManage) return;
-    const confirmation =
-      kind === "verification"
-        ? `Verify SSH access and inspect ${server.hostname}?`
-        : `Install Ownlayer’s approved Docker Compose runtime on ${server.hostname}?`;
-    if (!window.confirm(confirmation)) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const value =
-        kind === "verification"
-          ? await requestServerVerification(organizationId, server.server_id)
-          : await requestServerConfiguration(organizationId, server.server_id);
-      setOperations((current) => ({ ...current, [server.server_id]: { kind, value } }));
-      setNotice(
-        kind === "verification" ? "Server verification requested." : "Runtime configuration requested.",
-      );
-      await refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not start the operation");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <div className={`content-wrap ${styles.page} ${terraformFocused ? styles.terraformFocusedPage : ""}`}>
-      <header className={`page-heading ${styles.heading} ${terraformFocused ? styles.hiddenHeading : ""}`}>
-        <div>
-          <h1>Customer infrastructure</h1>
-          <p>Manage verified customer-owned VPS targets and approved runtime configuration.</p>
+    <div className={`content-wrap grid content-start gap-5 ${terraformFocused ? "gap-0" : ""}`}>
+      <header
+        className={`flex min-h-[66px] items-center justify-between gap-4 max-[740px]:grid max-[740px]:gap-3 ${terraformFocused ? "hidden" : ""}`}
+      >
+        <div className="grid gap-[6px]">
+          <h1 className="m-0 text-[30px] font-semibold leading-[1.35] tracking-[-.04em] max-[740px]:text-[26px] max-[740px]:leading-[44px]">
+            Customer infrastructure
+          </h1>
+          <p className="m-0 text-sm leading-[1.35]">
+            Manage verified customer-owned VPS targets and approved runtime configuration.
+          </p>
         </div>
-        <div className={styles.headingActions}>
-          <button className="secondary-button" onClick={() => void refresh()} disabled={loading}>
-            Refresh
-          </button>
-          {canManage && (
-            <button
-              className="primary-button"
-              onClick={() => setShowRegistration((shown) => !shown)}
-              aria-expanded={showRegistration}
-              aria-controls="register-server-panel"
-            >
-              {showRegistration ? "Close registration" : "Register VPS"}
-            </button>
-          )}
-        </div>
+        {canManage && (
+          <Link
+            className="primary-button min-h-11 min-w-[178px] max-[740px]:w-full"
+            href={`/dashboard/projects/${project?.project_id}/infrastructure/register`}
+          >
+            Register VPS
+          </Link>
+        )}
       </header>
       {error && (
         <p className="alert error" role="alert">
           {error}
         </p>
       )}
-      {notice && (
-        <p className="alert success" role="status">
-          {notice}
-        </p>
-      )}
       {!canManage && (
         <p className="notice">Organization administrators can register and configure customer servers.</p>
       )}
 
-      {canManage && showRegistration && !terraformFocused && (
+      <div
+        className={`grid grid-cols-[minmax(0,720fr)_minmax(250px,352fr)] items-start gap-6 max-[900px]:grid-cols-1 ${terraformFocused ? "grid-cols-[minmax(0,1fr)]" : ""}`}
+      >
         <section
-          id="register-server-panel"
-          className={`panel settings-panel ${styles.registration}`}
-          aria-labelledby="register-server-title"
+          className={`grid min-w-0 content-start gap-4 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[680px]:p-4 ${terraformFocused ? "hidden" : ""}`}
+          aria-labelledby="servers-title"
         >
-          <header className="panel-heading">
+          <header className="flex items-center justify-between gap-3">
             <div>
-              <div className="eyebrow">CUSTOMER-OWNED VPS</div>
-              <h2 id="register-server-title">Register a server</h2>
-              <p>
-                Use a dedicated non-root SSH account. Ownlayer receives the private key for server operations
-                and clears it from this form after submission.
-              </p>
+              <h2 className="m-0 text-[18px] font-semibold leading-6" id="servers-title">
+                Registered servers
+              </h2>
             </div>
-          </header>
-          <form className="request-form" onSubmit={submitRegistration}>
-            <label>
-              Server name
-              <input
-                required
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <label>
-              Hostname or IP address
-              <input
-                required
-                maxLength={253}
-                autoComplete="url"
-                value={hostname}
-                onChange={(event) => setHostname(event.target.value)}
-              />
-            </label>
-            <label>
-              SSH port
-              <input
-                required
-                type="number"
-                min={1}
-                max={65535}
-                value={port}
-                onChange={(event) => setPort(event.target.value)}
-              />
-            </label>
-            <label>
-              SSH username
-              <input
-                required
-                maxLength={32}
-                autoComplete="username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-              />
-              <span className="field-hint">Root login is not accepted.</span>
-            </label>
-            <label>
-              SSH host key fingerprint
-              <input
-                required
-                pattern="SHA256:[A-Za-z0-9+/]{43}"
-                title="Use the SHA256 fingerprint reported by your SSH host key scan."
-                placeholder="SHA256:…"
-                value={fingerprint}
-                onChange={(event) => setFingerprint(event.target.value)}
-              />
-            </label>
-            <label>
-              SSH private key
-              <textarea
-                required
-                maxLength={16384}
-                autoComplete="off"
-                spellCheck={false}
-                value={privateKey}
-                onChange={(event) => setPrivateKey(event.target.value)}
-                rows={6}
-              />
-            </label>
-            <p className="field-hint">
-              The key is never saved in browser storage. Registration only stores it encrypted for
-              verification and server management.
-            </p>
-            <button className="primary-button" disabled={busy || !registrationReady}>
-              {busy ? "Registering…" : "Register server"}
-            </button>
-          </form>
-        </section>
-      )}
-
-      <div className={`${styles.infrastructureGrid} ${terraformFocused ? styles.terraformFocusedGrid : ""}`}>
-        <section className={`panel overview-list ${styles.serversPanel}`} aria-labelledby="servers-title">
-          <header className="panel-heading">
-            <div>
-              <h2 id="servers-title">Registered servers</h2>
-            </div>
-            <span>{servers.length} registered</span>
           </header>
           {loading ? (
-            <p role="status">Loading organization servers…</p>
+            <p className="m-0 text-xs text-ownlayer-muted" role="status">
+              Loading organization servers…
+            </p>
           ) : servers.length ? (
-            <div className="grid">
+            <div className="grid gap-4">
               {servers.map((server) => {
                 const operation = operations[server.server_id];
-                const configurationSucceeded =
-                  operation?.kind === "configuration" && operation.value.status === "succeeded";
+                const serverStatusClass =
+                  server.status === "verified"
+                    ? "bg-ownlayer-success-subtle text-ownlayer-success"
+                    : server.status === "pending_verification"
+                      ? "bg-ownlayer-surface-hover text-ownlayer-muted"
+                      : "bg-ownlayer-danger-subtle text-ownlayer-danger";
                 return (
-                  <article className="panel" key={server.server_id}>
-                    <header className="panel-heading">
+                  <article
+                    className="flex min-h-[170px] w-[calc(100%+2px)] min-w-0 flex-col rounded-[12px] border border-ownlayer-border bg-ownlayer-surface-subtle px-4 pb-4 pt-[17px]"
+                    key={server.server_id}
+                  >
+                    <header className="flex h-[54px] w-[calc(100%+2px)] items-center justify-between gap-3 max-[560px]:h-auto max-[560px]:items-start max-[560px]:flex-col">
                       <div>
-                        <h3>{server.name}</h3>
-                        <p>
+                        <h3 className="m-0 text-[17px] font-semibold leading-[22px]">{server.name}</h3>
+                        <p className="m-0 mt-1 text-[13px] leading-[19px] text-ownlayer-muted">
                           {server.hostname}:{server.port} · {server.username}
                         </p>
                       </div>
-                      <span className="tag">{server.status.replaceAll("_", " ")}</span>
+                      <span
+                        className={`inline-flex h-8 w-[128px] flex-none items-center rounded-md px-2 text-xs font-medium ${serverStatusClass}`}
+                      >
+                        {server.status === "pending_verification"
+                          ? "• Pending"
+                          : server.status === "verified"
+                            ? "✓ Verified"
+                            : "Disconnected"}
+                      </span>
                     </header>
                     {server.inspection && (
-                      <dl className="detail-facts">
-                        <div>
-                          <dt>System</dt>
-                          <dd>
-                            {server.inspection.distribution} {server.inspection.os_version} ·{" "}
-                            {server.inspection.architecture}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Capacity</dt>
-                          <dd>
-                            {server.inspection.cpu_count} CPU · {formatBytes(server.inspection.memory_bytes)}{" "}
-                            memory · {formatBytes(server.inspection.available_storage_bytes)} available
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Docker</dt>
-                          <dd>{server.inspection.docker_version ?? "Not detected"}</dd>
-                        </div>
-                      </dl>
-                    )}
-                    {operation && (
-                      <p role="status">
-                        {operation.kind === "verification" ? "Verification" : "Runtime configuration"}:{" "}
-                        {operationLabel(operation.value)}
-                        {operation.value.status === "failed"
-                          ? ". Review the server details and retry when ready."
-                          : ""}
+                      <p className="m-0 mt-[10px] w-[calc(100%+2px)] text-[13px] leading-[1.35] text-ownlayer-muted">
+                        {server.inspection.distribution} · {server.inspection.cpu_count} CPU ·{" "}
+                        {formatBytes(server.inspection.memory_bytes)} RAM ·{" "}
+                        {server.inspection.docker_version ? "Docker detected" : "Docker not detected"}
                       </p>
                     )}
-                    <div className="toolbar">
-                      {server.status === "pending_verification" && (
-                        <button
-                          className="secondary-button"
-                          disabled={busy || !!(operation && operationIsActive(operation.value))}
-                          onClick={() => void beginOperation(server, "verification")}
-                        >
-                          Verify server
-                        </button>
+                    {operation &&
+                      (operationIsActive(operation.value) ||
+                        operation.value.status === "failed" ||
+                        operation.value.status === "cancelled") && (
+                        <p className="m-0 mt-2 text-xs text-ownlayer-muted" role="status">
+                          {operation.kind === "verification" ? "Verification" : "Runtime configuration"}:{" "}
+                          {operationLabel(operation.value)}
+                          {operation.value.status === "failed"
+                            ? ". Review the server details and retry when ready."
+                            : ""}
+                        </p>
                       )}
-                      {server.status === "verified" && !configurationSucceeded && (
-                        <button
-                          className="primary-button"
-                          disabled={
-                            busy ||
-                            !!(operation?.kind === "configuration" && operationIsActive(operation.value))
-                          }
-                          onClick={() => void beginOperation(server, "configuration")}
+                    {server.status === "pending_verification" && !operation && (
+                      <p className="m-0 mt-[10px] w-[calc(100%+2px)] text-[13px] leading-[1.35] text-ownlayer-muted">
+                        Verify the host fingerprint and prerequisites before runtime configuration.
+                      </p>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {(server.status === "pending_verification" || server.status === "verified") && (
+                        <Link
+                          className={`secondary-button rounded-lg ${server.status === "verified" ? "h-11 w-[192px]" : "h-11 w-[142px]"}`}
+                          href={`/dashboard/projects/${project?.project_id}/infrastructure/${server.server_id}`}
                         >
-                          Install approved runtime
-                        </button>
+                          {server.status === "verified" ? "View verified server" : "Verify server"}
+                        </Link>
                       )}
-                      {configurationSucceeded && <span className="tag">Runtime configured</span>}
                     </div>
                   </article>
                 );
               })}
             </div>
           ) : (
-            <p className="empty-state">No customer servers are registered in this organization.</p>
+            <p className="m-0 rounded-lg border border-dashed border-ownlayer-border p-4 text-xs text-ownlayer-muted">
+              No customer servers are registered in this organization.
+            </p>
           )}
         </section>
-        <aside className={styles.aside}>
+        <aside
+          className={`grid min-w-0 content-start gap-4 ${terraformFocused ? "contents" : ""}`}
+          aria-label="Infrastructure options"
+        >
           <TerraformManager isFocused={terraformFocused} onFocusChange={setTerraformFocused} />
-          <section className={`panel ${styles.handover}`} aria-labelledby="infrastructure-handover-heading">
-            <h2 id="infrastructure-handover-heading">Management handover</h2>
-            <p>Revoking management access does not destroy your servers, repositories or persistent data.</p>
+          <section
+            className={`grid min-h-[120px] content-start gap-[10px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[680px]:p-4 ${terraformFocused ? "hidden" : ""}`}
+            aria-labelledby="infrastructure-handover-heading"
+          >
+            <h2 className="m-0 text-[18px] font-semibold leading-6" id="infrastructure-handover-heading">
+              Management handover
+            </h2>
+            <p className="m-0 text-[13px] leading-[18px] text-ownlayer-muted">
+              Revoking management access does not destroy your servers, repositories or persistent data.
+            </p>
           </section>
         </aside>
       </div>

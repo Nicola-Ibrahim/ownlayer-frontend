@@ -152,18 +152,16 @@ test("successful login loads the authorized project directory", async ({ page })
   await expect(page.getByRole("heading", { name: "Fixture Project" })).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search projects" }).fill("Fixture");
   await expect(page.getByRole("heading", { name: "Fixture Project" })).toBeVisible();
-  await page.getByRole("button", { name: "Create project" }).click();
-  await page.getByLabel("Organization for new project").selectOption(project.organization_id);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("link", { name: /^Fixture Project Test/ }).click();
+  await expect(page).toHaveURL(/\/dashboard\/projects\/8f99a1ef-514b-4e16-9fbe-55bb7339a5d1$/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await page.getByRole("link", { name: "Create project" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/projects\/new$/);
   const projectName = page.getByLabel("Project name");
   await expect(projectName).toBeVisible();
-  await expect
-    .poll(() => projectName.evaluate((input) => input.getBoundingClientRect().width))
-    .toBeLessThanOrEqual(310);
-  await expect(page.getByRole("button", { name: "Create project" })).toHaveCSS("width", "280px");
-  await expect(page.getByRole("button", { name: "Back" })).toHaveCSS("width", "190px");
+  await expect(page.getByRole("heading", { name: "A project is a system" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("button", { name: "Close project form" })).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
@@ -253,6 +251,13 @@ test("project switching updates the active project from the authorized project l
 });
 
 test("organization and project setup reaches official GitHub authorization", async ({ page }) => {
+  await page.route("https://github.com/apps/ownlayer/installations/new?state=opaque", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<title>GitHub authorization</title>",
+    });
+  });
   const createdOrganization = {
     organization_id: project.organization_id,
     name: "New Organization",
@@ -336,16 +341,13 @@ test("organization and project setup reaches official GitHub authorization", asy
     }
   });
 
-  await page.goto("/dashboard/projects");
-  await page.getByRole("button", { name: "Create project" }).click();
-  await page.getByRole("combobox", { name: "Organization for new project" }).selectOption("new");
-  await page.getByLabel("Organization name").fill("New Organization");
-  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.goto("/setup/workspace");
+  await page.getByLabel("Workspace name").fill("New Organization");
+  await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page.getByRole("heading", { name: "Create a project" })).toBeVisible();
   await page.getByLabel("Project name").fill("New Project");
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.project_id}$`));
-  await page.getByRole("link", { name: "Source control", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.project_id}/integrations$`));
   await page.getByRole("button", { name: "Connect GitHub" }).click();
   await expect(page).toHaveURL("https://github.com/apps/ownlayer/installations/new?state=opaque");
 });

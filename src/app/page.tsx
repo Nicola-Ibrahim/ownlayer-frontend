@@ -105,10 +105,7 @@ export default function Home() {
               <span>Approved artifact promotion</span>
             </article>
           </div>
-          <p className={styles.architectureNote}>
-            Customer-owned repository, registry and infrastructure. Exact hosting actions depend on project
-            configuration.
-          </p>
+          <p className={styles.architectureNote}>Customer-owned repository, registry and infrastructure.</p>
         </section>
       </section>
 

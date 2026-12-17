@@ -101,7 +101,7 @@
   display: grid;
   min-height: 576px;
   grid-template-columns: minmax(0, 590px) minmax(0, 674px);
-  align-items: center;
+  align-items: start;
   justify-content: space-between;
   gap: 48px;
   padding: 64px max(40px, calc((100vw - 1312px) / 2));
@@ -123,18 +123,18 @@
 .positioning h1 {
   display: grid;
   margin: 0;
-  font-size: clamp(42px, 4.4vw, 62px);
+  font-size: clamp(42px, 4.1667vw, 60px);
   font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 1.22;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
 }
 
 .intro {
   max-width: 550px;
   margin: 24px 0 28px;
   color: var(--color-text-muted);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 18px;
+  line-height: 1.25;
 }
 
 .heroActions {
@@ -146,6 +146,10 @@
 
 .heroActions .demoButton {
   min-height: 36px;
+}
+
+.heroActions .cta {
+  width: 206px;
 }
 
 .architecture {

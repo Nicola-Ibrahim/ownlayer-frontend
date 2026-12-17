@@ -104,7 +104,7 @@ test("resource lease renewal updates the resource from the synchronous response"
   const readyState = page.locator(".status-ready").first();
   await expect(readyState).toHaveCSS("color", "rgb(87, 201, 155)");
   await expect(readyState).toHaveCSS("background-color", "rgb(40, 69, 56)");
-  await expect(readyState.locator(".status-icon")).toHaveCSS("background-color", "rgb(87, 201, 155)");
+  await expect(readyState).toContainText("✓ Ready");
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(readyState).toHaveCSS("color", "rgb(8, 121, 82)");
   await expect(readyState).toHaveCSS("background-color", "rgb(215, 234, 227)");
@@ -117,11 +117,13 @@ test("resource lease renewal updates the resource from the synchronous response"
   expect(renewalBodies[0]?.expected_revision).toBe(resource.revision);
   expect(currentResource.revision).toBe(resource.revision + 1);
   await expect(
-    page.getByText(
-      new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
-        new Date(currentResource.expires_at),
-      ),
-    ),
+    page
+      .getByText(
+        new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+          new Date(currentResource.expires_at),
+        ),
+      )
+      .first(),
   ).toBeVisible();
 });
 

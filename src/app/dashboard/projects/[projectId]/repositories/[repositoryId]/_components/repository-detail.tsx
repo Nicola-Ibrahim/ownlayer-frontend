@@ -1,11 +1,12 @@
 "use client";
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
-import styles from "./repository-detail.module.css";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { dispatchWorkflow, listWorkflows } from "@/lib/api/delivery";
+import { disconnectProjectRepository } from "@/lib/api/integrations";
 import {
   getRepository,
   getProjectOnboarding,
@@ -24,6 +25,7 @@ type Tab = "workflows" | "source" | "access";
 
 export function RepositoryDetail({ id }: { id: string }) {
   const { project, principal } = useWorkspace();
+  const router = useRouter();
   const projectId = project?.project_id ?? "";
   const projectRole = principal?.memberships.find((membership) => membership.project_id === projectId)?.role;
   const canManageAccess = projectRole === "admin";
@@ -277,6 +279,21 @@ export function RepositoryDetail({ id }: { id: string }) {
     }
   }
 
+  async function disconnectRepository() {
+    if (!project || !repo || !canManageAccess || busy) return;
+    if (!window.confirm(`Disconnect ${repo.slug} from this project?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await disconnectProjectRepository(project.project_id, repo.id);
+      router.push(`/dashboard/projects/${project.project_id}/repositories`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not disconnect repository");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const tabs: { id: Tab; label: string }[] = [
     { id: "workflows", label: "Workflows" },
     { id: "source", label: "Source inspection" },
@@ -286,7 +303,7 @@ export function RepositoryDetail({ id }: { id: string }) {
   const visibleRepo = loadedScope === `${projectId}:${id}` ? repo : null;
   const canDispatch = canManageAccess || visibleRepo?.capabilities?.can_dispatch_workflows === true;
   return (
-    <div className={`content-wrap ${styles.page}`}>
+    <div className="content-wrap @container grid gap-4">
       {error && (
         <p className="alert error" role="alert">
           {error}
@@ -314,33 +331,57 @@ export function RepositoryDetail({ id }: { id: string }) {
               <p>Review source preparation and confirm the application runtime.</p>
             </div>
           </header>
-          <nav className={styles.steps} aria-label="Project setup progress">
-            <Link href={`/dashboard/projects/${projectId}/integrations`} className={styles.completeStep}>
-              <span>✓</span>
-              <strong>Authorize GitHub</strong>
-              <small>Complete</small>
+          <nav className="grid grid-cols-3 gap-3 @max-[700px]:hidden" aria-label="Project setup progress">
+            <Link
+              href={`/dashboard/projects/${projectId}/integrations`}
+              className="grid min-h-[62px] min-w-0 grid-cols-[30px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-0.5 rounded-[9px] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-success no-underline"
+            >
+              <span className="row-span-2 grid size-[30px] place-items-center rounded-full bg-ownlayer-success-subtle text-sm font-semibold text-ownlayer-success">
+                ✓
+              </span>
+              <strong className="text-[13px] font-semibold leading-[18px] text-ownlayer-muted">
+                Authorize GitHub
+              </strong>
+              <small className="text-[11px] leading-[15px]">Complete</small>
             </Link>
-            <Link href={`/dashboard/projects/${projectId}/repositories`} className={styles.completeStep}>
-              <span>✓</span>
-              <strong>Select repository</strong>
-              <small>Complete</small>
+            <Link
+              href={`/dashboard/projects/${projectId}/repositories`}
+              className="grid min-h-[62px] min-w-0 grid-cols-[30px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-0.5 rounded-[9px] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-success no-underline"
+            >
+              <span className="row-span-2 grid size-[30px] place-items-center rounded-full bg-ownlayer-success-subtle text-sm font-semibold text-ownlayer-success">
+                ✓
+              </span>
+              <strong className="text-[13px] font-semibold leading-[18px] text-ownlayer-muted">
+                Select repository
+              </strong>
+              <small className="text-[11px] leading-[15px]">Complete</small>
             </Link>
-            <div className={styles.currentStep} aria-current="step">
-              <span>3</span>
-              <strong>Inspect source</strong>
-              <small>Current</small>
+            <div
+              className="grid min-h-[62px] min-w-0 grid-cols-[30px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-0.5 rounded-[9px] border border-ownlayer-border bg-ownlayer-info-subtle px-3 py-2 text-ownlayer-text"
+              aria-current="step"
+            >
+              <span className="row-span-2 grid size-[30px] place-items-center rounded-full bg-ownlayer-brand-subtle text-sm font-semibold text-ownlayer-brand">
+                3
+              </span>
+              <strong className="text-[13px] font-semibold leading-[18px]">Inspect source</strong>
+              <small className="text-[11px] leading-[15px] text-ownlayer-muted">Current</small>
             </div>
           </nav>
-          <section className={styles.mobileProgress} aria-label="Inspect source, step 3 of 3">
-            <header>
-              <strong>Inspect source</strong>
-              <small>Step 3 of 3</small>
-              <span>In progress</span>
+          <section
+            className="hidden @max-[700px]:grid gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-3.5"
+            aria-label="Inspect source, step 3 of 3"
+          >
+            <header className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
+              <strong className="text-xs">Inspect source</strong>
+              <small className="text-[10px] text-ownlayer-muted">Step 3 of 3</small>
+              <span className="col-start-2 row-span-2 row-start-1 self-center rounded-md bg-ownlayer-success-subtle px-2 py-1 text-[10px] text-ownlayer-success">
+                In progress
+              </span>
             </header>
-            <div className={styles.progressSegments} aria-hidden="true">
-              <i />
-              <i />
-              <i />
+            <div className="grid grid-cols-3 gap-[5px]" aria-hidden="true">
+              <i className="h-1 rounded-full bg-ownlayer-brand" />
+              <i className="h-1 rounded-full bg-ownlayer-brand" />
+              <i className="h-1 rounded-full bg-ownlayer-brand" />
             </div>
           </section>
           <section
@@ -419,15 +460,19 @@ export function RepositoryDetail({ id }: { id: string }) {
               </section>
             )}
             {tab === "source" && (
-              <div className={styles.inspectionLayout}>
-                <section className={`panel ${styles.detectedConfig}`}>
-                  <header className="panel-heading">
+              <div className="grid grid-cols-[minmax(0,2.045fr)_minmax(250px,1fr)] items-start gap-6 max-[1100px]:grid-cols-1">
+                <section className="panel min-w-0 p-6">
+                  <header className="mb-0 flex flex-col items-start gap-1.5">
                     <div>
                       <h2>Detected configuration</h2>
                       <p>Review the source inspection before configuring a service.</p>
                     </div>
-                    {preparation?.inspection && <span className="tag">✓ Inspection complete</span>}
                   </header>
+                  {preparation?.inspection && (
+                    <span className="mt-3 inline-flex h-8 w-[184px] items-center rounded-md bg-ownlayer-success-subtle px-2 text-xs text-ownlayer-success">
+                      ✓ Inspection complete
+                    </span>
+                  )}
                   {preparationError && (
                     <p className="alert error" role="alert">
                       {preparationError}
@@ -438,7 +483,7 @@ export function RepositoryDetail({ id }: { id: string }) {
                   ) : null}
                   {preparation?.inspection ? (
                     <>
-                      <dl className={styles.detectedGrid}>
+                      <dl className="my-4 grid grid-cols-2 gap-4 max-[460px]:grid-cols-1 [&>div]:min-h-20 [&>div]:min-w-0 [&>div]:rounded-xl [&>div]:border [&>div]:border-ownlayer-border [&>div]:bg-ownlayer-surface-subtle [&>div]:p-[14px] [&_dt]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:mt-1.5 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-sm">
                         <div>
                           <dt>Repository</dt>
                           <dd>{visibleRepo.slug}</dd>
@@ -483,27 +528,30 @@ export function RepositoryDetail({ id }: { id: string }) {
                           </ul>
                         </div>
                       ) : (
-                        <div className={styles.reviewNote}>
+                        <div className="mb-[14px] rounded-lg bg-ownlayer-info-subtle p-3 [&>strong]:text-[11px] [&>strong]:text-ownlayer-info [&>p]:mt-[5px] [&>p]:text-[11px] [&>p]:leading-[1.4]">
                           <strong>Review source before generating configuration</strong>
-                          <p>
+                          <p className="mb-0">
                             Keep the existing Dockerfile. Enter missing values explicitly if inspection is
                             ambiguous.
                           </p>
                         </div>
                       )}
-                      <div className={`actions ${styles.inspectionActions}`}>
-                        <Link className="primary-button" href={`/dashboard/projects/${projectId}/services`}>
+                      <div className="flex flex-wrap gap-2 max-[700px]:grid max-[700px]:grid-cols-1">
+                        <Link
+                          className="primary-button h-11 w-[198px] max-[700px]:w-[min(198px,100%)]"
+                          href={`/dashboard/projects/${projectId}/services`}
+                        >
                           Configure service
                         </Link>
                         <button
-                          className="secondary-button"
+                          className="secondary-button h-11 w-[132px] max-[700px]:w-full"
                           disabled={preparationLoading || ["pending", "running"].includes(preparation.status)}
                           onClick={() => void inspectSource()}
                         >
                           {preparationLoading ? "Inspecting…" : "Inspect again"}
                         </button>
                       </div>
-                      <details className={styles.reinspect}>
+                      <details className="mt-[14px] border-t border-ownlayer-border pt-3 [&>summary]:cursor-pointer [&>summary]:text-xs [&>summary]:text-ownlayer-muted [&[open]>summary]:mb-3">
                         <summary>Inspect a custom revision</summary>
                         <form className="request-form" onSubmit={prepareSource}>
                           <label>
@@ -596,10 +644,10 @@ export function RepositoryDetail({ id }: { id: string }) {
                     </form>
                   )}
                 </section>
-                <aside className={styles.preparationPanel}>
+                <aside className="min-w-0 rounded-xl border border-ownlayer-border bg-ownlayer-surface p-6 [&>h2]:m-0 [&>h2]:text-lg [&>p]:mt-1.5 [&>p]:text-[13px] [&>p]:leading-[1.45] [&>p]:text-ownlayer-muted [&>dl]:mt-[14px] [&>dl]:grid [&>dl]:gap-3 [&>dl>div]:border-t [&>dl>div]:border-ownlayer-border [&>dl>div]:pt-[10px] [&_dt]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:mt-1 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-sm">
                   <h2>Source preparation</h2>
-                  <p>The inspection result belongs to a repository revision.</p>
-                  <dl>
+                  <p className="mb-0">The inspection result belongs to a repository revision.</p>
+                  <dl className="mb-0">
                     <div>
                       <dt>Revision</dt>
                       <dd>{preparation?.inspection?.commit_sha.slice(0, 7) ?? visibleRepo.default_branch}</dd>
@@ -717,7 +765,10 @@ export function RepositoryDetail({ id }: { id: string }) {
               </section>
             )}
           </section>
-          <details className={styles.repositoryTools} open={tab !== "source"}>
+          <details
+            className="rounded-lg border border-ownlayer-border bg-ownlayer-surface px-3 py-2.5 [&>summary]:cursor-pointer [&>summary]:text-xs [&>summary]:text-ownlayer-muted [&[open]>summary]:mb-2.5 [&>a]:mt-2 inline-block"
+            open={tab !== "source"}
+          >
             <summary>Repository workflows and access</summary>
             <div
               className="tabs"
@@ -741,9 +792,24 @@ export function RepositoryDetail({ id }: { id: string }) {
                 </button>
               ))}
             </div>
-            <a href={visibleRepo.web_url} target="_blank" rel="noreferrer">
+            <a
+              className="block text-[11px] text-ownlayer-muted"
+              href={visibleRepo.web_url}
+              target="_blank"
+              rel="noreferrer"
+            >
               Open repository in GitHub ↗
             </a>
+            {canManageAccess && (
+              <button
+                className="mt-2 text-left text-[11px] text-ownlayer-muted hover:text-ownlayer-danger"
+                type="button"
+                disabled={busy}
+                onClick={() => void disconnectRepository()}
+              >
+                Disconnect repository
+              </button>
+            )}
           </details>
         </>
       )}

@@ -98,6 +98,7 @@ export const sampleProjects = [sampleProject, sampleOrbitProject, sampleRelayPro
 
 const now = "2026-06-15T10:30:00.000Z";
 const sampleLeaseExpiresAt = new Date(Date.now() + 3 * 60 * 60 * 1000 + 12 * 60 * 1000).toISOString();
+const sampleResourceCreatedAt = new Date(Date.parse(sampleLeaseExpiresAt) - 4 * 60 * 60 * 1000).toISOString();
 const sampleResource = {
   id: SAMPLE_RESOURCE_ID,
   project_id: SAMPLE_PROJECT_ID,
@@ -110,7 +111,7 @@ const sampleResource = {
   desired_state: "ready",
   status: "ready",
   revision: 1,
-  created_at: now,
+  created_at: sampleResourceCreatedAt,
   expires_at: sampleLeaseExpiresAt,
 };
 const repository = {
@@ -202,9 +203,9 @@ const server = {
   server_id: "sample-server",
   organization_id: SAMPLE_ORGANIZATION_ID,
   name: "Development VPS",
-  hostname: "vps-01.example.net",
+  hostname: "dev-vps.example.com",
   port: 22,
-  username: "deploy",
+  username: "ownlayer-admin",
   host_key_fingerprint: "SHA256:sampleOnly",
   status: "verified",
   version: 2,
@@ -222,6 +223,20 @@ const server = {
     docker_version: "27.5.1",
   },
 };
+const pendingServer = {
+  server_id: "sample-production-server",
+  organization_id: SAMPLE_ORGANIZATION_ID,
+  name: "Production VPS",
+  hostname: "prod-vps.example.com",
+  port: 22,
+  username: "ownlayer-admin",
+  host_key_fingerprint: "SHA256:pendingSampleOnly",
+  status: "pending_verification",
+  version: 1,
+  created_at: "2026-06-15T10:20:00.000Z",
+  verified_at: null,
+  inspection: null,
+};
 const builds = [
   {
     id: "sample-build-42",
@@ -229,8 +244,8 @@ const builds = [
     repository_id: SAMPLE_REPOSITORY_ID,
     source_commit_sha: "2f09b31d67abf2519f43a8e41c302a321fb713de",
     status: "succeeded",
-    execution_strategy: "hub_managed",
-    external_workflow_run_id: null,
+    execution_strategy: "customer_github_actions",
+    external_workflow_run_id: "84201923",
     external_cancellation_pending: false,
     generation: 1,
     attempts: 1,
@@ -271,7 +286,7 @@ const managedDeployments = [
     status: "requested",
     generation: 1,
     attempts: 0,
-    created_at: "2026-06-15T10:31:00.000Z",
+    created_at: "2026-06-15T10:28:00.000Z",
     started_at: null,
     ready_at: null,
     completed_at: null,
@@ -288,8 +303,8 @@ const managedDeployments = [
     status: "deploying",
     generation: 1,
     attempts: 1,
-    created_at: "2026-06-15T10:32:00.000Z",
-    started_at: "2026-06-15T10:32:01.000Z",
+    created_at: "2026-06-15T10:29:00.000Z",
+    started_at: "2026-06-15T10:29:01.000Z",
     ready_at: null,
     completed_at: null,
     endpoint: null,
@@ -316,8 +331,8 @@ const workflowRuns = [
     branch: "main",
     commit_sha: "2f09b31d67abf2519f43a8e41c302a321fb713de",
     web_url: "https://github.com/studio-north/atlas-api/actions",
-    created_at: now,
-    updated_at: now,
+    created_at: "2026-06-15T10:29:30.000Z",
+    updated_at: "2026-06-15T10:29:30.000Z",
   },
 ];
 const deployments = [
@@ -337,7 +352,8 @@ export function isSampleWorkspaceEnabled() {
   return (
     process.env.NODE_ENV === "development" &&
     typeof window !== "undefined" &&
-    window.sessionStorage.getItem(SAMPLE_MODE_KEY) === "enabled"
+    (new URLSearchParams(window.location.search).get("sample") === "1" ||
+      window.sessionStorage.getItem(SAMPLE_MODE_KEY) === "enabled")
   );
 }
 
@@ -389,7 +405,9 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
         : repository
       : [];
   if (cleanPath.endsWith("/services")) return cleanPath.includes(SAMPLE_PROJECT_ID) ? [service] : [];
-  if (cleanPath.endsWith("/servers")) return [server];
+  if (cleanPath.endsWith("/servers")) return [server, pendingServer];
+  if (cleanPath.endsWith("/sample-production-server/verification"))
+    throw new Error("No verification attempt has been requested for this sample server");
   if (cleanPath.endsWith("/verification") || cleanPath.endsWith("/configuration"))
     return {
       operation_id: "sample-server-operation",
@@ -431,10 +449,16 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
       },
     ];
   if (cleanPath.endsWith("/workflows")) return workflows;
-  if (cleanPath.endsWith("/workflow-runs")) return workflowRuns;
+  const repositoryDeliveryPath = cleanPath.match(
+    /^projects\/[^/]+\/repositories\/([^/]+)\/(workflow-runs|managed-deployments)$/,
+  );
+  if (repositoryDeliveryPath) {
+    const repositoryId = decodeURIComponent(repositoryDeliveryPath[1]);
+    if (repositoryId !== SAMPLE_REPOSITORY_ID) return [];
+    return repositoryDeliveryPath[2] === "workflow-runs" ? workflowRuns : managedDeployments;
+  }
   if (cleanPath.endsWith("/deployments")) return deployments;
   if (cleanPath.endsWith("/builds")) return builds;
-  if (cleanPath.endsWith("/managed-deployments")) return managedDeployments;
   if (cleanPath.includes("/managed-deployments/") && cleanPath.endsWith("/logs"))
     return {
       deployment_id: cleanPath.split("/").at(-2) ?? "OP-1042",
@@ -449,7 +473,7 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
   if (cleanPath.endsWith("/onboarding"))
     return {
       project_id: SAMPLE_PROJECT_ID,
-      stage: "source_ready",
+      stage: "draft",
       revision: 1,
       source_preparation_id: sampleSourcePreparation.preparation_id,
       source_commit_sha: sampleSourcePreparation.inspection.commit_sha,
@@ -459,7 +483,7 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
       development_environment_id: "sample-development",
       production_environment_id: "sample-production",
       development_server_id: "sample-server",
-      production_server_id: "sample-server",
+      production_server_id: "sample-production-server",
       development_domain: "dev.atlas.example.com",
       production_domain: "api.atlas.example.com",
       configuration_pull_request_number: null,
