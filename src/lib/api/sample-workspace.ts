@@ -114,6 +114,34 @@ const sampleResource = {
   created_at: sampleResourceCreatedAt,
   expires_at: sampleLeaseExpiresAt,
 };
+const sampleProvisioningResource = {
+  ...sampleResource,
+  id: "728f12ca-0000-4000-8000-000000000002",
+  display_name: "atlas-preview-db",
+  desired_state: "ready",
+  status: "provisioning",
+};
+const sampleCleanupFailedResource = {
+  ...sampleResource,
+  id: "728f12ca-0000-4000-8000-000000000003",
+  display_name: "atlas-failed-cleanup-db",
+  desired_state: "deleted",
+  status: "cleanup_failed",
+  failure_code: "CLEANUP_TIMEOUT",
+};
+const sampleDeletingResource = {
+  ...sampleResource,
+  id: "728f12ca-0000-4000-8000-000000000004",
+  display_name: "atlas-expiring-preview-db",
+  desired_state: "deleted",
+  status: "deleting",
+};
+const sampleResources = [
+  sampleResource,
+  sampleProvisioningResource,
+  sampleCleanupFailedResource,
+  sampleDeletingResource,
+];
 const repository = {
   id: SAMPLE_REPOSITORY_ID,
   project_id: SAMPLE_PROJECT_ID,
@@ -380,6 +408,30 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
       next_attempt_at: now,
       error_code: null,
     };
+  if (cleanPath.startsWith("operations/OP-SAMPLE-")) {
+    const sampleOperation = cleanPath.split("/").at(-1);
+    const resourceByOperation: Record<string, (typeof sampleResources)[number]> = {
+      "OP-SAMPLE-PROVISIONING": sampleProvisioningResource,
+      "OP-SAMPLE-CLEANUP-FAILED": sampleCleanupFailedResource,
+      "OP-SAMPLE-DELETING": sampleDeletingResource,
+    };
+    const resource = sampleOperation ? resourceByOperation[sampleOperation] : undefined;
+    if (resource)
+      return {
+        id: sampleOperation,
+        resource_id: resource.id,
+        action: resource === sampleProvisioningResource ? "provision" : "delete",
+        status:
+          resource === sampleProvisioningResource
+            ? "running"
+            : resource === sampleCleanupFailedResource
+              ? "failed"
+              : "running",
+        attempts: resource === sampleCleanupFailedResource ? 3 : 1,
+        next_attempt_at: now,
+        error_code: resource === sampleCleanupFailedResource ? "CLEANUP_TIMEOUT" : null,
+      };
+  }
   if (cleanPath === "organizations") return [sampleOrganization];
   if (cleanPath === "projects") return sampleProjects;
   if (cleanPath.endsWith("/members"))
@@ -540,10 +592,13 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
   if (cleanPath.endsWith("/runs")) return { items: [] };
   if (cleanPath.endsWith("/resources"))
     return {
-      items: [sampleResource],
+      items: sampleResources,
       next_cursor: null,
     };
-  if (cleanPath.includes("/resources/") || /^resources\/[^/]+$/.test(cleanPath)) return sampleResource;
+  if (cleanPath.includes("/resources/") || /^resources\/[^/]+$/.test(cleanPath)) {
+    const resourceId = cleanPath.split("/").at(-1);
+    return sampleResources.find((resource) => resource.id === resourceId) ?? sampleResource;
+  }
   if (cleanPath.startsWith("projects/") || cleanPath.startsWith("organizations/")) return [];
   return [];
 }

@@ -1,6 +1,7 @@
 "use client";
 import "./resource-presentation.module.css";
 import { ConnectionDialog } from "./connection-dialog";
+import { DeleteResourceDialog } from "./delete-resource-dialog";
 import { LeaseDialog } from "./lease-dialog";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +18,6 @@ import {
   getLeaseExtensionChoices,
   requestResourceDeletion,
   renewResourceLease,
-  resourceDeletionConfirmation,
 } from "./resource-lifecycle";
 import { useResourceConnection } from "./use-resource-connection";
 import { getResource, getResourceCatalog } from "@/lib/api/resources";
@@ -51,6 +51,7 @@ export function ResourceDetail({ id }: { id: string }) {
   const [operation, setOperation] = useState<Operation | null>(null);
   const [options, setOptions] = useState<ResourceOption[]>([]);
   const [renewing, setRenewing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [renewSeconds, setRenewSeconds] = useState(0);
   const [error, setError] = useState("");
   const [operationError, setOperationError] = useState("");
@@ -78,7 +79,7 @@ export function ResourceDetail({ id }: { id: string }) {
     close: closeConnection,
   } = useResourceConnection(`${projectId}:${id}:${principal?.user_id ?? ""}`);
   const connection = connectionEntry?.details ?? null;
-  const showDialog = !!connection || renewing;
+  const showDialog = !!connection || renewing || confirmingDelete;
 
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -203,7 +204,8 @@ export function ResourceDetail({ id }: { id: string }) {
   const closeDialogs = useCallback(() => {
     closeConnection();
     setRenewing(false);
-  }, [closeConnection, setRenewing]);
+    setConfirmingDelete(false);
+  }, [closeConnection, setConfirmingDelete, setRenewing]);
   useAccessibleDialog(showDialog, dialogRef, closeDialogs);
 
   useEffect(() => {
@@ -250,18 +252,26 @@ export function ResourceDetail({ id }: { id: string }) {
   useEffect(() => {
     if (!currentResourceId || !isSampleWorkspaceEnabled()) return;
     let active = true;
+    const operationId =
+      id === "728f12ca-0000-4000-8000-000000000002"
+        ? "OP-SAMPLE-PROVISIONING"
+        : id === "728f12ca-0000-4000-8000-000000000003"
+          ? "OP-SAMPLE-CLEANUP-FAILED"
+          : id === "728f12ca-0000-4000-8000-000000000004"
+            ? "OP-SAMPLE-DELETING"
+            : "OP-1042";
     queueMicrotask(() => {
       if (active)
         setOperationUrls({
-          id: "OP-1042",
-          status: "/api/v1/operations/OP-1042",
+          id: operationId,
+          status: `/api/v1/operations/${operationId}`,
           events: null,
         });
     });
     return () => {
       active = false;
     };
-  }, [currentResourceId]);
+  }, [currentResourceId, id]);
 
   function revealConnection() {
     if (!data || !canManageResource || data.status !== "ready" || data.desired_state === "deleted") return;
@@ -312,7 +322,8 @@ export function ResourceDetail({ id }: { id: string }) {
   }
 
   async function deleteResource() {
-    if (!data || !canManageResource || !window.confirm(resourceDeletionConfirmation(data))) return;
+    if (!data || !canManageResource) return;
+    setConfirmingDelete(false);
     setBusy(true);
     setError("");
     setNotice("");
@@ -555,7 +566,7 @@ export function ResourceDetail({ id }: { id: string }) {
                     <button
                       className="secondary-button delete-action"
                       disabled={busy || data.status === "deleting"}
-                      onClick={() => void deleteResource()}
+                      onClick={() => setConfirmingDelete(true)}
                     >
                       {data.status === "cleanup_failed"
                         ? "Retry cleanup"
@@ -659,6 +670,15 @@ export function ResourceDetail({ id }: { id: string }) {
           onSecondsChange={setRenewSeconds}
           onClose={() => setRenewing(false)}
           onRenew={renew}
+        />
+      )}
+      {confirmingDelete && data && (
+        <DeleteResourceDialog
+          resource={data}
+          busy={busy}
+          dialogRef={dialogRef}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => void deleteResource()}
         />
       )}
     </div>

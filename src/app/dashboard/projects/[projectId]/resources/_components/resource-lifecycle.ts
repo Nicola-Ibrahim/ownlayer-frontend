@@ -28,6 +28,3 @@ export const requestResourceDeletion = (resource: Resource) => deleteResource(re
 
 export const canManageResource = (resource: Resource, userId?: string, projectRole?: string) =>
   projectRole === "admin" || (!!userId && resource.owner_id === userId);
-
-export const resourceDeletionConfirmation = (resource: Resource) =>
-  `Delete ${resource.display_name}? This permanently removes its database container, volume, and data. This cannot be undone.`;

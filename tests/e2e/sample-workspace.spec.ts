@@ -41,7 +41,7 @@ test("local sample workspace opens the real dashboard without login or backend w
   await expect(page.getByRole("button", { name: "Request database" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Request database" })).toHaveCSS("width", "208px");
   await expect(page.getByText("✓ Ready", { exact: true })).toHaveCSS("width", "120px");
-  await page.getByRole("link", { name: "View resource" }).click();
+  await page.getByRole("link", { name: "View resource" }).first().click();
   await expect(page.locator("h1")).toHaveText("atlas-integration-test-db");
   await expect(page.getByRole("heading", { name: "Lease and lifecycle" })).toBeVisible();
   await expect(page.getByText(/Succeeded/).first()).toBeVisible();
@@ -93,6 +93,36 @@ test("local sample workspace opens the real dashboard without login or backend w
   await expect(page.getByText("FastAPI")).toBeVisible();
   await expect(page.getByRole("link", { name: "Configure service" })).toBeVisible();
   expect(apiRequests.filter((request) => !["GET", "HEAD"].includes(request.method))).toEqual([]);
+});
+
+test("sample previews expose missing hosting approval and resource lifecycle frames", async ({ page }) => {
+  await page.goto("/dashboard/projects/sample-project/hosting?sample=1");
+  await page.getByRole("button", { name: "Configuration approval" }).click();
+  await expect(page.getByRole("heading", { name: "Approve configuration changes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proposed files" })).toBeVisible();
+  await page.getByRole("button", { name: "Simulate approved merge" }).click();
+  await expect(page.getByRole("heading", { name: "Development is verified" })).toBeVisible();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText("Sample approval recorded locally. No deployment was sent.")).toBeVisible();
+
+  await page.goto("/dashboard/projects/sample-project/resources?sample=1");
+  await expect(page.getByText("provisioning", { exact: true })).toBeVisible();
+  await expect(page.getByText("cleanup failed", { exact: true })).toBeVisible();
+  await expect(page.getByText("deleting", { exact: true })).toBeVisible();
+
+  await page.goto(
+    "/dashboard/projects/sample-project/resources/728f12ca-0000-4000-8000-000000000001?sample=1",
+  );
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const confirmation = page.getByRole("alertdialog");
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation.getByText("This action removes stored data")).toBeVisible();
+  await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirmation).not.toBeVisible();
+  await page.getByRole("button", { name: /Switch to (light|dark) theme/ }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
 });
 
 test("project workflows stay within mobile and tablet widths", async ({ page }) => {

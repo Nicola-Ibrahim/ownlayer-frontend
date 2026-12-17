@@ -25,6 +25,7 @@ import {
 import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { useWorkspace } from "@/providers/workspace-provider";
+import { isSampleWorkspaceEnabled } from "@/lib/api/sample-workspace";
 import { HostingExecutionStatus } from "./hosting-execution-status";
 
 export function HostingSetup() {
@@ -59,6 +60,8 @@ export function HostingSetup() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showBlueprint, setShowBlueprint] = useState(false);
+  const [sampleFrame, setSampleFrame] = useState<"configuration-approval" | "production-approval" | "">("");
+  const [sampleApprovalComplete, setSampleApprovalComplete] = useState(false);
 
   const persistentEnvironments = useMemo(
     () => project?.environments.filter((environment) => environment.lifetime === "persistent") ?? [],
@@ -345,6 +348,145 @@ export function HostingSetup() {
   const activeStep = steps.findIndex((step) => !step.complete);
   const activeStepIndex = activeStep < 0 ? steps.length - 1 : activeStep;
 
+  if (isSampleWorkspaceEnabled() && sampleFrame) {
+    const configurationApproval = sampleFrame === "configuration-approval";
+    return (
+      <div className="content-wrap">
+        <header className="page-heading mt-2">
+          <div>
+            <div className="eyebrow">SAMPLE WORKSPACE · PREVIEW ONLY</div>
+            <h1>{configurationApproval ? "Approve configuration changes" : "Development is verified"}</h1>
+            <p>
+              {configurationApproval
+                ? "The customer reviews and merges the generated configuration in GitHub."
+                : "Promote the tested immutable artifact after a separate production approval."}
+            </p>
+          </div>
+          <button className="secondary-button" onClick={() => setSampleFrame("")}>
+            Exit preview
+          </button>
+        </header>
+        <div className="grid grid-cols-[minmax(0,1fr)_250px] items-start gap-6 max-[900px]:grid-cols-1">
+          <div className="grid content-start gap-4">
+            <ol
+              aria-label="Hosting setup progress"
+              className="m-0 grid list-none grid-cols-5 gap-2 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4 text-xs max-[700px]:grid-cols-1"
+            >
+              {["Source code", "Services", "Infrastructure", "Review configuration", "Launch"].map(
+                (step, index) => (
+                  <li
+                    key={step}
+                    className={
+                      index < (configurationApproval ? 3 : 4)
+                        ? "text-ownlayer-success"
+                        : index === (configurationApproval ? 3 : 4)
+                          ? "text-ownlayer-brand"
+                          : "text-ownlayer-muted"
+                    }
+                  >
+                    <span className="mr-2">
+                      {index < (configurationApproval ? 3 : 4) ? "✓" : String(index + 1).padStart(2, "0")}
+                    </span>
+                    {step}
+                  </li>
+                ),
+              )}
+            </ol>
+            {configurationApproval ? (
+              <>
+                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+                  <h2 className="m-0 text-[17px] font-semibold">Configuration PR #18</h2>
+                  <p className="mb-0 mt-2 text-sm text-ownlayer-muted">
+                    studio-north/atlas-api · Awaiting review · Sample data
+                  </p>
+                </section>
+                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+                  <h2 className="mb-3 mt-0 text-[17px] font-semibold">Proposed files</h2>
+                  <ul className="m-0 grid list-none gap-2 p-0 font-mono text-xs text-ownlayer-text">
+                    {[
+                      ".github/workflows/deploy.yml",
+                      "deployment/compose.yaml",
+                      "deployment/compose.prod.yaml",
+                      "deployment/reverse-proxy.conf",
+                    ].map((file) => (
+                      <li key={file}>{file}</li>
+                    ))}
+                  </ul>
+                </section>
+                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+                  <h2 className="m-0 text-[17px] font-semibold">Approval required</h2>
+                  <p className="mb-0 mt-2 text-sm text-ownlayer-muted">
+                    Server preparation starts only after the merged revision has been verified.
+                  </p>
+                </section>
+                <div className="flex flex-wrap gap-3">
+                  <button className="secondary-button" onClick={() => setSampleFrame("")}>
+                    Back
+                  </button>
+                  <button className="primary-button" onClick={() => setSampleFrame("production-approval")}>
+                    Simulate approved merge
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <section className="grid max-w-[360px] gap-2 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
+                  <h2 className="m-0 text-[17px] font-semibold">Release v1.2.0</h2>
+                  <p className="m-0 text-[13px] text-ownlayer-muted">Commit 2f09b31 · Development verified</p>
+                  <p className="m-0 text-xs text-ownlayer-muted">sha256:7f01…c942 · sample</p>
+                  <span className="w-fit rounded-md bg-ownlayer-success-subtle px-2 py-1 text-xs text-ownlayer-success">
+                    ✓ Healthy
+                  </span>
+                </section>
+                <section className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+                  <h2 className="m-0 text-[17px] font-semibold">Preserve your data</h2>
+                  <p className="mb-0 mt-2 text-sm text-ownlayer-muted">
+                    Deploy to the existing production VPS. No database or infrastructure destruction.
+                  </p>
+                </section>
+                <section className="grid max-w-[500px] gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+                  <h2 className="m-0 text-[17px] font-semibold">Approve production promotion</h2>
+                  <p className="m-0 text-sm text-ownlayer-muted">
+                    Deploy the tested artifact. Database storage is preserved. Approval is required.
+                  </p>
+                  {sampleApprovalComplete ? (
+                    <p
+                      role="status"
+                      className="m-0 rounded-md bg-ownlayer-success-subtle p-3 text-sm text-ownlayer-success"
+                    >
+                      Sample approval recorded locally. No deployment was sent.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        className="secondary-button"
+                        onClick={() => setSampleFrame("configuration-approval")}
+                      >
+                        Cancel
+                      </button>
+                      <button className="primary-button" onClick={() => setSampleApprovalComplete(true)}>
+                        Approve
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </div>
+          <aside className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+            <h2 className="m-0 text-[17px] font-semibold">Atlas API</h2>
+            <p className="mt-2 text-sm text-ownlayer-muted">Customer-owned · Sample</p>
+            <p className="mb-0 text-[13px]">
+              FastAPI + PostgreSQL
+              <br />
+              GitHub Actions
+            </p>
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
   if (deliveryConfigured && onboarding) {
     return (
       <HostingExecutionStatus
@@ -488,6 +630,25 @@ export function HostingSetup() {
             <button className="primary-button" type="button" onClick={() => setShowBlueprint(true)}>
               Continue to blueprint
             </button>
+            {isSampleWorkspaceEnabled() && (
+              <div className="mt-3 flex flex-wrap gap-2 border-t border-ownlayer-border pt-3">
+                <span className="w-full text-xs text-ownlayer-muted">Preview later workflow frames</span>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setSampleFrame("configuration-approval")}
+                >
+                  Configuration approval
+                </button>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setSampleFrame("production-approval")}
+                >
+                  Production approval
+                </button>
+              </div>
+            )}
           </section>
           <aside
             className="m-0 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-6 max-[760px]:p-4 [&>h2]:m-0 [&>h2]:text-[17px] [&>h2]:font-semibold [&>p]:mt-3 [&>p]:text-[13px] [&>p]:leading-[19px] [&>p]:text-ownlayer-muted [&>dl]:mt-[14px]"
