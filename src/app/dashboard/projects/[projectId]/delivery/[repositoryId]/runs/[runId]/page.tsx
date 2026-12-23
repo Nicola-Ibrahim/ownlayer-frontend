@@ -1,4 +1,4 @@
-import { WorkflowRunDetail } from "@/app/dashboard/projects/[projectId]/delivery/[repositoryId]/runs/[runId]/_components/workflow-run-detail";
+import { WorkflowRunDetail } from "./_components/workflow-run-detail";
 
 export default async function WorkflowRunPage({
   params,

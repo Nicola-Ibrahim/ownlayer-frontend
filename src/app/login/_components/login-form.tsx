@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { beginSessionTransition, setSession } from "@/lib/api/client";
 import { getBrowserSession, login } from "@/lib/api/identity";
-import { AccountEntryLayout } from "./account-entry-layout";
+import { AccountEntryLayout } from "@/components/layout/account-entry-layout";
 
 function safeNext(value: string | null) {
   return value && /^\/dashboard(?:\/|\?|$)/i.test(value) && !value.startsWith("//") && !value.includes("\\")

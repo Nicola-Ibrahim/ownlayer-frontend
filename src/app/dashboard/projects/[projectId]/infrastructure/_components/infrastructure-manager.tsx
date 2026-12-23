@@ -13,8 +13,8 @@ import {
   streamServerOperation,
 } from "@/lib/api/infrastructure";
 import type { CustomerServer, ServerOperation } from "@/lib/api/infrastructure";
-import type { EventFollower } from "../../delivery/_components/use-event-followers";
-import { useEventFollowers } from "../../delivery/_components/use-event-followers";
+import type { EventFollower } from "../../_components/use-event-followers";
+import { useEventFollowers } from "../../_components/use-event-followers";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { TerraformManager } from "./terraform-manager";
 

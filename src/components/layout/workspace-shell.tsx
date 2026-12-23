@@ -9,7 +9,9 @@ import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 import { useTheme } from "@/providers/theme-provider";
 import { getProjectRole } from "@/lib/project-access";
 
-import { navigationLabel, WorkspaceSidebar, WorkspaceTopbar } from "./workspace-navigation";
+import { navigationLabel } from "./workspace-navigation-model";
+import { WorkspaceSidebar } from "./workspace-sidebar";
+import { WorkspaceTopbar } from "./workspace-topbar";
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const {
     principal,

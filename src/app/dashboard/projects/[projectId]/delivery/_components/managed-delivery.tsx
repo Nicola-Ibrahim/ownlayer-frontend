@@ -32,7 +32,7 @@ import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { BuildHistory } from "./build-history";
 import { DeploymentHistory } from "./deployment-history";
 import { BuildRequestForm, DeploymentRequestForm, type BuildArchitecture } from "./delivery-request-forms";
-import { useEventFollowers, type EventFollower } from "./use-event-followers";
+import { useEventFollowers, type EventFollower } from "../../_components/use-event-followers";
 
 const activeBuildStatuses = new Set(["queued", "running"]);
 const activeDeploymentStatuses = new Set(["requested", "deploying", "verifying", "deleting"]);

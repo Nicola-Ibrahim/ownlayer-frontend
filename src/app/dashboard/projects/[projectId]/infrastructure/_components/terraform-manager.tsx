@@ -3,8 +3,8 @@
 import { buttonClassName } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, isStaleRequest } from "@/lib/api/client";
-import type { EventFollower } from "../../delivery/_components/use-event-followers";
-import { useEventFollowers } from "../../delivery/_components/use-event-followers";
+import type { EventFollower } from "../../_components/use-event-followers";
+import { useEventFollowers } from "../../_components/use-event-followers";
 import {
   approveTerraformPlan,
   disconnectTerraformStack,

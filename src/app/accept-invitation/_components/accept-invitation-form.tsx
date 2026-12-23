@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { acceptBetaInvitation } from "@/lib/api/identity";
-import { AccountEntryLayout } from "@/app/login/_components/account-entry-layout";
+import { AccountEntryLayout } from "@/components/layout/account-entry-layout";
 
 export default function AcceptInvitationForm() {
   const search = useSearchParams();

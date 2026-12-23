@@ -10,24 +10,11 @@ function redirectToLogin() {
   window.location.assign(`/login?next=${encodeURIComponent(next)}`);
 }
 
-export function AccountPage({ members = false }: { members?: boolean }) {
+export function AccountPage() {
   const { principal, project, refresh } = useWorkspace();
   const [activeTab, setActiveTab] = useState<"profile" | "sessions">("profile");
 
   if (!principal) return null;
-  if (members)
-    return (
-      <div>
-        <IdentityAdministration
-          key={`${principal.session_id}:${project?.project_id ?? "none"}`}
-          principal={principal}
-          project={project}
-          onSessionEnded={redirectToLogin}
-          onIdentityChanged={refresh}
-          section="members"
-        />
-      </div>
-    );
   const identitySection = activeTab === "profile" ? "password" : "sessions";
   return (
     <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10">

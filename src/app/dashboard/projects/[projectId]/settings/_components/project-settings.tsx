@@ -7,7 +7,7 @@ import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createProjectEnvironment, updateEnvironmentPolicy, updateProject } from "@/lib/api/projects";
-import { AccountPage } from "@/app/dashboard/account/_components/account-page";
+import IdentityAdministration from "@/app/dashboard/_components/identity/administration";
 import { OrganizationAccess } from "./organization-access";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -365,7 +365,19 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
                   <p className="mt-3 text-[11px] text-ownlayer-muted">
                     Project membership is managed separately from organization membership.
                   </p>
-                  <AccountPage members />
+                  {principal && (
+                    <IdentityAdministration
+                      key={`${principal.session_id}:${project?.project_id ?? "none"}`}
+                      principal={principal}
+                      project={project}
+                      onSessionEnded={() => {
+                        const next = `${window.location.pathname}${window.location.search}`;
+                        window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+                      }}
+                      onIdentityChanged={refresh}
+                      section="members"
+                    />
+                  )}
                 </details>
               )}
             </div>

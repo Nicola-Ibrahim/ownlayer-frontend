@@ -1,4 +1,4 @@
-import { ProjectSettings } from "@/app/dashboard/projects/[projectId]/settings/_components/project-settings";
+import { ProjectSettings } from "./_components/project-settings";
 
 export default async function ProjectSettingsPage({
   searchParams,
