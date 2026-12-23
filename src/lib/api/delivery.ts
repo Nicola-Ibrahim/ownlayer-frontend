@@ -52,15 +52,10 @@ export const requestBuild = (
     body: JSON.stringify({ ...body, repository_id: repositoryId }),
   });
 
-export const getBuild = (projectId: string, _repositoryId: string, buildId: string, signal?: AbortSignal) =>
+export const getBuild = (projectId: string, buildId: string, signal?: AbortSignal) =>
   api<Build>(`projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}`, { signal });
 
-export const getBuildLogs = (
-  projectId: string,
-  repositoryId: string,
-  buildId: string,
-  signal?: AbortSignal,
-) =>
+export const getBuildLogs = (projectId: string, buildId: string, signal?: AbortSignal) =>
   api<BuildLogs>(`projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}/logs`, {
     signal,
   });
@@ -104,32 +99,26 @@ export const promoteDeployment = (projectId: string, deploymentId: string, produ
     },
   );
 
-export const getManagedDeploymentLogs = (
-  projectId: string,
-  repositoryId: string,
-  deploymentId: string,
-  signal?: AbortSignal,
-) =>
+export const getManagedDeploymentLogs = (projectId: string, deploymentId: string, signal?: AbortSignal) =>
   api<ManagedDeploymentLogs>(
     `projects/${encodeURIComponent(projectId)}/deployments/${encodeURIComponent(deploymentId)}/logs`,
     { signal },
   );
 
-export const cancelBuild = (projectId: string, repositoryId: string, buildId: string) =>
+export const cancelBuild = (projectId: string, buildId: string) =>
   api<AcceptedBuildAction>(
     `projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}/cancel`,
-    { method: "POST", body: "{}" },
+    { method: "POST" },
   );
 
-export const retryBuild = (projectId: string, repositoryId: string, buildId: string) =>
+export const retryBuild = (projectId: string, buildId: string) =>
   api<AcceptedBuildAction>(
     `projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}/retry`,
-    { method: "POST", body: "{}" },
+    { method: "POST" },
   );
 
 export async function streamBuildEvents(
   projectId: string,
-  _repositoryId: string,
   buildId: string,
   signal: AbortSignal,
   onEvent: (event: { id?: string; type: string; data: string }) => void,
@@ -149,7 +138,6 @@ export async function streamBuildEvents(
 
 export async function streamManagedDeploymentEvents(
   projectId: string,
-  _repositoryId: string,
   deploymentId: string,
   signal: AbortSignal,
   onEvent: (event: { id?: string; type: string; data: string }) => void,
@@ -225,5 +213,5 @@ export const actOnWorkflowRun = (
 ) =>
   api<WorkflowActionAccepted>(
     `projects/${projectId}/repositories/${repositoryId}/workflow-runs/${encodeURIComponent(runId)}/${action}`,
-    { method: "POST", body: "{}" },
+    { method: "POST" },
   );

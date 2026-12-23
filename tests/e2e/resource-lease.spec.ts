@@ -30,10 +30,17 @@ const template = {
     cpu_millis: 500,
     memory_bytes: 512 * 1024 * 1024,
     storage_bytes: 1024 ** 3,
-    storage_enforcement: "volume",
+    storage_enforcement: "reservation_only",
   },
   max_lifetime_seconds: 86400,
   requestable: true,
+  unavailable_reason: null,
+};
+const catalog = {
+  project_id: projectId,
+  templates: [template],
+  virtual_machines: [],
+  message: "Resource options are available for this project.",
 };
 const createdAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
@@ -46,11 +53,12 @@ const resource = {
   template_id: template.template_id,
   target_id: template.target_id,
   size_id: template.size.id,
-  desired_state: "ready",
+  desired_state: "running",
   status: "ready",
   revision: 3,
   created_at: createdAt,
   expires_at: expiresAt,
+  failure_code: null,
 };
 
 test("resource lease renewal updates the resource from the synchronous response", async ({ page }) => {
@@ -79,7 +87,7 @@ test("resource lease renewal updates the resource from the synchronous response"
     else if (pathname === `/api/v1/projects/${projectId}/members`)
       body = [{ user_id: principal.user_id, username: "resource-admin", role: "admin", is_active: true }];
     else if (pathname === `/api/v1/projects/${projectId}`) body = project;
-    else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = { templates: [template] };
+    else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = catalog;
     else if (pathname === `/api/v1/projects/${projectId}/resources` && url.searchParams.get("limit") === "25")
       body = { items: [currentResource], next_cursor: null };
     else if (
@@ -171,11 +179,11 @@ test("resource requests follow the project-scoped operation status and event rou
     } else if (pathname === `/api/v1/projects/${projectId}/members`)
       body = [{ user_id: principal.user_id, username: "resource-admin", role: "admin", is_active: true }];
     else if (pathname === `/api/v1/projects/${projectId}`) body = project;
-    else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = { templates: [template] };
+    else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = catalog;
     else if (pathname === `/api/v1/projects/${projectId}/resources` && request.method() === "GET")
       body = { items: currentResource ? [currentResource] : [], next_cursor: null };
     else if (pathname === `/api/v1/projects/${projectId}/resources` && request.method() === "POST") {
-      currentResource = { ...resource, status: "pending", desired_state: "ready" };
+      currentResource = { ...resource, status: "pending", desired_state: "running" };
       status = 202;
       body = {
         status: "pending",

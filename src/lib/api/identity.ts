@@ -16,6 +16,7 @@ export type BrowserSession = {
   idle_expires_at: string;
   absolute_expires_at: string;
 };
+export type LogoutAllSessionsResult = { revoked: number };
 export type ProjectMember = {
   user_id: string;
   username: string;
@@ -40,7 +41,7 @@ const cursorQuery = (cursor?: string | null) => {
 export const getBrowserSession = (signal?: AbortSignal) =>
   api<{ principal: BrowserIdentity }>("me/browser", { signal });
 export const bootstrapCsrf = (signal?: AbortSignal) =>
-  api<BrowserEnvelope>("me/browser/csrf", { method: "POST", body: "{}", signal });
+  api<BrowserEnvelope>("me/browser/csrf", { method: "POST", signal });
 export const login = (userName: string, password: string, signal?: AbortSignal) =>
   api<BrowserEnvelope>("auth/login", {
     method: "POST",
@@ -53,8 +54,7 @@ export const acceptBetaInvitation = (secret: string, password: string, signal?: 
     body: JSON.stringify({ secret, password }),
     signal,
   });
-export const logout = (signal?: AbortSignal) =>
-  api<void>("auth/logout", { method: "POST", body: "{}", signal });
+export const logout = (signal?: AbortSignal) => api<void>("auth/logout", { method: "POST", signal });
 export const getProfile = (signal?: AbortSignal) => api<Profile>("me/profile", { signal });
 export const updateProfile = (displayName: string | null, signal?: AbortSignal) =>
   api<Profile>("me/profile", {
@@ -67,7 +67,7 @@ export const listBrowserSessions = (cursor?: string | null, signal?: AbortSignal
 export const revokeBrowserSession = (id: string, signal?: AbortSignal) =>
   api<void>(`me/sessions/${encodeURIComponent(id)}`, { method: "DELETE", signal });
 export const logoutAllSessions = (signal?: AbortSignal) =>
-  api<void>("auth/logout-all", { method: "POST", body: "{}", signal });
+  api<LogoutAllSessionsResult>("auth/logout-all", { method: "POST", signal });
 export const changePassword = (currentPassword: string, newPassword: string, signal?: AbortSignal) =>
   api<void>("me/password", {
     method: "POST",
@@ -96,7 +96,7 @@ export const listMyOrganizationInvitations = (signal?: AbortSignal) =>
 export const acceptOrganizationInvitation = (invitationId: string, signal?: AbortSignal) =>
   api<{ organization_id: string; user_id: string; role: "admin" | "member" }>(
     `organization-invitations/${encodeURIComponent(invitationId)}/accept`,
-    { method: "POST", body: "{}", signal },
+    { method: "POST", signal },
   );
 
 export const createOrganization = (name: string, signal?: AbortSignal) =>

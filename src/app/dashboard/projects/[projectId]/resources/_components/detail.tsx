@@ -444,9 +444,7 @@ export function ResourceDetail({ id }: { id: string }) {
                 >
                   {terminal.has(operation.status) ? "Operation complete" : "Operation accepted"}
                   <span className="text-[11px] font-normal leading-4 text-ownlayer-text">
-                    {data.status === "ready"
-                      ? "The resource is ready. Connection details are available through Connect."
-                      : "Connection details are not available until the backend reports the resource as ready."}
+                    Connection details are not available until the backend reports the resource as ready.
                   </span>
                 </p>
               )}

@@ -122,7 +122,7 @@ export const sampleResource = {
   template_id: "postgresql",
   target_id: "sample-server",
   size_id: "small",
-  desired_state: "ready",
+  desired_state: "running",
   status: "ready",
   revision: 1,
   created_at: sampleResourceCreatedAt,
@@ -132,7 +132,7 @@ export const sampleProvisioningResource = {
   ...sampleResource,
   id: "728f12ca-0000-4000-8000-000000000002",
   display_name: "atlas-preview-db",
-  desired_state: "ready",
+  desired_state: "running",
   status: "provisioning",
 };
 export const sampleCleanupFailedResource = {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
-import type { AcceptedResourceOperation, ResourceOption } from "@/lib/api/contracts";
+import type { AcceptedResourceOperation, ResourceOption, ResourceRequest } from "@/lib/api/contracts";
 import { requestResource } from "@/lib/api/resources";
 import { canRequestProjectResources } from "@/lib/project-access";
 import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
@@ -80,7 +80,7 @@ export function ResourceProvisioningForm({
       return;
     }
     if (!project || !selectedOption?.requestable || !environment || !name.trim()) return;
-    const body = JSON.stringify({
+    const request: ResourceRequest = {
       environment_id: environment,
       display_name: name.trim(),
       template_id: selectedOption.template_id,
@@ -88,7 +88,8 @@ export function ResourceProvisioningForm({
       target_id: selectedOption.target_id,
       size_id: selectedOption.size.id,
       ttl_seconds: Math.min(ttl, selectedOption.max_lifetime_seconds),
-    });
+    };
+    const body = JSON.stringify(request);
     const pending = pendingRequest?.body === body ? pendingRequest : { body, key: crypto.randomUUID() };
     setPendingRequest(pending);
     setBusy(true);
@@ -97,7 +98,7 @@ export function ResourceProvisioningForm({
     const generation = apiGeneration();
     const projectId = project.project_id;
     try {
-      const accepted = await requestResource(projectId, pending.key, body);
+      const accepted = await requestResource(projectId, pending.key, request);
       if (!mounted.current || !isApiGenerationCurrent(generation)) return;
       rememberOperation(accepted);
       setPendingRequest(null);

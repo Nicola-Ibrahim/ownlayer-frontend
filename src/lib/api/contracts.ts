@@ -104,6 +104,9 @@ export type WorkflowRun = {
   id: string;
   workflow_id: string;
   workflow_name: string;
+  build_id?: string | null;
+  display_title?: string | null;
+  operation_id?: string | null;
   status: string;
   conclusion: string | null;
   event: string;
@@ -146,8 +149,8 @@ export type BuildAccepted = {
   generation: number;
   status_url: string;
   events_url: string;
-  service_id: string | null;
-  service_configuration_revision: number | null;
+  service_id?: string | null;
+  service_configuration_revision?: number | null;
 };
 export type BuildLogs = { build_id: string; generation: number; content: string };
 export type ManagedDeployment = {
@@ -222,28 +225,43 @@ export type ResourceOption = {
     cpu_millis: number;
     memory_bytes: number;
     storage_bytes: number;
-    storage_enforcement: string;
+    storage_enforcement: "reservation_only";
   };
   max_lifetime_seconds: number;
   requestable: boolean;
-  unavailable_reason?: string | null;
+  unavailable_reason: string | null;
+};
+export type ResourceCatalog = {
+  project_id: string;
+  templates: ResourceOption[];
+  virtual_machines?: ResourceOption[];
+  message: string;
+};
+export type ResourceRequest = {
+  environment_id: string;
+  version: string;
+  display_name: string;
+  template_id: string;
+  target_id: string;
+  size_id: string;
+  ttl_seconds?: number;
 };
 
 export type Resource = {
   id: string;
   project_id: string;
   owner_id: string;
-  environment_id?: string | null;
+  environment_id: string | null;
   display_name: string;
   template_id: string;
   target_id: string;
   size_id: string;
-  desired_state: string;
-  status: string;
+  desired_state: "running" | "deleted";
+  status: "pending" | "provisioning" | "ready" | "failed" | "deleting" | "cleanup_failed" | "deleted";
   revision: number;
   created_at: string;
   expires_at: string;
-  failure_code?: string | null;
+  failure_code: string | null;
 };
 
 export type Operation = {
@@ -263,7 +281,7 @@ export type AcceptedResourceOperation = {
   operation_id: string;
   replayed?: boolean;
 };
-export type WorkflowActionAccepted = { repository_id: string; accepted: boolean };
+export type WorkflowActionAccepted = { repository_id: string; accepted?: boolean };
 export type ConnectionDetails = {
   connection_string: string;
   host: string;

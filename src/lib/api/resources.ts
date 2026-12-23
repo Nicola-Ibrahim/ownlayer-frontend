@@ -3,12 +3,13 @@ import type {
   AcceptedResourceOperation,
   ConnectionDetails,
   Resource,
-  ResourceOption,
+  ResourceCatalog,
+  ResourceRequest,
 } from "@/lib/api/contracts";
 import type { Page } from "@/lib/api/pagination";
 
 export const getResourceCatalog = (projectId: string, signal?: AbortSignal) =>
-  api<{ templates: ResourceOption[] }>(`projects/${projectId}/catalog`, { signal });
+  api<ResourceCatalog>(`projects/${encodeURIComponent(projectId)}/catalog`, { signal });
 
 export const listResources = (projectId: string, cursor?: string | null, signal?: AbortSignal) => {
   const query = new URLSearchParams({ limit: "25" });
@@ -16,11 +17,11 @@ export const listResources = (projectId: string, cursor?: string | null, signal?
   return api<Page<Resource>>(`projects/${projectId}/resources?${query}`, { signal });
 };
 
-export const requestResource = (projectId: string, idempotencyKey: string, body: string) =>
+export const requestResource = (projectId: string, idempotencyKey: string, request: ResourceRequest) =>
   api<AcceptedResourceOperation>(`projects/${projectId}/resources`, {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey },
-    body,
+    body: JSON.stringify(request),
   });
 
 export const getResource = (projectId: string, resourceId: string, signal?: AbortSignal) =>
@@ -33,7 +34,6 @@ export const getResourceConnection = (projectId: string, resourceId: string, sig
     `projects/${encodeURIComponent(projectId)}/resources/${encodeURIComponent(resourceId)}/connection`,
     {
       method: "POST",
-      body: "{}",
       signal,
     },
   );

@@ -213,13 +213,14 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
     return [
       {
         id: "sample-blueprint",
-        version: 1,
+        version: "1",
         name: "Single VPS · Docker Compose",
         description: "Customer-owned VPS with HTTPS reverse proxy and PostgreSQL.",
       },
     ];
   if (cleanPath.endsWith("/catalog"))
     return {
+      project_id: SAMPLE_PROJECT_ID,
       templates: [
         {
           template_id: "postgresql",
@@ -230,12 +231,15 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
             cpu_millis: 250,
             memory_bytes: 536870912,
             storage_bytes: 10737418240,
-            storage_enforcement: "soft",
+            storage_enforcement: "reservation_only",
           },
           max_lifetime_seconds: 604800,
           requestable: true,
+          unavailable_reason: null,
         },
       ],
+      virtual_machines: [],
+      message: "Resource options are available for this project.",
     };
   if (cleanPath.endsWith("/terraform-stacks"))
     return {

@@ -138,7 +138,7 @@ test("project overview shows backend environments, infrastructure, releases and 
       path === "/api/v1/organization-invitations/2f0a4b11-c788-41f0-a915-5dd375e9112a/accept" &&
       request.method() === "POST"
     ) {
-      expect(request.postDataJSON()).toEqual({});
+      expect(request.postData()).toBeNull();
       pendingOrganizationInvitations = [];
       await response({
         organization_id: "d5ce1c79-8946-473a-9058-350e3018a1b0",

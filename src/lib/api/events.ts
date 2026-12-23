@@ -77,12 +77,15 @@ export async function followEventStream<T>({
         () => onState?.("connected"),
       );
       if (signal.aborted) return;
-      failures = 0;
       const latest = await reconcile(signal);
       if (latest) {
         applySnapshot(latest);
         if (isTerminal(latest)) return;
       }
+      // A stream that closes while the operation is still active is a dropped
+      // connection. Count it toward the same bounded retry/fallback policy.
+      failures += 1;
+      if (failures < maxFailures) await delay(retryDelay(failures));
     } catch (cause) {
       if (signal.aborted || isStaleRequest(cause)) return;
       try {

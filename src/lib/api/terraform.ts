@@ -96,7 +96,7 @@ export const disconnectTerraformStack = (organizationId: string, stackId: string
   api<TerraformStack>(stackPath(organizationId, stackId), { method: "DELETE", signal });
 
 export const requestTerraformPlan = (organizationId: string, stackId: string, signal?: AbortSignal) =>
-  api<TerraformRun>(`${stackPath(organizationId, stackId)}/plans`, { method: "POST", body: "{}", signal });
+  api<TerraformRun>(`${stackPath(organizationId, stackId)}/plans`, { method: "POST", signal });
 
 export const listTerraformRuns = (organizationId: string, stackId: string, signal?: AbortSignal) =>
   api<{ items: TerraformRun[] }>(`${stackPath(organizationId, stackId)}/runs`, { signal });

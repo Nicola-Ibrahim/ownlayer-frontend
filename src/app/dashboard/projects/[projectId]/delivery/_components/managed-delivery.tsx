@@ -89,8 +89,8 @@ export function ManagedDelivery({
         .map((buildId) => ({
           key: `${projectId}:${repositoryId}:build:${buildId}`,
           connect: (signal, onEvent, lastEventId) =>
-            streamBuildEvents(projectId, repositoryId, buildId, signal, onEvent, lastEventId),
-          reconcile: (signal) => getBuild(projectId, repositoryId, buildId, signal),
+            streamBuildEvents(projectId, buildId, signal, onEvent, lastEventId),
+          reconcile: (signal) => getBuild(projectId, buildId, signal),
           parseSnapshot: (event) => {
             if (event.type !== "build.snapshot" && event.type !== "build.terminal") return null;
             try {
@@ -114,14 +114,7 @@ export function ManagedDelivery({
         .map((deploymentId) => ({
           key: `${projectId}:${repositoryId}:deployment:${deploymentId}`,
           connect: (signal, onEvent, lastEventId) =>
-            streamManagedDeploymentEvents(
-              projectId,
-              repositoryId,
-              deploymentId,
-              signal,
-              onEvent,
-              lastEventId,
-            ),
+            streamManagedDeploymentEvents(projectId, deploymentId, signal, onEvent, lastEventId),
           reconcile: async (signal) =>
             (await listManagedDeployments(projectId, repositoryId, signal)).find(
               (item) => item.id === deploymentId,
@@ -243,7 +236,7 @@ export function ManagedDelivery({
   useEffect(() => {
     if (!outputDeploymentId) return;
     const controller = new AbortController();
-    void getManagedDeploymentLogs(projectId, repositoryId, outputDeploymentId, controller.signal)
+    void getManagedDeploymentLogs(projectId, outputDeploymentId, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted)
           setSummaryLogs({ deploymentId: outputDeploymentId, content: result.content });
@@ -338,7 +331,7 @@ export function ManagedDelivery({
     setBusy(true);
     setError("");
     try {
-      await retryBuild(projectId, repositoryId, build.id);
+      await retryBuild(projectId, build.id);
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Retry failed");
@@ -360,7 +353,7 @@ export function ManagedDelivery({
     setBusy(true);
     setError("");
     try {
-      await cancelBuild(projectId, repositoryId, build.id);
+      await cancelBuild(projectId, build.id);
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Cancellation failed");
@@ -373,7 +366,7 @@ export function ManagedDelivery({
     setBuildLogs(null);
     setError("");
     try {
-      setBuildLogs(await getBuildLogs(projectId, repositoryId, buildId));
+      setBuildLogs(await getBuildLogs(projectId, buildId));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Build logs are unavailable");
     }
@@ -384,7 +377,7 @@ export function ManagedDelivery({
     setDeploymentLogs(null);
     setError("");
     try {
-      setDeploymentLogs(await getManagedDeploymentLogs(projectId, repositoryId, deploymentId));
+      setDeploymentLogs(await getManagedDeploymentLogs(projectId, deploymentId));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Deployment logs are unavailable");
     }

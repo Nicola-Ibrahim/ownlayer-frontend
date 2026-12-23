@@ -91,9 +91,10 @@ test("logout invalidates older requests without dropping its CSRF credential", a
   globalThis.fetch = async (url, init) => {
     assert.equal(url, "/api/v1/auth/logout");
     assert.equal(init.headers.get("X-CSRF-Token"), "synthetic-csrf");
+    assert.equal(init.body, undefined);
     return new Response(null, { status: 204 });
   };
-  await client.api("auth/logout", { method: "POST", body: "{}" });
+  await client.api("auth/logout", { method: "POST" });
 });
 globalThis.__clientTestClient = client;
 const eventsSource = (await readFile(new URL("../src/lib/api/events.ts", import.meta.url), "utf8")).replace(
@@ -216,6 +217,95 @@ test("shared event follower falls back to status polling after repeated stream f
   assert.equal(connections, 3);
   assert.equal(reconciliations, 4);
   assert.ok(states.includes("unavailable"));
+});
+
+test("shared event follower bounds clean but premature stream closures", async () => {
+  const controller = new AbortController();
+  let connections = 0;
+  let reconciliations = 0;
+  await eventTransport.followEventStream({
+    signal: controller.signal,
+    connect: async () => {
+      connections += 1;
+    },
+    reconcile: async () => {
+      reconciliations += 1;
+      return { status: reconciliations === 3 ? "succeeded" : "running" };
+    },
+    parseSnapshot: () => null,
+    applySnapshot: () => {},
+    isTerminal: (snapshot) => snapshot.status === "succeeded",
+    maxFailures: 2,
+    retryDelay: () => 0,
+    fallbackIntervalMs: 0,
+  });
+  assert.equal(connections, 2);
+  assert.equal(reconciliations, 3);
+});
+
+const apiModuleSource = async (file, bindings) => {
+  const raw = await readFile(new URL(`../src/lib/api/${file}`, import.meta.url), "utf8");
+  const source = raw.replace(/^import[\s\S]*?from ["'][^"']+["'];\n/gm, "");
+  const prefix = Object.entries(bindings)
+    .map(([name]) => `const ${name} = globalThis.__apiModuleBindings.${name};`)
+    .join("\n");
+  const output = ts.transpileModule(`${prefix}\n${source}`, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  return import("data:text/javascript;base64," + Buffer.from(output).toString("base64"));
+};
+
+test("resource and delivery API calls match backend paths, methods, headers and bodies", async () => {
+  const calls = [];
+  globalThis.__apiModuleBindings = {
+    api: async (path, init = {}) => {
+      calls.push({ path, init });
+      return {};
+    },
+    streamEvents: async () => {},
+  };
+  const resources = await apiModuleSource("resources.ts", { api: true });
+  const delivery = await apiModuleSource("delivery.ts", { api: true, streamEvents: true });
+
+  await resources.getResourceCatalog("project/one");
+  assert.equal(calls.at(-1).path, "projects/project%2Fone/catalog");
+  await resources.requestResource("project-one", "key-1", {
+    environment_id: "environment-1",
+    version: "16",
+    display_name: "Preview database",
+    template_id: "postgresql",
+    target_id: "server-1",
+    size_id: "small",
+    ttl_seconds: 3600,
+  });
+  assert.equal(calls.at(-1).path, "projects/project-one/resources");
+  assert.equal(calls.at(-1).init.method, "POST");
+  assert.equal(calls.at(-1).init.headers["Idempotency-Key"], "key-1");
+  assert.deepEqual(JSON.parse(calls.at(-1).init.body), {
+    environment_id: "environment-1",
+    version: "16",
+    display_name: "Preview database",
+    template_id: "postgresql",
+    target_id: "server-1",
+    size_id: "small",
+    ttl_seconds: 3600,
+  });
+  await resources.getResourceConnection("project-one", "resource-1");
+  assert.equal(calls.at(-1).init.method, "POST");
+  assert.equal(calls.at(-1).init.body, undefined);
+
+  await delivery.listBuilds("project-one", "repository-1");
+  assert.equal(calls.at(-1).path, "projects/project-one/builds?repository_id=repository-1");
+  await delivery.retryBuild("project-one", "build-1");
+  assert.equal(calls.at(-1).path, "projects/project-one/builds/build-1/retry");
+  assert.equal(calls.at(-1).init.body, undefined);
+  await delivery.actOnWorkflowRun("project-one", "repository-1", "run-1", "cancel");
+  assert.equal(
+    calls.at(-1).path,
+    "projects/project-one/repositories/repository-1/workflow-runs/run-1/cancel",
+  );
+  assert.equal(calls.at(-1).init.method, "POST");
+  assert.equal(calls.at(-1).init.body, undefined);
 });
 
 test("server SSE requires exactly one valid operation_id query parameter", async () => {
