@@ -1,51 +1,35 @@
-# AGENTS.md
+# Frontend development instructions
 
 ## Stack
 
 - Next.js App Router, React, TypeScript (strict), Tailwind CSS v4
 - npm, ESLint, Prettier, Playwright
-- Docker standalone runtime
+- Node.js standalone runtime
 
-## Architecture
+## App Router and components
 
-- Follow the installed Next.js App Router conventions.
-- Keep public, authentication and dashboard route ownership under `src/app/`; preserve URL paths when moving route files.
-- Use nested layouts for real shared shell, authentication or access boundaries. Use route groups only when they define a meaningful shared layout or ownership boundary, not to rename folders.
-- Preserve Next.js-generated instruction blocks in this file when they are present.
-- Keep `page.tsx` and `layout.tsx` as Server Components focused on route params, metadata, access/layout composition and route-local component composition.
-- Put interactive behavior in focused Client Components under the owning route's `_components/` directory. Pass only serializable route data across the Server/Client boundary.
-- Keep route-specific components, hooks and types close to their route. Place UI reused across unrelated routes in `components/ui/` or `components/layout/` according to its responsibility.
-- Keep shared application navigation and shells in `components/layout/`; keep reusable controls and presentation primitives in `components/ui/`.
-- Use `providers/` only for genuinely shared state.
-- Centralize backend contracts and transport in `lib/api/`.
-- Keep server-only configuration and credentials outside client bundles. Browser requests use the same-origin API route handler.
-- Avoid redundant architectural layers and generic abstraction folders.
+- Keep public, authentication and dashboard routes under `src/app/`; preserve public URLs when moving files.
+- Keep route `page.tsx` and `layout.tsx` focused on metadata, routing and composition. Prefer Server Components; put interaction in focused Client Components under the owning route's `_components/` directory.
+- Colocate route-owned components and types. Use `src/components/ui/` for reusable UI primitives, `src/components/layout/` for shared shells and navigation, and `src/providers/` only for cross-route state.
+- Follow Next.js loading, error and not-found conventions at route boundaries where appropriate.
 
-## Backend Integration
+## API, types and security
 
-- Route browser API requests through the same-origin proxy.
-- Follow actual backend contracts.
-- Backend owns business logic, authorization and third-party integrations.
-- Preserve authentication, CSRF, SSE and request cancellation.
-- Handle loading, empty, error and operation states explicitly.
-- Use `loading.tsx`, `error.tsx` and `not-found.tsx` at route-segment boundaries when those states are shared by the segment; keep operation-specific feedback with the interactive component.
+- Keep API contracts, requests and SSE transport in `src/lib/api/`. Browser requests use the same-origin `/api/v1` proxy.
+- FastAPI owns business rules, authorization and third-party integrations. Do not treat frontend visibility as authorization.
+- Keep server-only configuration and credentials out of client bundles. Preserve session-cookie, CSRF, origin validation, request cancellation and same-origin stream checks.
+- Use explicit types at API and Server/Client boundaries; validate untrusted data and handle loading, empty, error and asynchronous operation states.
 
-## Design
+## Styling
 
-- Follow `DESIGN.md` and approved Figma designs.
-- Use Tailwind utilities and semantic design tokens.
-- Reserve custom CSS for exceptional styling requirements.
-- Preserve accessibility, responsive layouts and both themes.
+- Use Tailwind utilities and semantic tokens for ordinary styling. Keep exceptional scoped selectors in route-local CSS Modules or existing shared CSS.
+- Follow [DESIGN.md](DESIGN.md) and approved Figma frames. Preserve accessibility, responsive behavior and both themes.
 
-## Development
+## Development and validation
 
-- Prefer simple, typed and maintainable implementations.
-- Remove redundant code and unused files.
-- Avoid unnecessary dependencies and abstractions.
-- Use clear, responsibility-oriented file names.
-- Keep documentation concise and diagram-first using Mermaid.
-- Execute directly; delegate only when explicitly requested.
-- Validate affected code with lint, type checking, tests and build.
+- Install with `npm ci`; run locally with `npm run dev` and configure server-only `BACKEND_URL`.
+- Before completion, run the relevant checks: `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, and `npm run build`.
+- Keep documentation concise and verify links and Mermaid diagrams when editing docs. Avoid unnecessary dependencies and abstractions.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
