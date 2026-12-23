@@ -31,7 +31,7 @@ import { DeploymentHistory } from "./deployment-history";
 import { useEventFollowers, type EventFollower } from "./use-event-followers";
 
 const activeBuildStatuses = new Set(["queued", "running"]);
-const activeDeploymentStatuses = new Set(["requested", "deploying", "verifying"]);
+const activeDeploymentStatuses = new Set(["requested", "deploying", "verifying", "deleting"]);
 const terminal = (status: string) => !activeBuildStatuses.has(status);
 const deploymentTerminal = (status: string) => !activeDeploymentStatuses.has(status);
 

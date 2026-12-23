@@ -125,6 +125,8 @@ export type SourcePreparation = {
   created_at: string;
   completed_at: string | null;
   failure_code: string | null;
+  events_url?: string;
+  status_url?: string;
   inspection: SourceInspection | null;
   application_module: string | null;
   dependency_manifest_path: string | null;
@@ -135,10 +137,10 @@ export const requestSourcePreparation = (
   repositoryId: string,
   body: { ref: string; application_module?: string; dependency_manifest_path?: string },
 ) =>
-  api<SourcePreparation>(
-    `projects/${encodeURIComponent(projectId)}/repositories/${encodeURIComponent(repositoryId)}/source-preparations`,
-    { method: "POST", body: JSON.stringify(body) },
-  );
+  api<SourcePreparation>(`projects/${encodeURIComponent(projectId)}/source-preparations`, {
+    method: "POST",
+    body: JSON.stringify({ ...body, repository_id: repositoryId }),
+  });
 
 export const getSourcePreparation = (projectId: string, preparationId: string, signal?: AbortSignal) =>
   api<SourcePreparation>(

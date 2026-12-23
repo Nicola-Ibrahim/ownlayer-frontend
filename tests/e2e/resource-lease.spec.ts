@@ -82,9 +82,15 @@ test("resource lease renewal updates the resource from the synchronous response"
     else if (pathname === `/api/v1/projects/${projectId}/catalog`) body = { templates: [template] };
     else if (pathname === `/api/v1/projects/${projectId}/resources` && url.searchParams.get("limit") === "25")
       body = { items: [currentResource], next_cursor: null };
-    else if (pathname === `/api/v1/resources/${resourceId}` && request.method() === "GET")
+    else if (
+      pathname === `/api/v1/projects/${projectId}/resources/${resourceId}` &&
+      request.method() === "GET"
+    )
       body = currentResource;
-    else if (pathname === `/api/v1/resources/${resourceId}/renew` && request.method() === "POST") {
+    else if (
+      pathname === `/api/v1/projects/${projectId}/resources/${resourceId}/renew` &&
+      request.method() === "POST"
+    ) {
       const renewalBody = request.postDataJSON() as { expected_revision: number; expires_at: string };
       renewalBodies.push(renewalBody);
       currentResource = {
@@ -127,9 +133,7 @@ test("resource lease renewal updates the resource from the synchronous response"
   ).toBeVisible();
 });
 
-test("resource requests poll the supported operation status route when the backend omits an event URL", async ({
-  page,
-}) => {
+test("resource requests follow the project-scoped operation status and event routes", async ({ page }) => {
   const envelope = { csrf_token: "fixture-token", principal };
   const operationId = "82df02cb-8d66-4a43-92a6-8a22a8d7f56a";
   let currentResource: typeof resource | null = null;
@@ -174,19 +178,14 @@ test("resource requests poll the supported operation status route when the backe
       currentResource = { ...resource, status: "pending", desired_state: "ready" };
       status = 202;
       body = {
-        work_id: operationId,
-        work_type: "resource.provision",
-        status: "accepted",
-        status_url: `/api/v1/operations/${operationId}`,
-        events_url: null,
+        status: "pending",
+        status_url: `/api/v1/projects/${projectId}/resource-operations/${operationId}`,
+        events_url: `/api/v1/projects/${projectId}/resource-operations/${operationId}/events`,
         resource_id: resourceId,
         operation_id: operationId,
-        application_id: null,
-        step_id: null,
-        deployment_id: null,
         replayed: false,
       };
-    } else if (pathname === `/api/v1/operations/${operationId}`) {
+    } else if (pathname === `/api/v1/projects/${projectId}/resource-operations/${operationId}`) {
       operationReads += 1;
       body = {
         id: operationId,
@@ -196,7 +195,7 @@ test("resource requests poll the supported operation status route when the backe
         attempts: 1,
         next_attempt_at: new Date().toISOString(),
       };
-    } else if (pathname === `/api/v1/operations/${operationId}/events`) {
+    } else if (pathname === `/api/v1/projects/${projectId}/resource-operations/${operationId}/events`) {
       eventRouteRequests += 1;
       status = 404;
       body = { detail: "Not found" };
@@ -219,5 +218,5 @@ test("resource requests poll the supported operation status route when the backe
   const pendingState = page.locator(".status-pending").first();
   await expect(pendingState).toHaveCSS("color", "rgb(180, 190, 201)");
   expect(operationReads).toBeGreaterThan(0);
-  expect(eventRouteRequests).toBe(0);
+  expect(eventRouteRequests).toBeGreaterThan(0);
 });

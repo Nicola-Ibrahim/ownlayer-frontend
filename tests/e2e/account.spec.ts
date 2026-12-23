@@ -67,7 +67,7 @@ test("account profile and sessions use the backend identity contracts", async ({
 
   await page.getByLabel("Display name").fill("Atlas Operations");
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status")).toContainText("Profile updated");
+  await expect(page.getByText("Profile updated.", { exact: true })).toBeVisible();
   expect(requests).toContain("PATCH /api/v1/me/profile");
 
   await page.getByRole("tab", { name: "Sessions" }).click();

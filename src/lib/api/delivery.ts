@@ -2,6 +2,7 @@ import { api } from "@/lib/api/client";
 import type {
   Build,
   BuildAccepted,
+  AcceptedBuildAction,
   BuildLogs,
   Deployment,
   ManagedDeployment,
@@ -30,7 +31,10 @@ export const resolveSourceRevision = (
   );
 
 export const listBuilds = (projectId: string, repositoryId: string, signal?: AbortSignal) =>
-  api<Build[]>(`${repositoryPath(projectId, repositoryId)}/builds`, { signal });
+  api<Build[]>(
+    `projects/${encodeURIComponent(projectId)}/builds?repository_id=${encodeURIComponent(repositoryId)}`,
+    { signal },
+  );
 
 export const requestBuild = (
   projectId: string,
@@ -43,13 +47,13 @@ export const requestBuild = (
     architecture: "linux_amd64" | "linux_arm64";
   },
 ) =>
-  api<BuildAccepted>(`${repositoryPath(projectId, repositoryId)}/builds`, {
+  api<BuildAccepted>(`projects/${encodeURIComponent(projectId)}/builds`, {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, repository_id: repositoryId }),
   });
 
-export const getBuild = (projectId: string, repositoryId: string, buildId: string, signal?: AbortSignal) =>
-  api<Build>(`${repositoryPath(projectId, repositoryId)}/builds/${encodeURIComponent(buildId)}`, { signal });
+export const getBuild = (projectId: string, _repositoryId: string, buildId: string, signal?: AbortSignal) =>
+  api<Build>(`projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}`, { signal });
 
 export const getBuildLogs = (
   projectId: string,
@@ -57,12 +61,21 @@ export const getBuildLogs = (
   buildId: string,
   signal?: AbortSignal,
 ) =>
-  api<BuildLogs>(`${repositoryPath(projectId, repositoryId)}/builds/${encodeURIComponent(buildId)}/logs`, {
+  api<BuildLogs>(`projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}/logs`, {
     signal,
   });
 
 export const listManagedDeployments = (projectId: string, repositoryId: string, signal?: AbortSignal) =>
-  api<ManagedDeployment[]>(`${repositoryPath(projectId, repositoryId)}/managed-deployments`, { signal });
+  api<ManagedDeployment[]>(
+    `projects/${encodeURIComponent(projectId)}/deployments?repository_id=${encodeURIComponent(repositoryId)}`,
+    { signal },
+  );
+
+export const getManagedDeployment = (projectId: string, deploymentId: string, signal?: AbortSignal) =>
+  api<ManagedDeployment>(
+    `projects/${encodeURIComponent(projectId)}/deployments/${encodeURIComponent(deploymentId)}`,
+    { signal },
+  );
 
 export const requestPersistentDeployment = (
   projectId: string,
@@ -71,10 +84,16 @@ export const requestPersistentDeployment = (
   buildId: string,
   environmentId: string,
 ) =>
-  api<ManagedDeploymentAccepted>(
-    `${repositoryPath(projectId, repositoryId)}/services/${encodeURIComponent(serviceId)}/builds/${encodeURIComponent(buildId)}/environments/${encodeURIComponent(environmentId)}/deployments`,
-    { method: "POST", body: "{}" },
-  );
+  api<ManagedDeploymentAccepted>(`projects/${encodeURIComponent(projectId)}/deployments`, {
+    method: "POST",
+    body: JSON.stringify({
+      kind: "persistent",
+      repository_id: repositoryId,
+      service_id: serviceId,
+      build_id: buildId,
+      environment_id: environmentId,
+    }),
+  });
 
 export const promoteDeployment = (projectId: string, deploymentId: string, productionEnvironmentId: string) =>
   api<ManagedDeploymentAccepted>(
@@ -92,35 +111,35 @@ export const getManagedDeploymentLogs = (
   signal?: AbortSignal,
 ) =>
   api<ManagedDeploymentLogs>(
-    `${repositoryPath(projectId, repositoryId)}/managed-deployments/${encodeURIComponent(deploymentId)}/logs`,
+    `projects/${encodeURIComponent(projectId)}/deployments/${encodeURIComponent(deploymentId)}/logs`,
     { signal },
   );
 
 export const cancelBuild = (projectId: string, repositoryId: string, buildId: string) =>
-  api<{ build_id: string; status: "queued" | "cancelled"; generation: number }>(
-    `${repositoryPath(projectId, repositoryId)}/builds/${encodeURIComponent(buildId)}/cancel`,
+  api<AcceptedBuildAction>(
+    `projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}/cancel`,
     { method: "POST", body: "{}" },
   );
 
 export const retryBuild = (projectId: string, repositoryId: string, buildId: string) =>
-  api<{ build_id: string; status: "queued" | "cancelled"; generation: number }>(
-    `${repositoryPath(projectId, repositoryId)}/builds/${encodeURIComponent(buildId)}/retry`,
+  api<AcceptedBuildAction>(
+    `projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}/retry`,
     { method: "POST", body: "{}" },
   );
 
 export async function streamBuildEvents(
   projectId: string,
-  repositoryId: string,
+  _repositoryId: string,
   buildId: string,
   signal: AbortSignal,
   onEvent: (event: { id?: string; type: string; data: string }) => void,
   lastEventId?: string,
   onOpen?: () => void,
 ) {
-  const path = `/api/v1/projects/${encodeURIComponent(projectId)}/repositories/${encodeURIComponent(repositoryId)}/builds/${encodeURIComponent(buildId)}/events`;
+  const path = `/api/v1/projects/${encodeURIComponent(projectId)}/builds/${encodeURIComponent(buildId)}/events`;
   return streamEvents(
     path,
-    /^\/api\/v1\/projects\/[^/]+\/repositories\/[^/]+\/builds\/[0-9a-f-]+\/events$/i,
+    /^\/api\/v1\/projects\/[^/]+\/builds\/[0-9a-f-]+\/events$/i,
     signal,
     onEvent,
     lastEventId,
@@ -130,17 +149,17 @@ export async function streamBuildEvents(
 
 export async function streamManagedDeploymentEvents(
   projectId: string,
-  repositoryId: string,
+  _repositoryId: string,
   deploymentId: string,
   signal: AbortSignal,
   onEvent: (event: { id?: string; type: string; data: string }) => void,
   lastEventId?: string,
   onOpen?: () => void,
 ) {
-  const path = `/api/v1/projects/${encodeURIComponent(projectId)}/repositories/${encodeURIComponent(repositoryId)}/managed-deployments/${encodeURIComponent(deploymentId)}/events`;
+  const path = `/api/v1/projects/${encodeURIComponent(projectId)}/deployments/${encodeURIComponent(deploymentId)}/events`;
   return streamEvents(
     path,
-    /^\/api\/v1\/projects\/[^/]+\/repositories\/[^/]+\/managed-deployments\/[0-9a-f-]+\/events$/i,
+    /^\/api\/v1\/projects\/[^/]+\/deployments\/[0-9a-f-]+\/events$/i,
     signal,
     onEvent,
     lastEventId,
@@ -173,7 +192,7 @@ export const getWorkflowRunLogs = (
   });
 
 export const listDeployments = (projectId: string, repositoryId: string, signal?: AbortSignal) =>
-  api<Deployment[]>(`projects/${projectId}/repositories/${repositoryId}/deployments`, { signal });
+  api<Deployment[]>(`projects/${projectId}/repositories/${repositoryId}/provider-deployments`, { signal });
 
 export const getDeployment = (
   projectId: string,
@@ -182,7 +201,7 @@ export const getDeployment = (
   signal?: AbortSignal,
 ) =>
   api<Deployment>(
-    `projects/${projectId}/repositories/${repositoryId}/deployments/${encodeURIComponent(deploymentId)}`,
+    `projects/${projectId}/repositories/${repositoryId}/provider-deployments/${encodeURIComponent(deploymentId)}`,
     { signal },
   );
 

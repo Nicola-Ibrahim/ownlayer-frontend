@@ -2,12 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, isStaleRequest } from "@/lib/api/client";
+import type { EventFollower } from "../../delivery/_components/use-event-followers";
+import { useEventFollowers } from "../../delivery/_components/use-event-followers";
 import {
   approveTerraformPlan,
   disconnectTerraformStack,
   listTerraformRuns,
   listTerraformStacks,
   requestTerraformPlan,
+  getTerraformRun,
+  streamTerraformRun,
+  terraformRunEventsUrl,
 } from "@/lib/api/terraform";
 import type { TerraformRun, TerraformStack, VerifiedAwsConnection } from "@/lib/api/terraform";
 import { useWorkspace } from "@/providers/workspace-provider";
@@ -104,23 +109,40 @@ export function TerraformManager({
     () => Object.values(runsByStack).some((runs) => runs.some(isActiveTerraformRun)),
     [runsByStack],
   );
-  useEffect(() => {
-    if (!hasActiveRun) return;
-    let disposed = false;
-    let timer: number | undefined;
-    let controller: AbortController | undefined;
-    const poll = async () => {
-      controller = new AbortController();
-      await refresh(controller.signal, false);
-      if (!disposed) timer = window.setTimeout(() => void poll(), 3000);
-    };
-    void poll();
-    return () => {
-      disposed = true;
-      if (timer !== undefined) window.clearTimeout(timer);
-      controller?.abort();
-    };
-  }, [hasActiveRun, refresh]);
+  const runFollowers = useMemo<EventFollower<TerraformRun>[]>(
+    () =>
+      Object.entries(runsByStack).flatMap(([stackId, runs]) =>
+        runs.filter(isActiveTerraformRun).map((run) => {
+          const eventsUrl = run.events_url ?? terraformRunEventsUrl(organizationId, stackId, run.run_id);
+          return {
+            key: `${organizationId}:${stackId}:${run.run_id}`,
+            connect: (signal, onEvent, lastEventId) =>
+              streamTerraformRun(eventsUrl, signal, onEvent, lastEventId),
+            reconcile: (signal) => getTerraformRun(organizationId, stackId, run.run_id, signal),
+            parseSnapshot: (event) => {
+              if (event.type !== "terraform_run.snapshot" && event.type !== "terraform_run.terminal")
+                return null;
+              try {
+                const value = JSON.parse(event.data) as TerraformRun;
+                return value.run_id === run.run_id ? value : null;
+              } catch {
+                return null;
+              }
+            },
+            applySnapshot: (value) =>
+              setRunsByStack((current) => ({
+                ...current,
+                [stackId]: current[stackId]?.map((item) => (item.run_id === run.run_id ? value : item)) ?? [
+                  value,
+                ],
+              })),
+            isTerminal: (value) => !isActiveTerraformRun(value),
+          };
+        }),
+      ),
+    [organizationId, runsByStack],
+  );
+  useEventFollowers(runFollowers, featureState === "enabled" && hasActiveRun);
 
   async function createPlan(stack: TerraformStack) {
     if (!canManage || !organizationId || stack.status === "applying" || stack.status === "disconnected")

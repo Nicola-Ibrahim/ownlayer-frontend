@@ -1,6 +1,6 @@
 # Backend contract gaps affecting frontend permissions and operation recovery
 
-The frontend was compared with the checked out `../Devops-Hub` API schemas and OPA policies on 2026-12-16. The backend repository was inspected read-only; no backend changes were made.
+The frontend contract was checked against the current `../Devops-Hub` OpenAPI schema and OPA policies on 2026-12-22. This file records capabilities that remain absent from those contracts; the API routes and policies were not changed as part of this frontend synchronization.
 
 ## Organization members and invitations
 
@@ -44,9 +44,9 @@ Smallest useful extensions: expose an authorized, repository-scoped source-prepa
 
 The checked out backend defines no project activity route or response schema, even though the previous frontend called `GET /projects/{project_id}/activity`. Those requests returned a not-found response and could not safely support the feed or operation recovery. The frontend now renders an explicit unavailable state and no longer sends that request.
 
-Resource mutations return `AcceptedWork` with operation IDs and a status URL; the event URL may be null. The operation API supports `GET /operations/{id}` and `GET /operations/{id}/events`, but there is no project-scoped endpoint to enumerate pending/running operations and `ResourceView` has no active operation reference. The frontend uses SSE when the backend supplies an event URL and polls the supported status route when it does not. It can track IDs returned by mutations while the resource page remains mounted, but cannot recover an operation after navigation or browser refresh.
+Resource mutations return `AcceptedResourceOperation` with operation IDs and project-scoped status and event URLs. `GET /projects/{project_id}/resource-operations/{operation_id}` and its `/events` endpoint authorize each status read. There is no project-scoped endpoint to enumerate pending/running operations and `ResourceView` has no active operation reference. The frontend tracks IDs returned by mutations while the resource page remains mounted, but cannot recover an operation after navigation or browser refresh.
 
-Smallest extension: add an authorized, project-scoped, paginated endpoint such as `GET /projects/{project_id}/operations?status=pending,running`, returning operation snapshots plus their `status_url` and `events_url`. Apply the same resource/project access checks as the existing operation endpoints. Until then, the frontend tracks IDs returned by mutations in the active page session only.
+Smallest extension: add an authorized, project-scoped, paginated resource-operation discovery endpoint returning active operation snapshots plus their `status_url` and `events_url`. Apply the same resource/project access checks as the existing resource-operation endpoints. Until then, the frontend tracks IDs returned by mutations in the active page session only.
 
 ## Hosting review and delivery identity
 

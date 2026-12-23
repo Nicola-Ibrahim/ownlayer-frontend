@@ -119,7 +119,7 @@ test("operation SSE parser handles split CRLF frames, comments, multiple data li
   globalThis.fetch = async (url, init) => {
     assert.equal(
       String(url),
-      "http://localhost/api/v1/operations/123e4567-e89b-12d3-a456-426614174000/events",
+      "http://localhost/api/v1/projects/11111111-1111-4111-8111-111111111111/resource-operations/123e4567-e89b-12d3-a456-426614174000/events",
     );
     assert.equal(init.headers.get("Last-Event-ID"), "rev-0");
     return new Response(
@@ -134,7 +134,7 @@ test("operation SSE parser handles split CRLF frames, comments, multiple data li
   };
   const received = [];
   await eventTransport.streamOperationEvents(
-    "/api/v1/operations/123e4567-e89b-12d3-a456-426614174000/events",
+    "/api/v1/projects/11111111-1111-4111-8111-111111111111/resource-operations/123e4567-e89b-12d3-a456-426614174000/events",
     new AbortController().signal,
     (event) => received.push(event),
     "rev-0",
@@ -152,7 +152,7 @@ test("operation SSE rejects non-proxy URLs", async () => {
   };
   await assert.rejects(
     eventTransport.streamOperationEvents(
-      "https://elsewhere.example/api/v1/operations/123/events",
+      "https://elsewhere.example/api/v1/projects/11111111-1111-4111-8111-111111111111/resource-operations/123/events",
       new AbortController().signal,
       () => {},
     ),
@@ -191,6 +191,72 @@ test("shared event follower reconnects with the last event ID and reconciles ter
   assert.deepEqual(snapshots, ["running", "running", "succeeded", "succeeded"]);
 });
 
+test("shared event follower falls back to status polling after repeated stream failures", async () => {
+  const controller = new AbortController();
+  let connections = 0;
+  let reconciliations = 0;
+  const states = [];
+  await eventTransport.followEventStream({
+    signal: controller.signal,
+    connect: async () => {
+      connections += 1;
+      throw new Error("stream unavailable");
+    },
+    reconcile: async () => {
+      reconciliations += 1;
+      return { status: reconciliations === 4 ? "succeeded" : "running" };
+    },
+    parseSnapshot: () => null,
+    applySnapshot: () => {},
+    isTerminal: (snapshot) => snapshot.status === "succeeded",
+    retryDelay: () => 0,
+    fallbackIntervalMs: 0,
+    onState: (state) => states.push(state),
+  });
+  assert.equal(connections, 3);
+  assert.equal(reconciliations, 4);
+  assert.ok(states.includes("unavailable"));
+});
+
+test("server SSE requires exactly one valid operation_id query parameter", async () => {
+  globalThis.window = { location: { origin: "http://localhost" } };
+  globalThis.fetch = async () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.close();
+        },
+      }),
+      {
+        headers: { "Content-Type": "text/event-stream" },
+      },
+    );
+  const signal = new AbortController().signal;
+  const base =
+    "/api/v1/organizations/11111111-1111-4111-8111-111111111111/servers/22222222-2222-4222-8222-222222222222/verification/events";
+  await eventTransport.streamServerOperationEvents(
+    `${base}?operation_id=33333333-3333-4333-8333-333333333333`,
+    signal,
+    () => {},
+  );
+  await assert.rejects(
+    eventTransport.streamServerOperationEvents(base, signal, () => {}),
+    /allowed same-origin route/,
+  );
+  await assert.rejects(
+    eventTransport.streamServerOperationEvents(`${base}?operation_id=bad`, signal, () => {}),
+    /allowed same-origin route/,
+  );
+  await assert.rejects(
+    eventTransport.streamServerOperationEvents(
+      `${base}?operation_id=33333333-3333-4333-8333-333333333333&operation_id=44444444-4444-4444-8444-444444444444`,
+      signal,
+      () => {},
+    ),
+    /allowed same-origin route/,
+  );
+});
+
 const proxyPolicySource = await readFile(new URL("../src/lib/api/proxy-policy.ts", import.meta.url), "utf8");
 const proxyPolicyCompiled = ts.transpileModule(proxyPolicySource, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -211,22 +277,35 @@ test("the API proxy identifies every supported SSE endpoint", () => {
   const projectId = "11111111-1111-4111-8111-111111111111";
   const repositoryId = "22222222-2222-4222-8222-222222222222";
   const operationId = "33333333-3333-4333-8333-333333333333";
-  assert.equal(proxyPolicy.isEventStreamRequest("GET", `operations/${operationId}/events`), true);
   assert.equal(
     proxyPolicy.isEventStreamRequest(
       "GET",
-      `projects/${projectId}/repositories/${repositoryId}/builds/${operationId}/events`,
+      `projects/${projectId}/resource-operations/${operationId}/events`,
     ),
     true,
   );
   assert.equal(
+    proxyPolicy.isEventStreamRequest("GET", `projects/${projectId}/builds/${operationId}/events`),
+    true,
+  );
+  assert.equal(
+    proxyPolicy.isEventStreamRequest("GET", `projects/${projectId}/deployments/${operationId}/events`),
+    true,
+  );
+  assert.equal(
+    proxyPolicy.isEventStreamRequest(
+      "POST",
+      `projects/${projectId}/resource-operations/${operationId}/events`,
+    ),
+    false,
+  );
+  assert.equal(
     proxyPolicy.isEventStreamRequest(
       "GET",
-      `projects/${projectId}/repositories/${repositoryId}/managed-deployments/${operationId}/events`,
+      `organizations/${projectId}/servers/${repositoryId}/verification/events`,
     ),
     true,
   );
-  assert.equal(proxyPolicy.isEventStreamRequest("POST", `operations/${operationId}/events`), false);
   assert.equal(proxyPolicy.isEventStreamRequest("GET", "projects/project/events"), false);
 });
 
@@ -260,10 +339,10 @@ test("sample API keeps project and repository member routes distinct", () => {
 });
 
 const resourceApiSource = await readFile(new URL("../src/lib/api/resources.ts", import.meta.url), "utf8");
-test("lease renewal is typed as an immediate Resource response, not AcceptedWork", () => {
+test("lease renewal is typed as an immediate Resource response, not an accepted operation", () => {
   assert.match(resourceApiSource, /renewResource[\s\S]*?api<Resource>/);
   assert.doesNotMatch(
     resourceApiSource.match(/export const renewResource[\s\S]*?\n};/)?.[0] ?? "",
-    /AcceptedWork/,
+    /AcceptedResourceOperation/,
   );
 });

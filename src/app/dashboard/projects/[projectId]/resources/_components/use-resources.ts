@@ -3,11 +3,12 @@ import { followOperation } from "./operation-progress/follow-operation";
 import { getOperation } from "@/lib/api/operations";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiGeneration, ApiError, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
-import type { AcceptedWork, Operation, Resource, ResourceOption } from "@/lib/api/contracts";
+import type { AcceptedResourceOperation, Operation, Resource, ResourceOption } from "@/lib/api/contracts";
 import { getResource, getResourceCatalog, listResources } from "@/lib/api/resources";
 import { useWorkspace } from "@/providers/workspace-provider";
 export function useResources() {
   const { project } = useWorkspace();
+  const projectId = project?.project_id ?? "";
   const [resources, setResources] = useState<Resource[]>([]);
   const [options, setOptions] = useState<ResourceOption[]>([]);
   const [operations, setOperations] = useState<Record<string, Operation>>({});
@@ -123,7 +124,7 @@ export function useResources() {
     setError("");
     const operationsResult = await Promise.allSettled(
       Object.entries(operationIds).map(
-        async ([resourceId, id]) => [resourceId, await getOperation(id, signal)] as const,
+        async ([resourceId, id]) => [resourceId, await getOperation(projectId, id, signal)] as const,
       ),
     );
     if (!current()) return;
@@ -172,7 +173,7 @@ export function useResources() {
     setResources((current) => current.map((item) => (item.id === resource.id ? resource : item)));
   }, []);
   const rememberOperation = useCallback(
-    (accepted: AcceptedWork) => {
+    (accepted: AcceptedResourceOperation) => {
       if (!accepted.resource_id || !accepted.operation_id || !/^[0-9a-f-]{36}$/i.test(accepted.operation_id))
         return;
       setOperationIds((current) => ({ ...current, [accepted.resource_id!]: accepted.operation_id! }));
@@ -193,6 +194,7 @@ export function useResources() {
       const controller = new AbortController();
       streamControllers.current.set(operationId, controller);
       void followOperation({
+        projectId,
         operationId,
         statusUrl,
         eventsUrl: eventsUrl || undefined,
@@ -203,7 +205,7 @@ export function useResources() {
         onTerminal: async (operation) => {
           const generation = apiGeneration();
           try {
-            const resource = await getResource(operation.resource_id, controller.signal);
+            const resource = await getResource(projectId, operation.resource_id, controller.signal);
             if (!controller.signal.aborted && isApiGenerationCurrent(generation))
               setResources((current) => current.map((item) => (item.id === resource.id ? resource : item)));
           } catch {
@@ -215,7 +217,7 @@ export function useResources() {
           streamControllers.current.delete(operationId);
       });
     }
-  }, [eventUrls, eventProjects, statusUrls, project?.project_id]);
+  }, [eventUrls, eventProjects, statusUrls, projectId, project?.project_id]);
   useEffect(
     () => () => {
       for (const controller of streamControllers.current.values()) controller.abort();

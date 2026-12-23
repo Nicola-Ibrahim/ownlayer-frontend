@@ -54,14 +54,14 @@ export function useResourceOperation({
     }
     const controller = new AbortController();
     const generation = apiGeneration();
-    void getOperation(operationUrls.id, controller.signal)
+    void getOperation(projectId, operationUrls.id, controller.signal)
       .then((snapshot) => {
         if (!controller.signal.aborted && isApiGenerationCurrent(generation)) {
           setOperation(snapshot);
           setOperationError("");
           setOperationLoading(false);
           if (terminal.has(snapshot.status)) {
-            void getResource(resourceId, controller.signal)
+            void getResource(projectId, resourceId, controller.signal)
               .then((resource) => {
                 if (!controller.signal.aborted && isApiGenerationCurrent(generation))
                   onResourceUpdate(resource);
@@ -77,7 +77,7 @@ export function useResourceOperation({
         }
       });
     return () => controller.abort();
-  }, [operationUrls, operationRefresh, resourceId, onResourceUpdate]);
+  }, [operationUrls, operationRefresh, projectId, resourceId, onResourceUpdate]);
 
   useEffect(() => {
     const operationId = operation?.id;
@@ -85,6 +85,7 @@ export function useResourceOperation({
     if (!operationId || !operationUrls || terminal.has(operationStatus ?? "")) return;
     const controller = new AbortController();
     void followOperation({
+      projectId,
       operationId,
       statusUrl: operationUrls.status,
       eventsUrl: operationUrls.events ?? undefined,
@@ -97,7 +98,7 @@ export function useResourceOperation({
       onTerminal: async () => {
         const generation = apiGeneration();
         try {
-          const resource = await getResource(resourceId, controller.signal);
+          const resource = await getResource(projectId, resourceId, controller.signal);
           if (!controller.signal.aborted && isApiGenerationCurrent(generation)) onResourceUpdate(resource);
         } catch {
           /* A completed deletion may make the resource route return 404. */
@@ -108,7 +109,7 @@ export function useResourceOperation({
         setOperationError(cause instanceof Error ? cause.message : "Operation stream unavailable");
     });
     return () => controller.abort();
-  }, [operation?.id, operation?.status, operationUrls, resourceId, streamRetry, onResourceUpdate]);
+  }, [operation?.id, operation?.status, operationUrls, projectId, resourceId, streamRetry, onResourceUpdate]);
 
   useEffect(() => {
     if (!currentResourceId || !isSampleWorkspaceEnabled()) return;
@@ -119,14 +120,14 @@ export function useResourceOperation({
       if (active)
         setOperationUrls({
           id: operationId,
-          status: `/api/v1/operations/${operationId}`,
+          status: `/api/v1/projects/${encodeURIComponent(projectId)}/resource-operations/${operationId}`,
           events: null,
         });
     });
     return () => {
       active = false;
     };
-  }, [currentResourceId, resourceId]);
+  }, [currentResourceId, projectId, resourceId]);
 
   return {
     operation,

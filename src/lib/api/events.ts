@@ -10,16 +10,24 @@ export async function followEventStream<T>({
   applySnapshot,
   isTerminal,
   maxFailures = 3,
+  fallbackIntervalMs = 5000,
   retryDelay = (failures) => Math.min(1000 * 2 ** failures, 8000),
+  onState,
 }: {
   signal: AbortSignal;
-  connect: (onEvent: (event: OperationEvent) => void, lastEventId?: string) => Promise<void>;
+  connect: (
+    onEvent: (event: OperationEvent) => void,
+    lastEventId?: string,
+    onOpen?: () => void,
+  ) => Promise<void>;
   reconcile: (signal: AbortSignal) => Promise<T | null>;
   parseSnapshot: (event: OperationEvent) => T | null;
   applySnapshot: (snapshot: T) => void;
   isTerminal: (snapshot: T) => boolean;
   maxFailures?: number;
+  fallbackIntervalMs?: number;
   retryDelay?: (failures: number) => number;
+  onState?: (state: "connecting" | "connected" | "reconnecting" | "unavailable") => void;
 }) {
   let lastEventId: string | undefined;
   let failures = 0;
@@ -41,14 +49,35 @@ export async function followEventStream<T>({
       signal.addEventListener("abort", cancel, { once: true });
     });
 
-  while (!signal.aborted && failures < maxFailures) {
-    try {
-      await connect((event) => {
-        if (event.id) lastEventId = event.id;
-        const snapshot = parseSnapshot(event);
-        if (snapshot) applySnapshot(snapshot);
-      }, lastEventId);
+  while (!signal.aborted) {
+    if (failures >= maxFailures) {
+      onState?.("unavailable");
+      await delay(fallbackIntervalMs);
       if (signal.aborted) return;
+      try {
+        const latest = await reconcile(signal);
+        if (latest) {
+          applySnapshot(latest);
+          if (isTerminal(latest)) return;
+        }
+      } catch {
+        if (signal.aborted) return;
+      }
+      continue;
+    }
+    try {
+      onState?.(failures ? "reconnecting" : "connecting");
+      await connect(
+        (event) => {
+          if (event.id) lastEventId = event.id;
+          const snapshot = parseSnapshot(event);
+          if (snapshot) applySnapshot(snapshot);
+        },
+        lastEventId,
+        () => onState?.("connected"),
+      );
+      if (signal.aborted) return;
+      failures = 0;
       const latest = await reconcile(signal);
       if (latest) {
         applySnapshot(latest);
@@ -80,7 +109,7 @@ export async function streamOperationEvents(
 ) {
   return streamEvents(
     eventsUrl,
-    /^\/api\/v1\/operations\/[0-9a-f-]+\/events$/i,
+    /^\/api\/v1\/projects\/[0-9a-f-]+\/resource-operations\/[0-9a-f-]+\/events$/i,
     signal,
     onEvent,
     lastEventId,
@@ -95,9 +124,16 @@ export async function streamEvents(
   onEvent: (event: OperationEvent) => void,
   lastEventId?: string,
   onOpen?: () => void,
+  allowedQueryKeys: readonly string[] = [],
 ) {
   const url = new URL(eventsUrl, window.location.origin);
-  if (url.origin !== window.location.origin || !allowedPath.test(url.pathname) || url.search || url.hash)
+  const operationIds = url.searchParams.getAll("operation_id");
+  const queryAllowed =
+    [...url.searchParams.keys()].every((key) => allowedQueryKeys.includes(key)) &&
+    (allowedQueryKeys.includes("operation_id")
+      ? operationIds.length === 1 && /^[0-9a-f-]{36}$/i.test(operationIds[0] ?? "")
+      : operationIds.length === 0);
+  if (url.origin !== window.location.origin || !allowedPath.test(url.pathname) || !queryAllowed || url.hash)
     throw new Error("The operation event URL is not an allowed same-origin route");
   const headers = new Headers({ Accept: "text/event-stream" });
   if (lastEventId) headers.set("Last-Event-ID", lastEventId);
@@ -155,3 +191,68 @@ export async function streamEvents(
     await reader.cancel().catch(() => undefined);
   }
 }
+
+export const streamSourcePreparationEvents = (
+  eventsUrl: string,
+  signal: AbortSignal,
+  onEvent: (event: OperationEvent) => void,
+  lastEventId?: string,
+  onOpen?: () => void,
+) =>
+  streamEvents(
+    eventsUrl,
+    /^\/api\/v1\/projects\/[0-9a-f-]+\/source-preparations\/[0-9a-f-]+\/events$/i,
+    signal,
+    onEvent,
+    lastEventId,
+    onOpen,
+  );
+
+export const streamEnvironmentInstanceEvents = (
+  eventsUrl: string,
+  signal: AbortSignal,
+  onEvent: (event: OperationEvent) => void,
+  lastEventId?: string,
+  onOpen?: () => void,
+) =>
+  streamEvents(
+    eventsUrl,
+    /^\/api\/v1\/projects\/[0-9a-f-]+\/environment-instances\/[0-9a-f-]+\/events$/i,
+    signal,
+    onEvent,
+    lastEventId,
+    onOpen,
+  );
+
+export const streamServerOperationEvents = (
+  eventsUrl: string,
+  signal: AbortSignal,
+  onEvent: (event: OperationEvent) => void,
+  lastEventId?: string,
+  onOpen?: () => void,
+) =>
+  streamEvents(
+    eventsUrl,
+    /^\/api\/v1\/organizations\/[0-9a-f-]+\/servers\/[0-9a-f-]+\/(?:verification|configuration)\/events$/i,
+    signal,
+    onEvent,
+    lastEventId,
+    onOpen,
+    ["operation_id"],
+  );
+
+export const streamTerraformRunEvents = (
+  eventsUrl: string,
+  signal: AbortSignal,
+  onEvent: (event: OperationEvent) => void,
+  lastEventId?: string,
+  onOpen?: () => void,
+) =>
+  streamEvents(
+    eventsUrl,
+    /^\/api\/v1\/organizations\/[0-9a-f-]+\/terraform-stacks\/[0-9a-f-]+\/runs\/[0-9a-f-]+\/events$/i,
+    signal,
+    onEvent,
+    lastEventId,
+    onOpen,
+  );

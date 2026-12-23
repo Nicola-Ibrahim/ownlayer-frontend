@@ -38,6 +38,7 @@ export function getSampleOperationId(resourceId: string) {
 }
 
 export function getSampleApiResponse(path: string, init: RequestInit = {}) {
+  const query = new URLSearchParams(path.split("?")[1] ?? "");
   const cleanPath = path.split("?")[0].replace(/^\//, "");
   const method = (init.method ?? "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD")
@@ -50,7 +51,7 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
   if (cleanPath === "me/profile")
     return { user_id: SAMPLE_USER_ID, username: "nicolai", display_name: "Nicolai Ibrahim" };
   if (cleanPath === "me/sessions") return { items: [], next_cursor: null };
-  if (cleanPath === "operations/OP-1042")
+  if (cleanPath.endsWith("/resource-operations/OP-1042"))
     return {
       id: "OP-1042",
       resource_id: SAMPLE_RESOURCE_ID,
@@ -60,7 +61,7 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
       next_attempt_at: now,
       error_code: null,
     };
-  if (cleanPath.startsWith("operations/OP-SAMPLE-")) {
+  if (cleanPath.includes("/resource-operations/OP-SAMPLE-")) {
     const sampleOperation = cleanPath.split("/").at(-1);
     const resourceByOperation: Record<string, (typeof sampleResources)[number]> = {
       "OP-SAMPLE-PROVISIONING": sampleProvisioningResource,
@@ -112,6 +113,7 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
         : repository
       : [];
   if (cleanPath.endsWith("/services")) return cleanPath.includes(SAMPLE_PROJECT_ID) ? [service] : [];
+  if (cleanPath.endsWith("/environment-instances")) return { items: [], next_cursor: null };
   if (cleanPath.endsWith("/servers")) return [server, pendingServer];
   if (cleanPath.endsWith("/sample-production-server/verification"))
     throw new Error("No verification attempt has been requested for this sample server");
@@ -156,27 +158,36 @@ export function getSampleApiResponse(path: string, init: RequestInit = {}) {
       },
     ];
   if (cleanPath.endsWith("/workflows")) return workflows;
-  const repositoryDeliveryPath = cleanPath.match(
-    /^projects\/[^/]+\/repositories\/([^/]+)\/(workflow-runs|managed-deployments)$/,
-  );
+  const repositoryDeliveryPath = cleanPath.match(/^projects\/[^/]+\/repositories\/([^/]+)\/workflow-runs$/);
   if (repositoryDeliveryPath) {
     const repositoryId = decodeURIComponent(repositoryDeliveryPath[1]);
     if (repositoryId !== SAMPLE_REPOSITORY_ID) return [];
-    return repositoryDeliveryPath[2] === "workflow-runs" ? workflowRuns : managedDeployments;
+    return workflowRuns;
   }
-  if (cleanPath.endsWith("/deployments")) return deployments;
+  if (cleanPath.includes("/provider-deployments")) return deployments;
+  if (/^projects\/[^/]+\/deployments\//.test(cleanPath)) {
+    if (cleanPath.endsWith("/logs"))
+      return {
+        deployment_id: cleanPath.split("/").at(-2) ?? "OP-1042",
+        generation: 1,
+        content: [
+          "14:32:08 Checking Docker Compose prerequisites",
+          "14:32:09 Host fingerprint verified",
+          "14:32:22 Private PostgreSQL network configured",
+          "14:32:40 Development health check passed",
+        ].join("\n"),
+      };
+    const deploymentId = cleanPath.split("/").at(-1);
+    const deployment = managedDeployments.find((item) => item.id === deploymentId);
+    return deployment ?? managedDeployments;
+  }
+  if (/^projects\/[^/]+\/deployments$/.test(cleanPath)) {
+    const repositoryId = query.get("repository_id");
+    return repositoryId
+      ? managedDeployments.filter((item) => item.repository_id === repositoryId)
+      : managedDeployments;
+  }
   if (cleanPath.endsWith("/builds")) return builds;
-  if (cleanPath.includes("/managed-deployments/") && cleanPath.endsWith("/logs"))
-    return {
-      deployment_id: cleanPath.split("/").at(-2) ?? "OP-1042",
-      generation: 1,
-      content: [
-        "14:32:08 Checking Docker Compose prerequisites",
-        "14:32:09 Host fingerprint verified",
-        "14:32:22 Private PostgreSQL network configured",
-        "14:32:40 Development health check passed",
-      ].join("\n"),
-    };
   if (cleanPath.endsWith("/onboarding"))
     return {
       project_id: SAMPLE_PROJECT_ID,

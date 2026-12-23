@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { isStaleRequest } from "@/lib/api/client";
-import { getServerConfiguration, getServerVerification, listCustomerServers } from "@/lib/api/infrastructure";
+import {
+  getServerConfiguration,
+  getServerVerification,
+  listCustomerServers,
+  serverOperationEventsUrl,
+  streamServerOperation,
+} from "@/lib/api/infrastructure";
 import type { CustomerServer, ServerOperation } from "@/lib/api/infrastructure";
+import type { EventFollower } from "../../delivery/_components/use-event-followers";
+import { useEventFollowers } from "../../delivery/_components/use-event-followers";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { TerraformManager } from "./terraform-manager";
 
@@ -92,37 +100,45 @@ export function InfrastructureManager() {
     };
   }, [refresh]);
 
-  useEffect(() => {
-    const active = Object.entries(operations).filter(([, operation]) => operationIsActive(operation.value));
-    if (!active.length || !organizationId) return;
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      const results = await Promise.allSettled(
-        active.map(([serverId, operation]) =>
-          operation.kind === "verification"
-            ? getServerVerification(organizationId, serverId)
-            : getServerConfiguration(organizationId, serverId),
-        ),
-      );
-      if (cancelled) return;
-      const completed = active.filter((_, index) => results[index].status === "fulfilled");
-      if (completed.length) {
-        setOperations((current) => {
-          const next = { ...current };
-          completed.forEach(([serverId]) => {
-            const result = results[active.findIndex(([id]) => id === serverId)];
-            if (result?.status === "fulfilled") next[serverId] = { ...next[serverId], value: result.value };
-          });
-          return next;
-        });
-        void refresh();
-      } else setOperations((current) => ({ ...current }));
-    }, 2500);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [operations, organizationId, refresh]);
+  const operationFollowers = useMemo<EventFollower<ServerOperation>[]>(
+    () =>
+      Object.entries(operations)
+        .filter(([, operation]) => operationIsActive(operation.value))
+        .map(([serverId, operation]) => {
+          const eventsUrl =
+            operation.value.events_url ??
+            serverOperationEventsUrl(organizationId, serverId, operation.kind, operation.value.operation_id);
+          const eventName = `server_${operation.kind}`;
+          const reconcile = (signal: AbortSignal) =>
+            (operation.kind === "verification"
+              ? getServerVerification(organizationId, serverId, signal)
+              : getServerConfiguration(organizationId, serverId, signal)
+            ).then((value) => (value.operation_id === operation.value.operation_id ? value : null));
+          return {
+            key: `${organizationId}:${serverId}:${operation.kind}:${operation.value.operation_id}`,
+            connect: (signal, onEvent, lastEventId) =>
+              streamServerOperation(eventsUrl, signal, onEvent, lastEventId),
+            reconcile,
+            parseSnapshot: (event) => {
+              if (event.type !== `${eventName}.snapshot` && event.type !== `${eventName}.terminal`)
+                return null;
+              try {
+                const value = JSON.parse(event.data) as ServerOperation;
+                return value.operation_id === operation.value.operation_id ? value : null;
+              } catch {
+                return null;
+              }
+            },
+            applySnapshot: (value) => {
+              setOperations((current) => ({ ...current, [serverId]: { kind: operation.kind, value } }));
+              if (!operationIsActive(value)) void refresh();
+            },
+            isTerminal: (value) => !operationIsActive(value),
+          };
+        }),
+    [operations, organizationId, refresh],
+  );
+  useEventFollowers(operationFollowers, !!organizationId);
 
   return (
     <div className={`content-wrap grid content-start gap-5 ${terraformFocused ? "gap-0" : ""}`}>

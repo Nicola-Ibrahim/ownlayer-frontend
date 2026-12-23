@@ -35,6 +35,28 @@ test("environments separate persistent targets and temporary previews using back
     csrf_token: "fixture-token",
     principal: { user_id: userId, session_id: "e6a979c5-398c-41d4-8e36-9a9fc91ca7d1" },
   };
+  const instance = {
+    id: "7066480d-f4c1-4f66-9dc6-ed76280de278",
+    project_id: projectId,
+    definition_id: "8c383da4-146b-41fd-a431-c59799427032",
+    owner_id: userId,
+    source_repository_id: "3c63c770-b832-4c19-9917-b31f64408c11",
+    source_revision: "0123456789abcdef0123456789abcdef01234567",
+    build_id: "668f7396-1a4f-4efb-8617-43ce0ae01aa2",
+    build_ready: true,
+    pull_request_number: 42,
+    database_version: null,
+    resource_ids: [],
+    deployment_ids: [],
+    status: "building",
+    generation: 1,
+    created_at: "2026-12-22T10:00:00Z",
+    expires_at: "2026-12-23T10:00:00Z",
+    completed_at: null,
+    cleanup_requested_at: null,
+    failure_code: null,
+  };
+  const readyInstance = { ...instance, status: "ready", completed_at: "2026-12-22T10:05:00Z" };
   let projectCreated = false;
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
@@ -79,6 +101,25 @@ test("environments separate persistent targets and temporary previews using back
       });
     } else if (path === `/api/v1/projects/${projectId}`) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(project) });
+    } else if (path === `/api/v1/projects/${projectId}/environment-instances`) {
+      expect(new URL(request.url()).searchParams.get("limit")).toBe("100");
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [instance], next_cursor: null }),
+      });
+    } else if (path === `/api/v1/projects/${projectId}/environment-instances/${instance.id}/events`) {
+      await route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: `id: 1\nevent: environment_instance.snapshot\ndata: ${JSON.stringify(readyInstance)}\n\n`,
+      });
+    } else if (path === `/api/v1/projects/${projectId}/environment-instances/${instance.id}`) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(readyInstance),
+      });
     } else if (path === `/api/v1/projects/${projectId}/environments` && request.method() === "POST") {
       expect(request.postDataJSON()).toEqual({
         name: "staging",
@@ -115,6 +156,8 @@ test("environments separate persistent targets and temporary previews using back
   await expect(page.getByRole("heading", { name: "Development", exact: true })).toBeVisible();
   await expect(page.getByText("Environment actions")).toHaveCount(0);
   await expect(page.getByText("app.example.com")).toBeVisible();
+  await expect(page.getByText("Pull request #42")).toBeVisible();
+  await expect(page.getByText("ready", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Settings & access" }).click();
   await page.getByRole("button", { name: "← General settings" }).click();
   await page.getByRole("tab", { name: "Environments" }).click();

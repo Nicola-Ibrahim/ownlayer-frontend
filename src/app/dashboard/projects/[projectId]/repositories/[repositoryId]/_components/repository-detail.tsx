@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { dispatchWorkflow, listWorkflows } from "@/lib/api/delivery";
+import { followEventStream, streamSourcePreparationEvents } from "@/lib/api/events";
 import { disconnectProjectRepository } from "@/lib/api/integrations";
 import {
   getRepository,
@@ -158,22 +159,31 @@ export function RepositoryDetail({ id }: { id: string }) {
   useEffect(() => {
     if (!projectId || !preparation || !["pending", "running"].includes(preparation.status)) return;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      void getSourcePreparation(projectId, preparation.preparation_id, controller.signal)
-        .then((value) => {
-          if (!controller.signal.aborted) setPreparation(value);
-        })
-        .catch((cause) => {
-          if (!controller.signal.aborted && !isStaleRequest(cause))
-            setPreparationError(
-              cause instanceof Error ? cause.message : "Source inspection status unavailable",
-            );
-        });
-    }, 2500);
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
+    const eventsUrl =
+      preparation.events_url ??
+      `/api/v1/projects/${encodeURIComponent(projectId)}/source-preparations/${encodeURIComponent(preparation.preparation_id)}/events`;
+    void followEventStream<SourcePreparation>({
+      signal: controller.signal,
+      connect: (onEvent, lastEventId) =>
+        streamSourcePreparationEvents(eventsUrl, controller.signal, onEvent, lastEventId),
+      reconcile: (signal) => getSourcePreparation(projectId, preparation.preparation_id, signal),
+      parseSnapshot: (event) => {
+        if (event.type !== "source_preparation.snapshot" && event.type !== "source_preparation.terminal")
+          return null;
+        try {
+          const value = JSON.parse(event.data) as SourcePreparation;
+          return value.preparation_id === preparation.preparation_id ? value : null;
+        } catch {
+          return null;
+        }
+      },
+      applySnapshot: setPreparation,
+      isTerminal: (value) => !["pending", "running"].includes(value.status),
+    }).catch((cause) => {
+      if (!controller.signal.aborted && !isStaleRequest(cause))
+        setPreparationError(cause instanceof Error ? cause.message : "Source inspection status unavailable");
+    });
+    return () => controller.abort();
   }, [projectId, preparation]);
 
   async function inspectSource() {

@@ -8,6 +8,7 @@ export type EventFollower<T> = {
     signal: AbortSignal,
     onEvent: (event: OperationEvent) => void,
     lastEventId?: string,
+    onOpen?: () => void,
   ) => Promise<void>;
   reconcile: (signal: AbortSignal) => Promise<T | null>;
   parseSnapshot: (event: OperationEvent) => T | null;
@@ -35,7 +36,8 @@ export function useEventFollowers<T>(followers: readonly EventFollower<T>[], ena
       controllers.current.set(follower.key, controller);
       void followEventStream<T>({
         signal: controller.signal,
-        connect: (onEvent, lastEventId) => follower.connect(controller.signal, onEvent, lastEventId),
+        connect: (onEvent, lastEventId, onOpen) =>
+          follower.connect(controller.signal, onEvent, lastEventId, onOpen),
         reconcile: follower.reconcile,
         parseSnapshot: follower.parseSnapshot,
         applySnapshot: follower.applySnapshot,

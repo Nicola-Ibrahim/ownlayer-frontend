@@ -8,8 +8,11 @@ export function requiresCsrfToken(method: string, suffix: string): boolean {
 export function isEventStreamRequest(method: string, suffix: string): boolean {
   if (method !== "GET") return false;
   return (
-    /^operations\/[^/]+\/events$/.test(suffix) ||
-    /^projects\/[^/]+\/repositories\/[^/]+\/builds\/[^/]+\/events$/.test(suffix) ||
-    /^projects\/[^/]+\/repositories\/[^/]+\/managed-deployments\/[^/]+\/events$/.test(suffix)
+    /^projects\/[^/]+\/(?:resource-operations|source-preparations|environment-instances)\/[^/]+\/events$/.test(
+      suffix,
+    ) ||
+    /^projects\/[^/]+\/(?:builds|deployments)\/[^/]+\/events$/.test(suffix) ||
+    /^organizations\/[^/]+\/servers\/[^/]+\/(?:verification|configuration)\/events$/.test(suffix) ||
+    /^organizations\/[^/]+\/terraform-stacks\/[^/]+\/runs\/[^/]+\/events$/.test(suffix)
   );
 }

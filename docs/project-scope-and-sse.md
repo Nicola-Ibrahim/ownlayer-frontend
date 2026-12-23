@@ -12,7 +12,7 @@ flowchart LR
   API -->|real response| Scoped
 ```
 
-Provision and delete requests return `AcceptedWork` with backend-supplied status/event URLs and operation IDs. Lease renewal is synchronous and returns an updated `ResourceView`; it does not create an operation. The shared resource operation follower validates same-origin operation URLs before streaming or reconciling. Operation JSON APIs live in `lib/api/operations.ts`; SSE transport lives separately in `lib/api/events.ts`.
+Provision and delete requests return `AcceptedResourceOperation` with backend-supplied project-scoped status/event URLs and operation IDs. Lease renewal is synchronous and returns an updated `ResourceView`; it does not create an operation. The resource operation follower validates same-origin, project-scoped URLs before streaming or reconciling. Operation JSON APIs live in `lib/api/operations.ts`; SSE transport lives separately in `lib/api/events.ts`.
 
 ```mermaid
 sequenceDiagram
@@ -21,7 +21,7 @@ sequenceDiagram
   participant API as FastAPI
   UI->>Proxy: POST /projects/{projectId}/resources + idempotency key
   Proxy->>API: Authorized request
-  API-->>UI: 202 AcceptedWork with status/events URLs
+  API-->>UI: 202 AcceptedResourceOperation with status/events URLs
   UI->>Proxy: GET returned events_url
   Proxy->>API: GET events + Last-Event-ID
   loop Committed snapshots
@@ -34,4 +34,4 @@ sequenceDiagram
   API-->>UI: Current operation state
 ```
 
-The event stream is best effort and carries no durable history. The UI treats connection state separately from operation status, forwards opaque Last-Event-ID values, retries a bounded number of times, protects newer stream events from an older in-flight snapshot, and fetches only the affected resource after a terminal event. Project changes and unmount abort streams. The backend currently lacks an active-operation discovery endpoint, so refresh recovery is limited to operation IDs returned by mutations while the resource page remains mounted. The checked out backend also has no project activity endpoint; the activity route displays an explicit unavailable state instead of issuing an unsupported request. Repository editors also lack a capability field in `RepositoryView`; see [backend contract gaps](backend-contract-gaps.md). Project/repository authorization remains enforced by the backend on every request.
+The event stream is best effort and carries no durable history. The UI treats connection state separately from operation status, forwards opaque Last-Event-ID values, retries a bounded number of times, protects newer stream events from an older in-flight snapshot, and fetches only the affected resource after a terminal event. Project changes and unmount abort streams. The backend does not expose an active-operation discovery endpoint, so refresh recovery is limited to operation IDs returned by mutations while the resource page remains mounted. The activity route displays an unavailable state because persistent activity history is not part of the backend contract. Repository editors also lack an effective capability field in `RepositoryView`; see [backend contract gaps](backend-contract-gaps.md). Project/repository authorization remains enforced by the backend on every request.

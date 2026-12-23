@@ -117,10 +117,7 @@ test("source preparation reports backend inspection results for a selected repos
           production_server_configuration_status: null,
         }),
       });
-    } else if (
-      path === `/api/v1/projects/${projectId}/repositories/${repositoryId}/source-preparations` &&
-      request.method() === "POST"
-    ) {
+    } else if (path === `/api/v1/projects/${projectId}/source-preparations` && request.method() === "POST") {
       submitted = request.postDataJSON() as Record<string, unknown>;
       submittedCount += 1;
       await route.fulfill({
@@ -171,7 +168,7 @@ test("source preparation reports backend inspection results for a selected repos
   await expect(page.getByText(/Detected · Dockerfile/)).toBeVisible();
   await page.getByRole("button", { name: "Inspect again" }).click();
   await expect.poll(() => submittedCount).toBe(2);
-  expect(submitted).toEqual({ ref: "main" });
+  expect(submitted).toEqual({ ref: "main", repository_id: repositoryId });
 });
 
 test("server registration clears the private key and gates runtime setup on verification", async ({
@@ -255,7 +252,7 @@ test("server registration clears the private key and gates runtime setup on veri
       registered = true;
       await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(server) });
     } else if (
-      path === `/api/v1/organizations/${organizationId}/servers/${serverId}/verify` &&
+      path === `/api/v1/organizations/${organizationId}/servers/${serverId}/verification` &&
       request.method() === "POST"
     ) {
       verified = true;
@@ -314,7 +311,7 @@ test("server registration clears the private key and gates runtime setup on veri
           }),
         });
     } else if (
-      path === `/api/v1/organizations/${organizationId}/servers/${serverId}/configure` &&
+      path === `/api/v1/organizations/${organizationId}/servers/${serverId}/configuration` &&
       request.method() === "POST"
     ) {
       configured = true;

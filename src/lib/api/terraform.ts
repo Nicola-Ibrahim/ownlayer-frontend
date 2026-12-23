@@ -1,4 +1,6 @@
 import { api } from "@/lib/api/client";
+import { streamTerraformRunEvents as streamEvents } from "@/lib/api/events";
+import type { OperationEvent } from "@/lib/api/events";
 
 export type TerraformStack = {
   stack_id: string;
@@ -31,6 +33,8 @@ export type TerraformRun = {
   outputs: Record<string, string> | null;
   completed_at: string | null;
   error_code: string | null;
+  status_url?: string;
+  events_url?: string;
 };
 
 export type VerifiedAwsConnection = {
@@ -96,6 +100,23 @@ export const requestTerraformPlan = (organizationId: string, stackId: string, si
 
 export const listTerraformRuns = (organizationId: string, stackId: string, signal?: AbortSignal) =>
   api<{ items: TerraformRun[] }>(`${stackPath(organizationId, stackId)}/runs`, { signal });
+
+export const getTerraformRun = (
+  organizationId: string,
+  stackId: string,
+  runId: string,
+  signal?: AbortSignal,
+) => api<TerraformRun>(`${stackPath(organizationId, stackId)}/runs/${encodeURIComponent(runId)}`, { signal });
+
+export const terraformRunEventsUrl = (organizationId: string, stackId: string, runId: string) =>
+  `/api/v1/${stackPath(organizationId, stackId)}/runs/${encodeURIComponent(runId)}/events`;
+
+export const streamTerraformRun = (
+  eventsUrl: string,
+  signal: AbortSignal,
+  onEvent: (event: OperationEvent) => void,
+  lastEventId?: string,
+) => streamEvents(eventsUrl, signal, onEvent, lastEventId);
 
 export const approveTerraformPlan = (
   organizationId: string,

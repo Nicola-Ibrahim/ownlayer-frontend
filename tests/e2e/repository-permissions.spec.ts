@@ -64,7 +64,7 @@ async function openDeliveryWithRole(page: import("@playwright/test").Page, role:
     else if (pathname === `/api/v1/projects/${projectId}/repositories`) body = [repository];
     else if (pathname.endsWith(`/repositories/${repositoryId}/workflows`)) body = [workflow];
     else if (pathname.endsWith(`/repositories/${repositoryId}/workflow-runs`)) body = [];
-    else if (pathname.endsWith(`/repositories/${repositoryId}/deployments`)) body = [];
+    else if (pathname.endsWith(`/repositories/${repositoryId}/provider-deployments`)) body = [];
     else {
       await route.fulfill({ status: 404, contentType: "application/json", body: '{"detail":"Not found"}' });
       return;

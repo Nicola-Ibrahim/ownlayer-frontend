@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { isStaleRequest } from "@/lib/api/client";
+import { followEventStream } from "@/lib/api/events";
 import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 import {
   getServerConfiguration,
@@ -10,6 +11,8 @@ import {
   listCustomerServers,
   requestServerConfiguration,
   requestServerVerification,
+  serverOperationEventsUrl,
+  streamServerOperation,
 } from "@/lib/api/infrastructure";
 import type { CustomerServer, ServerOperation } from "@/lib/api/infrastructure";
 import { useWorkspace } from "@/providers/workspace-provider";
@@ -95,20 +98,41 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
 
   useEffect(() => {
     if (!organizationId || !server || !operation || !operationIsActive(operation)) return;
-    const timer = window.setTimeout(async () => {
-      try {
+    const controller = new AbortController();
+    const eventsUrl =
+      operation.events_url ??
+      serverOperationEventsUrl(organizationId, server.server_id, operationKind, operation.operation_id);
+    const eventName = `server_${operationKind}`;
+    void followEventStream<ServerOperation>({
+      signal: controller.signal,
+      connect: (onEvent, lastEventId) =>
+        streamServerOperation(eventsUrl, controller.signal, onEvent, lastEventId),
+      reconcile: async (signal) => {
         const latest =
           operationKind === "verification"
-            ? await getServerVerification(organizationId, server.server_id)
-            : await getServerConfiguration(organizationId, server.server_id);
+            ? await getServerVerification(organizationId, server.server_id, signal)
+            : await getServerConfiguration(organizationId, server.server_id, signal);
+        return latest.operation_id === operation.operation_id ? latest : null;
+      },
+      parseSnapshot: (event) => {
+        if (event.type !== `${eventName}.snapshot` && event.type !== `${eventName}.terminal`) return null;
+        try {
+          const value = JSON.parse(event.data) as ServerOperation;
+          return value.operation_id === operation.operation_id ? value : null;
+        } catch {
+          return null;
+        }
+      },
+      applySnapshot: (latest) => {
         setOperation(latest);
         if (!operationIsActive(latest)) void refresh();
-      } catch (cause) {
-        if (!isStaleRequest(cause))
-          setError(cause instanceof Error ? cause.message : "Operation status unavailable.");
-      }
-    }, 2500);
-    return () => window.clearTimeout(timer);
+      },
+      isTerminal: (latest) => !operationIsActive(latest),
+    }).catch((cause) => {
+      if (!controller.signal.aborted && !isStaleRequest(cause))
+        setError(cause instanceof Error ? cause.message : "Operation status unavailable.");
+    });
+    return () => controller.abort();
   }, [organizationId, operation, operationKind, refresh, server]);
 
   async function beginOperation(kind: OperationKind) {

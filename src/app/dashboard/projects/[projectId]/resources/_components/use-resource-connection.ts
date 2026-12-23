@@ -7,7 +7,7 @@ import { getResourceConnection } from "@/lib/api/resources";
 
 type ConnectionEntry = { resourceId: string; details: ConnectionDetails; scopeKey: string };
 
-export function useResourceConnection(scopeKey: string) {
+export function useResourceConnection(projectId: string, scopeKey: string) {
   const [entry, setEntry] = useState<ConnectionEntry | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +34,7 @@ export function useResourceConnection(scopeKey: string) {
       setError("");
       setEntry(null);
       try {
-        const details = await getResourceConnection(resourceId, requestController.signal);
+        const details = await getResourceConnection(projectId, resourceId, requestController.signal);
         if (
           !requestController.signal.aborted &&
           request === sequence.current &&
@@ -58,7 +58,7 @@ export function useResourceConnection(scopeKey: string) {
           setLoading(false);
       }
     },
-    [scopeKey],
+    [projectId, scopeKey],
   );
 
   useEffect(() => {

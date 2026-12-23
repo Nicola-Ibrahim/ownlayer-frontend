@@ -144,6 +144,8 @@ export type BuildAccepted = {
   status: "queued";
   execution_strategy: "hub_managed" | "customer_github_actions";
   generation: number;
+  status_url: string;
+  events_url: string;
   service_id: string | null;
   service_configuration_revision: number | null;
 };
@@ -171,6 +173,8 @@ export type ManagedDeploymentAccepted = {
   build_id: string;
   status: "requested";
   generation: number;
+  status_url: string;
+  events_url: string;
 };
 export type ManagedDeploymentLogs = { deployment_id: string; generation: number; content: string };
 
@@ -183,6 +187,30 @@ export type Deployment = {
   web_url: string | null;
   created_at: string;
   updated_at: string;
+  developers_hub?: {
+    operation_id: string;
+    build_id: string;
+    source_commit_sha: string;
+    configuration_digest: string;
+    image_digest?: string | null;
+    workflow_run_id?: string | null;
+  } | null;
+};
+
+export type AcceptedBuildAction = {
+  build_id: string;
+  status: "queued" | "cancelled";
+  generation: number;
+  status_url: string;
+  events_url: string;
+};
+
+export type AcceptedDeploymentDeletion = {
+  deployment_id: string;
+  status: "deleting" | "deleted";
+  generation: number;
+  status_url: string;
+  events_url: string;
 };
 
 export type ResourceOption = {
@@ -227,18 +255,13 @@ export type Operation = {
   next_attempt_at: string;
   error_code?: string | null;
 };
-export type AcceptedWork = {
-  work_id: string;
-  work_type: string;
-  status: string;
+export type AcceptedResourceOperation = {
+  status: Operation["status"];
   status_url: string;
-  events_url: string | null;
-  resource_id: string | null;
-  operation_id: string | null;
-  application_id: string | null;
-  step_id: string | null;
-  deployment_id: string | null;
-  replayed: boolean;
+  events_url: string;
+  resource_id: string;
+  operation_id: string;
+  replayed?: boolean;
 };
 export type WorkflowActionAccepted = { repository_id: string; accepted: boolean };
 export type ConnectionDetails = {

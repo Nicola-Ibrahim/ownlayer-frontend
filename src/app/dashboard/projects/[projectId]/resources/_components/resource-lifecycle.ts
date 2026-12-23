@@ -22,9 +22,10 @@ export const resourceLeaseExpiry = (resource: Resource, seconds: number) =>
   new Date(Date.parse(resource.created_at) + seconds * 1000).toISOString();
 
 export const renewResourceLease = (resource: Resource, seconds: number) =>
-  renewResource(resource.id, resource.revision, resourceLeaseExpiry(resource, seconds));
+  renewResource(resource.project_id, resource.id, resource.revision, resourceLeaseExpiry(resource, seconds));
 
-export const requestResourceDeletion = (resource: Resource) => deleteResource(resource.id);
+export const requestResourceDeletion = (resource: Resource) =>
+  deleteResource(resource.project_id, resource.id);
 
 export const canManageResource = (resource: Resource, userId?: string, projectRole?: string) =>
   projectRole === "admin" || (!!userId && resource.owner_id === userId);

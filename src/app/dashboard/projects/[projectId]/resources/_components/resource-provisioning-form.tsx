@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
-import type { AcceptedWork, ResourceOption } from "@/lib/api/contracts";
+import type { AcceptedResourceOperation, ResourceOption } from "@/lib/api/contracts";
 import { requestResource } from "@/lib/api/resources";
 import { canRequestProjectResources } from "@/lib/project-access";
 import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
@@ -22,7 +22,7 @@ export function ResourceProvisioningForm({
 }: {
   options: ResourceOption[];
   catalogError: string;
-  rememberOperation: (accepted: AcceptedWork) => void;
+  rememberOperation: (accepted: AcceptedResourceOperation) => void;
   refresh: () => Promise<void>;
 }) {
   const { project, principal } = useWorkspace();

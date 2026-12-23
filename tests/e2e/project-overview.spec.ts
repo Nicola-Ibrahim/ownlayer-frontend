@@ -151,7 +151,7 @@ test("project overview shows backend environments, infrastructure, releases and 
       await response([repository]);
     } else if (path === `/api/v1/projects/${projectId}/repositories/${repositoryId}/workflow-runs`) {
       await response([]);
-    } else if (path === `/api/v1/projects/${projectId}/repositories/${repositoryId}/managed-deployments`) {
+    } else if (path === `/api/v1/projects/${projectId}/deployments`) {
       await response([deployment]);
     } else if (path === `/api/v1/projects/${projectId}/resources`) {
       await response({ items: [], next_cursor: null });

@@ -1,5 +1,10 @@
 import { api } from "@/lib/api/client";
-import type { AcceptedWork, ConnectionDetails, Resource, ResourceOption } from "@/lib/api/contracts";
+import type {
+  AcceptedResourceOperation,
+  ConnectionDetails,
+  Resource,
+  ResourceOption,
+} from "@/lib/api/contracts";
 import type { Page } from "@/lib/api/pagination";
 
 export const getResourceCatalog = (projectId: string, signal?: AbortSignal) =>
@@ -12,33 +17,45 @@ export const listResources = (projectId: string, cursor?: string | null, signal?
 };
 
 export const requestResource = (projectId: string, idempotencyKey: string, body: string) =>
-  api<AcceptedWork>(`projects/${projectId}/resources`, {
+  api<AcceptedResourceOperation>(`projects/${projectId}/resources`, {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey },
     body,
   });
 
-export const getResource = (resourceId: string, signal?: AbortSignal) =>
-  api<Resource>(`resources/${encodeURIComponent(resourceId)}`, { signal });
-
-export const getResourceConnection = (resourceId: string, signal?: AbortSignal) =>
-  api<ConnectionDetails>(`resources/${encodeURIComponent(resourceId)}/connection`, {
-    method: "POST",
-    body: "{}",
+export const getResource = (projectId: string, resourceId: string, signal?: AbortSignal) =>
+  api<Resource>(`projects/${encodeURIComponent(projectId)}/resources/${encodeURIComponent(resourceId)}`, {
     signal,
   });
 
+export const getResourceConnection = (projectId: string, resourceId: string, signal?: AbortSignal) =>
+  api<ConnectionDetails>(
+    `projects/${encodeURIComponent(projectId)}/resources/${encodeURIComponent(resourceId)}/connection`,
+    {
+      method: "POST",
+      body: "{}",
+      signal,
+    },
+  );
+
 export const renewResource = (
+  projectId: string,
   resourceId: string,
   expectedRevision: number,
   expiresAt: string,
   signal?: AbortSignal,
 ) =>
-  api<Resource>(`resources/${encodeURIComponent(resourceId)}/renew`, {
-    method: "POST",
-    body: JSON.stringify({ expected_revision: expectedRevision, expires_at: expiresAt }),
-    signal,
-  });
+  api<Resource>(
+    `projects/${encodeURIComponent(projectId)}/resources/${encodeURIComponent(resourceId)}/renew`,
+    {
+      method: "POST",
+      body: JSON.stringify({ expected_revision: expectedRevision, expires_at: expiresAt }),
+      signal,
+    },
+  );
 
-export const deleteResource = (resourceId: string) =>
-  api<AcceptedWork>(`resources/${encodeURIComponent(resourceId)}`, { method: "DELETE" });
+export const deleteResource = (projectId: string, resourceId: string) =>
+  api<AcceptedResourceOperation>(
+    `projects/${encodeURIComponent(projectId)}/resources/${encodeURIComponent(resourceId)}`,
+    { method: "DELETE" },
+  );

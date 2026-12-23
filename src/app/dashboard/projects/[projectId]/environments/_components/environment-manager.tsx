@@ -8,13 +8,28 @@ import { listProjectServices } from "@/lib/api/services";
 import type { ProjectService } from "@/lib/api/services";
 import { listCustomerServers } from "@/lib/api/infrastructure";
 import type { CustomerServer } from "@/lib/api/infrastructure";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, statusBadgeVariant } from "@/components/ui/status-badge";
+import {
+  environmentInstanceEventsUrl,
+  getEnvironmentInstance,
+  listEnvironmentInstances,
+  streamEnvironmentInstance,
+} from "@/lib/api/environments";
+import type { EnvironmentInstance } from "@/lib/api/environments";
+import { followEventStream } from "@/lib/api/events";
 
 export function EnvironmentManager() {
   const { project } = useWorkspace();
   const [services, setServices] = useState<ProjectService[]>([]);
   const [servers, setServers] = useState<CustomerServer[]>([]);
   const projectId = project?.project_id ?? "";
+  const [instanceState, setInstanceState] = useState<{
+    projectId: string;
+    items: EnvironmentInstance[];
+    error: string;
+  }>({ projectId: "", items: [], error: "" });
+  const instances = instanceState.projectId === projectId ? instanceState.items : [];
+  const instanceError = instanceState.projectId === projectId ? instanceState.error : "";
   const persistent =
     project?.environments.filter((environment) => environment.lifetime === "persistent") ?? [];
   const temporary = project?.environments.filter((environment) => environment.lifetime === "ephemeral") ?? [];
@@ -27,14 +42,61 @@ export function EnvironmentManager() {
       void Promise.allSettled([
         listProjectServices(project.project_id, controller.signal),
         listCustomerServers(project.organization_id, controller.signal),
-      ]).then(([serviceResult, serverResult]) => {
+        listEnvironmentInstances(project.project_id, null, controller.signal),
+      ]).then(([serviceResult, serverResult, instanceResult]) => {
         if (controller.signal.aborted) return;
         if (serviceResult.status === "fulfilled") setServices(serviceResult.value);
         if (serverResult.status === "fulfilled") setServers(serverResult.value);
+        setInstanceState({
+          projectId: project.project_id,
+          items: instanceResult.status === "fulfilled" ? instanceResult.value.items : [],
+          error:
+            instanceResult.status === "fulfilled"
+              ? ""
+              : "Preview environment status is temporarily unavailable.",
+        });
       });
     });
     return () => controller.abort();
   }, [project]);
+
+  const activeInstanceIds = instances
+    .filter((instance) => !["ready", "failed", "deleted"].includes(instance.status))
+    .map((instance) => instance.id)
+    .sort();
+  const activeInstanceKey = activeInstanceIds.join(",");
+  useEffect(() => {
+    if (!projectId || !activeInstanceKey) return;
+    const controller = new AbortController();
+    for (const instanceId of activeInstanceKey.split(",")) {
+      const eventsUrl = environmentInstanceEventsUrl(projectId, instanceId);
+      void followEventStream<EnvironmentInstance>({
+        signal: controller.signal,
+        connect: (onEvent, lastEventId, onOpen) =>
+          streamEnvironmentInstance(eventsUrl, controller.signal, onEvent, lastEventId, onOpen),
+        reconcile: (signal) => getEnvironmentInstance(projectId, instanceId, signal),
+        parseSnapshot: (event) => {
+          try {
+            return JSON.parse(event.data) as EnvironmentInstance;
+          } catch {
+            return null;
+          }
+        },
+        applySnapshot: (snapshot) => {
+          setInstanceState((current) =>
+            current.projectId !== projectId
+              ? current
+              : {
+                  ...current,
+                  items: current.items.map((instance) => (instance.id === snapshot.id ? snapshot : instance)),
+                },
+          );
+        },
+        isTerminal: (snapshot) => ["ready", "failed", "deleted"].includes(snapshot.status),
+      });
+    }
+    return () => controller.abort();
+  }, [projectId, activeInstanceKey]);
 
   function EnvironmentCard({ environment }: { environment: Environment }) {
     const isTemporary = environment.lifetime === "ephemeral";
@@ -203,6 +265,42 @@ export function EnvironmentManager() {
         ) : (
           <p className="m-0 text-xs text-ownlayer-muted">No temporary environments configured.</p>
         )}
+        {instanceError ? (
+          <p className="m-0 text-xs text-ownlayer-danger" role="status">
+            {instanceError}
+          </p>
+        ) : instances.length ? (
+          <div className="grid gap-2" aria-label="Temporary environment instances">
+            {instances.map((instance) => (
+              <article
+                className="grid grid-cols-[minmax(120px,1fr)_repeat(2,minmax(0,1fr))_minmax(120px,auto)] items-center gap-4 border-t border-ownlayer-border py-3 text-xs max-[680px]:grid-cols-1 max-[680px]:gap-1"
+                key={instance.id}
+              >
+                <strong className="font-medium">
+                  {instance.pull_request_number
+                    ? `Pull request #${instance.pull_request_number}`
+                    : "Preview environment"}
+                </strong>
+                <span className="text-ownlayer-muted">
+                  {instance.source_revision
+                    ? `Revision ${instance.source_revision.slice(0, 8)}`
+                    : "Preparing source"}
+                </span>
+                <span className="text-ownlayer-muted">
+                  Expires {new Date(instance.expires_at).toLocaleDateString()}
+                </span>
+                <StatusBadge
+                  className="justify-self-start !px-2 !py-1 !text-xs"
+                  indicator={false}
+                  variant="resource"
+                  status={statusBadgeVariant(instance.status)}
+                >
+                  {instance.status.replaceAll("_", " ")}
+                </StatusBadge>
+              </article>
+            ))}
+          </div>
+        ) : null}
       </section>
     </div>
   );

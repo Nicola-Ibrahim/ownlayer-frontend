@@ -83,7 +83,7 @@ export function ResourceDetail({ id }: { id: string }) {
     error: connectionError,
     reveal: revealConnectionById,
     close: closeConnection,
-  } = useResourceConnection(`${projectId}:${id}:${principal?.user_id ?? ""}`);
+  } = useResourceConnection(projectId, `${projectId}:${id}:${principal?.user_id ?? ""}`);
   const connection = connectionEntry?.details ?? null;
   const showDialog = !!connection || renewing || confirmingDelete;
 
@@ -97,7 +97,7 @@ export function ResourceDetail({ id }: { id: string }) {
       setLoading(true);
       setError("");
       try {
-        const result = await getResource(id, signal);
+        const result = await getResource(projectId, id, signal);
         if (current()) setData(result);
       } catch (cause) {
         if (current() && !isStaleRequest(cause))
@@ -114,7 +114,7 @@ export function ResourceDetail({ id }: { id: string }) {
         if (current()) setLoading(false);
       }
     },
-    [id, setData, setLoading, setError],
+    [id, projectId, setData, setLoading, setError],
   );
 
   useEffect(() => {

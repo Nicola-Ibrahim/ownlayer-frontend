@@ -1,4 +1,6 @@
 import { api } from "@/lib/api/client";
+import { streamServerOperationEvents as streamEvents } from "@/lib/api/events";
+import type { OperationEvent } from "@/lib/api/events";
 
 export type ServerInspection = {
   address: string;
@@ -36,10 +38,27 @@ export type ServerOperation = {
   created_at: string;
   completed_at: string | null;
   error_code: string | null;
+  status_url?: string;
+  events_url?: string;
 };
 
 const organizationPath = (organizationId: string) =>
   `organizations/${encodeURIComponent(organizationId)}/servers`;
+
+export const serverOperationEventsUrl = (
+  organizationId: string,
+  serverId: string,
+  kind: "verification" | "configuration",
+  operationId: string,
+) =>
+  `/api/v1/organizations/${encodeURIComponent(organizationId)}/servers/${encodeURIComponent(serverId)}/${kind}/events?operation_id=${encodeURIComponent(operationId)}`;
+
+export const streamServerOperation = (
+  eventsUrl: string,
+  signal: AbortSignal,
+  onEvent: (event: OperationEvent) => void,
+  lastEventId?: string,
+) => streamEvents(eventsUrl, signal, onEvent, lastEventId);
 
 export const listCustomerServers = (organizationId: string, signal?: AbortSignal) =>
   api<CustomerServer[]>(organizationPath(organizationId), { signal });
@@ -63,7 +82,7 @@ export const registerCustomerServer = (
   });
 
 export const requestServerVerification = (organizationId: string, serverId: string) =>
-  api<ServerOperation>(`${organizationPath(organizationId)}/${encodeURIComponent(serverId)}/verify`, {
+  api<ServerOperation>(`${organizationPath(organizationId)}/${encodeURIComponent(serverId)}/verification`, {
     method: "POST",
   });
 
@@ -73,7 +92,7 @@ export const getServerVerification = (organizationId: string, serverId: string, 
   });
 
 export const requestServerConfiguration = (organizationId: string, serverId: string) =>
-  api<ServerOperation>(`${organizationPath(organizationId)}/${encodeURIComponent(serverId)}/configure`, {
+  api<ServerOperation>(`${organizationPath(organizationId)}/${encodeURIComponent(serverId)}/configuration`, {
     method: "POST",
   });
 
