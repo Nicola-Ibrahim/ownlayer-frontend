@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
@@ -65,18 +67,21 @@ export function ProjectAccess({ children }: { children: React.ReactNode }) {
 
   if (checking || transitioning) {
     return (
-      <div className="center-screen">
+      <div className="grid min-w-0 min-h-screen content-center justify-items-center gap-[18px] p-6 text-center">
         <p role="status">Verifying project access…</p>
       </div>
     );
   }
   if (failure)
     return (
-      <div className="content-wrap">
-        <section className="panel">
+      <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
           <h1>Project unavailable</h1>
           <p role="alert">{failure}</p>
-          <button className="secondary-button" onClick={() => router.replace("/dashboard/projects")}>
+          <button
+            className={buttonClassName("secondary")}
+            onClick={() => router.replace("/dashboard/projects")}
+          >
             Back to projects
           </button>
         </section>
@@ -84,11 +89,14 @@ export function ProjectAccess({ children }: { children: React.ReactNode }) {
     );
   if (project?.project_id !== projectId) {
     return (
-      <div className="content-wrap">
-        <section className="panel">
+      <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
           <h1>Project selection failed</h1>
           <p role="alert">{error || "Could not switch to this project."}</p>
-          <button className="secondary-button" onClick={() => router.replace("/dashboard/projects")}>
+          <button
+            className={buttonClassName("secondary")}
+            onClick={() => router.replace("/dashboard/projects")}
+          >
             Back to projects
           </button>
         </section>
@@ -98,7 +106,7 @@ export function ProjectAccess({ children }: { children: React.ReactNode }) {
   return (
     <>
       {warning && (
-        <p className="alert" role="status">
+        <p className={alertClassName("neutral")} role="status">
           {warning}
         </p>
       )}

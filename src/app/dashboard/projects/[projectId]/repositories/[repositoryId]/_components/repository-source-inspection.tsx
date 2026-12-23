@@ -1,3 +1,6 @@
+import { alertClassName, noticeClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
+import { requestFormClassName } from "@/components/ui/form-layout";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import type { ProjectRepository } from "@/lib/api/contracts";
@@ -35,8 +38,8 @@ export function RepositorySourceInspection({
   const inspection = preparation?.inspection;
   const pending = preparation?.status === "pending" || preparation?.status === "running";
   return (
-    <div className="grid grid-cols-[minmax(0,2.045fr)_minmax(250px,1fr)] items-start gap-6 max-[1100px]:grid-cols-1">
-      <section className="panel min-w-0 p-6">
+    <div className="grid min-w-0 grid-cols-[minmax(0,2.045fr)_minmax(250px,1fr)] items-start gap-6 max-[1100px]:grid-cols-1">
+      <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none min-w-0 p-6">
         <header className="mb-0 flex flex-col items-start gap-1.5">
           <div>
             <h2>Detected configuration</h2>
@@ -49,14 +52,14 @@ export function RepositorySourceInspection({
           </span>
         )}
         {preparationError && (
-          <p className="alert error" role="alert">
+          <p className={alertClassName("error")} role="alert">
             {preparationError}
           </p>
         )}
         {preparationLoading && !preparation && <p role="status">Loading source inspection…</p>}
         {inspection ? (
           <>
-            <dl className="my-4 grid grid-cols-2 gap-4 max-[460px]:grid-cols-1 [&>div]:min-h-20 [&>div]:min-w-0 [&>div]:rounded-xl [&>div]:border [&>div]:border-ownlayer-border [&>div]:bg-ownlayer-surface-subtle [&>div]:p-[14px] [&_dt]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:mt-1.5 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-sm">
+            <dl className="my-4 grid min-w-0 grid-cols-2 gap-4 max-[460px]:grid-cols-1 [&>div]:min-h-20 [&>div]:min-w-0 [&>div]:rounded-xl [&>div]:border [&>div]:border-ownlayer-border [&>div]:bg-ownlayer-surface-subtle [&>div]:p-[14px] [&_dt]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:mt-1.5 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-sm">
               <div>
                 <dt>Repository</dt>
                 <dd>{repository.slug}</dd>
@@ -89,7 +92,7 @@ export function RepositorySourceInspection({
               </div>
             </dl>
             {inspection.warnings.length ? (
-              <div className="notice">
+              <div className={noticeClassName()}>
                 <strong>Inspection warnings</strong>
                 <ul>
                   {inspection.warnings.map((warning) => (
@@ -107,13 +110,13 @@ export function RepositorySourceInspection({
             )}
             <div className="flex flex-wrap gap-2 max-[700px]:grid max-[700px]:grid-cols-1">
               <Link
-                className="primary-button h-11 w-[198px] max-[700px]:w-[min(198px,100%)]"
+                className={buttonClassName("primary", "h-11 w-[198px] max-[700px]:w-[min(198px,100%)]")}
                 href={`/dashboard/projects/${projectId}/services`}
               >
                 Configure service
               </Link>
               <button
-                className="secondary-button h-11 w-[132px] max-[700px]:w-full"
+                className={buttonClassName("secondary", "h-11 w-[132px] max-[700px]:w-full")}
                 disabled={preparationLoading || pending}
                 onClick={onInspect}
               >
@@ -211,7 +214,7 @@ function SourceRevisionForm({
   buttonLabel: string;
 }) {
   return (
-    <form className="request-form" onSubmit={onSubmit}>
+    <form className={requestFormClassName()} onSubmit={onSubmit}>
       {showIntro && (
         <p>
           Inspect a revision for frameworks, manifests, Dockerfiles and delivery configuration. Source files
@@ -247,7 +250,7 @@ function SourceRevisionForm({
         />
       </label>
       <button
-        className={variant === "primary" ? "primary-button" : "secondary-button"}
+        className={variant === "primary" ? buttonClassName("primary") : buttonClassName("secondary")}
         disabled={preparationLoading || pending}
       >
         {preparationLoading ? "Inspecting…" : buttonLabel}

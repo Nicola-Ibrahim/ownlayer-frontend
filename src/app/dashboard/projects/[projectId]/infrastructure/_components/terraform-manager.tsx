@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, isStaleRequest } from "@/lib/api/client";
 import type { EventFollower } from "../../delivery/_components/use-event-followers";
@@ -17,7 +18,6 @@ import {
 import type { TerraformRun, TerraformStack, VerifiedAwsConnection } from "@/lib/api/terraform";
 import { useWorkspace } from "@/providers/workspace-provider";
 import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import styles from "./terraform-manager.module.css";
 import { formatTerraformDate, isActiveTerraformRun, terraformRunLabel } from "./terraform-presentation";
 import { TerraformStackList } from "./terraform-stack-list";
 import { TerraformConnectionForm } from "./terraform-connection-form";
@@ -216,7 +216,7 @@ export function TerraformManager({
   if (featureState === "disabled") {
     return (
       <section
-        className="grid content-start gap-[14px] rounded-lg border border-ownlayer-border bg-ownlayer-surface p-6 max-[560px]:p-4 [&>p]:m-0 [&>p]:text-[13px] [&>p]:leading-[18px] [&>p]:text-ownlayer-muted"
+        className="grid min-w-0 content-start gap-[14px] rounded-lg border border-ownlayer-border bg-ownlayer-surface p-6 max-[560px]:p-4 [&>p]:m-0 [&>p]:text-[13px] [&>p]:leading-[18px] [&>p]:text-ownlayer-muted"
         aria-labelledby="terraform-heading"
       >
         <header className="flex items-center justify-between gap-3">
@@ -237,7 +237,7 @@ export function TerraformManager({
   if (!isFocused) {
     return (
       <section
-        className="grid content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[560px]:p-4 [&>p]:m-0 [&>p]:text-[13px] [&>p]:leading-[1.35] [&>p]:text-ownlayer-muted"
+        className="grid min-w-0 content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[560px]:p-4 [&>p]:m-0 [&>p]:text-[13px] [&>p]:leading-[1.35] [&>p]:text-ownlayer-muted"
         aria-labelledby="terraform-heading"
       >
         <header>
@@ -250,24 +250,24 @@ export function TerraformManager({
           Optional
         </span>
         {featureState === "error" ? (
-          <div className="grid justify-items-start gap-2">
+          <div className="grid min-w-0 justify-items-start gap-2">
             <p className="m-0 text-xs text-ownlayer-danger" role="alert">
               {error || "AWS infrastructure is unavailable."}
             </p>
-            <button className="secondary-button" type="button" onClick={() => void refresh()}>
+            <button className={buttonClassName("secondary")} type="button" onClick={() => void refresh()}>
               Retry
             </button>
           </div>
         ) : (
           <button
-            className="secondary-button h-11 w-[196px] justify-self-start"
+            className={buttonClassName("secondary", "h-11 w-[196px] justify-self-start")}
             type="button"
             onClick={() => onFocusChange(true)}
           >
             Open AWS Terraform
           </button>
         )}
-        <div className="grid w-[min(304px,calc(100%+2px))] gap-1.5 rounded-lg bg-ownlayer-info-subtle p-[14px] text-[13px] leading-[18px] text-ownlayer-text">
+        <div className="grid min-w-0 w-[min(304px,calc(100%+2px))] gap-1.5 rounded-lg bg-ownlayer-info-subtle p-[14px] text-[13px] leading-[18px] text-ownlayer-text">
           <strong className="text-ownlayer-info">Feature availability</strong>
           <p className="m-0 text-ownlayer-muted">
             Show these controls only if AWS/Terraform is enabled for this deployment.
@@ -298,7 +298,7 @@ export function TerraformManager({
   const planReviewOpen = latestRun?.status === "planned";
 
   return (
-    <section className="grid gap-[18px]" aria-labelledby="terraform-heading">
+    <section className="grid min-w-0 gap-[18px]" aria-labelledby="terraform-heading">
       {confirmationDialog}
       <header className="flex min-h-[71px] items-start justify-between gap-[14px] max-[560px]:flex-col">
         <div className="max-w-[700px]">
@@ -323,21 +323,25 @@ export function TerraformManager({
         {step > 2 && (
           <div className="flex flex-wrap justify-end gap-2 max-[560px]:justify-start">
             <button
-              className="secondary-button"
+              className={buttonClassName("secondary")}
               type="button"
               onClick={() => void refresh()}
               disabled={loading}
             >
               Refresh
             </button>
-            <button className="secondary-button" type="button" onClick={() => onFocusChange(false)}>
+            <button
+              className={buttonClassName("secondary")}
+              type="button"
+              onClick={() => onFocusChange(false)}
+            >
               Back to infrastructure
             </button>
           </div>
         )}
       </header>
       <ol
-        className="m-0 grid h-[62px] list-none grid-cols-4 gap-3 p-0 max-[900px]:h-auto max-[900px]:grid-cols-2 max-[560px]:grid-cols-1"
+        className="m-0 grid min-w-0 h-[62px] list-none grid-cols-4 gap-3 p-0 max-[900px]:h-auto max-[900px]:grid-cols-2 max-[560px]:grid-cols-1"
         aria-label="AWS Terraform setup progress"
       >
         {["Verify account", "Register stack", "Review plan", "Apply"].map((label, index) => (
@@ -347,11 +351,11 @@ export function TerraformManager({
             className={`flex h-[62px] min-w-0 items-center gap-[10px] rounded-[9px] border border-ownlayer-border px-3 ${step === index + 1 ? "bg-ownlayer-selection" : "bg-ownlayer-surface"}`}
           >
             <span
-              className={`grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-semibold ${step > index + 1 ? "bg-ownlayer-success-subtle text-ownlayer-success" : step === index + 1 ? "bg-ownlayer-success-subtle text-ownlayer-success" : "bg-ownlayer-surface-hover text-ownlayer-muted"}`}
+              className={`grid min-w-0 size-8 shrink-0 place-items-center rounded-full text-[14px] font-semibold ${step > index + 1 ? "bg-ownlayer-success-subtle text-ownlayer-success" : step === index + 1 ? "bg-ownlayer-success-subtle text-ownlayer-success" : "bg-ownlayer-surface-hover text-ownlayer-muted"}`}
             >
               {step > index + 1 ? "✓" : index + 1}
             </span>
-            <span className="grid gap-0.5">
+            <span className="grid min-w-0 gap-0.5">
               <span className="text-[13px] font-semibold leading-[1.35]">{label}</span>
               <span className="text-[12px] leading-[1.35] text-ownlayer-muted">
                 {step === index + 1 ? "Current" : step > index + 1 ? "Complete" : "Upcoming"}
@@ -370,7 +374,7 @@ export function TerraformManager({
       )}
       {featureState === "error" && !error && <p role="alert">AWS infrastructure is unavailable.</p>}
       {canManage ? (
-        <div className="mt-[6px] grid grid-cols-[minmax(0,720fr)_minmax(0,352fr)] items-start gap-6 max-[900px]:grid-cols-1">
+        <div className="mt-[6px] grid min-w-0 grid-cols-[minmax(0,720fr)_minmax(0,352fr)] items-start gap-6 max-[900px]:grid-cols-1">
           {(!stacks.length || addingStack) && (!connection || showConnectStep) && (
             <TerraformConnectionForm
               organizationId={organizationId}
@@ -414,7 +418,7 @@ export function TerraformManager({
             />
           )}
           {selectedStack && !addingStack && !latestRun && (
-            <article className="grid content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
+            <article className="grid min-w-0 content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
               <div>
                 <h2 className="mb-1 text-[18px] font-semibold leading-[1.35]">Registered stack</h2>
                 <p className="mb-0 text-[13px] leading-[1.35] text-ownlayer-muted">
@@ -427,7 +431,7 @@ export function TerraformManager({
                   • Registered
                 </span>
               </div>
-              <dl className="m-0 grid gap-2 [&>div]:grid [&>div]:grid-cols-[180px_minmax(0,1fr)] [&>div]:gap-3 [&_dt]:text-[13px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:text-[14px] [&_dd]:font-medium">
+              <dl className="m-0 grid min-w-0 gap-2 [&>div]:grid [&>div]:grid-cols-[180px_minmax(0,1fr)] [&>div]:gap-3 [&_dt]:text-[13px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:text-[14px] [&_dd]:font-medium">
                 <div>
                   <dt>Stack</dt>
                   <dd>{selectedStack.name}</dd>
@@ -451,7 +455,7 @@ export function TerraformManager({
               </div>
               <div className="flex flex-wrap gap-3">
                 <button
-                  className="primary-button h-11 w-[176px]"
+                  className={buttonClassName("primary", "h-11 w-[176px]")}
                   type="button"
                   onClick={() => void createPlan(selectedStack)}
                   disabled={busy || selectedStack.status === "applying"}
@@ -459,7 +463,7 @@ export function TerraformManager({
                   {busy ? "Creating…" : "Create plan"}
                 </button>
                 <button
-                  className="secondary-button h-11 w-[104px]"
+                  className={buttonClassName("secondary", "h-11 w-[104px]")}
                   type="button"
                   onClick={() => setAddingStack(true)}
                 >
@@ -505,10 +509,10 @@ export function TerraformManager({
             step !== 4 &&
             latestRun &&
             (!planReviewOpen || !latestRun.plan_digest) && (
-              <article className={`panel ${styles.stageCard}`}>
-                <div className={styles.stackHeading}>
+              <article className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none grid gap-3.5 p-[18px]">
+                <div className="flex items-start justify-between gap-3.5 max-[560px]:flex-col">
                   <div>
-                    <div className="eyebrow">
+                    <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
                       {latestRun?.status === "planned"
                         ? "PLAN READY FOR REVIEW"
                         : latestRun
@@ -521,13 +525,15 @@ export function TerraformManager({
                     </p>
                     <p>
                       Stack status:{" "}
-                      <span className={styles.status}>{selectedStack.status.replaceAll("_", " ")}</span>
+                      <span className="font-mono text-ownlayer-info">
+                        {selectedStack.status.replaceAll("_", " ")}
+                      </span>
                     </p>
                   </div>
-                  <div className={styles.actions}>
+                  <div className="flex flex-wrap justify-end gap-2 max-[560px]:justify-start">
                     {!latestRun && (
                       <button
-                        className="primary-button"
+                        className={buttonClassName("primary")}
                         type="button"
                         onClick={() => void createPlan(selectedStack)}
                         disabled={busy || selectedStack.status === "applying"}
@@ -537,7 +543,7 @@ export function TerraformManager({
                     )}
                     {selectedStack.status !== "disconnected" && (
                       <button
-                        className="secondary-button"
+                        className={buttonClassName("secondary")}
                         type="button"
                         onClick={() => void disconnectStack(selectedStack)}
                         disabled={
@@ -552,8 +558,11 @@ export function TerraformManager({
                   </div>
                 </div>
                 {latestRun ? (
-                  <section className={styles.run} aria-label={`Terraform run ${latestRun.run_id}`}>
-                    <div className={styles.runHeading}>
+                  <section
+                    className="grid min-w-0 gap-2 rounded-md border border-ownlayer-border bg-ownlayer-surface p-3"
+                    aria-label={`Terraform run ${latestRun.run_id}`}
+                  >
+                    <div className="flex items-start justify-between gap-3.5">
                       <strong>{terraformRunLabel(latestRun.status)}</strong>
                       <time dateTime={latestRun.updated_at}>{formatTerraformDate(latestRun.updated_at)}</time>
                     </div>
@@ -561,19 +570,19 @@ export function TerraformManager({
                       <p role="status">Result: {latestRun.error_code.replaceAll("_", " ")}</p>
                     )}
                     {latestRun.plan_summary && (
-                      <ul className={styles.planSummary}>
+                      <ul className="m-0 grid min-w-0 gap-1.5 wrap-anywhere pl-[18px] font-mono text-[10px] text-ownlayer-muted">
                         {latestRun.plan_summary.map((line, index) => (
                           <li key={`${latestRun.run_id}-${index}`}>{line}</li>
                         ))}
                       </ul>
                     )}
                     {latestRun.plan_digest && (
-                      <p className={styles.digest}>
+                      <p className="m-0 wrap-anywhere">
                         Plan digest <code>{latestRun.plan_digest}</code>
                       </p>
                     )}
                     {latestRun.status === "planned" && latestRun.plan_digest && (
-                      <div className={styles.approval}>
+                      <div className="grid min-w-0 gap-2.5 border-t border-ownlayer-border pt-2.5">
                         <label>
                           <input
                             type="checkbox"
@@ -588,7 +597,7 @@ export function TerraformManager({
                           I acknowledge that AWS charges will apply. No price estimate is available.
                         </label>
                         <button
-                          className="primary-button"
+                          className={buttonClassName("primary")}
                           type="button"
                           disabled={busy || !costAcknowledgements[latestRun.run_id]}
                           onClick={() => void approvePlan(selectedStack, latestRun)}

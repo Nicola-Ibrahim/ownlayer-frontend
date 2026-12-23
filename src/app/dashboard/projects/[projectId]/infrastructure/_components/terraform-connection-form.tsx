@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { connectAwsAccount } from "@/lib/api/terraform";
 import type { VerifiedAwsConnection } from "@/lib/api/terraform";
@@ -72,7 +73,11 @@ export function TerraformConnectionForm({
       onSubmit={submit}
     >
       <div>
-        {step !== 1 && <div className="eyebrow">1 / VERIFY ACCOUNT</div>}
+        {step !== 1 && (
+          <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+            1 / VERIFY ACCOUNT
+          </div>
+        )}
         <h3 className={step === 1 ? "mb-0 text-[18px] font-semibold leading-[1.35]" : ""}>
           {step === 1 ? "Customer AWS account" : "Connect an AWS role"}
         </h3>
@@ -83,7 +88,9 @@ export function TerraformConnectionForm({
         </p>
       </div>
       <label
-        className={step === 1 ? "col-span-full grid gap-[6px] text-[13px] font-medium leading-[1.35]" : ""}
+        className={
+          step === 1 ? "col-span-full grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]" : ""
+        }
       >
         IAM role ARN
         <input
@@ -100,7 +107,7 @@ export function TerraformConnectionForm({
         />
       </label>
       {step === 1 ? (
-        <div className="col-span-full grid grid-cols-2 gap-4 max-[600px]:grid-cols-1">
+        <div className="col-span-full grid min-w-0 grid-cols-2 gap-4 max-[600px]:grid-cols-1">
           <label className="grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]">
             External ID
             <input
@@ -156,7 +163,9 @@ export function TerraformConnectionForm({
         </>
       )}
       <label
-        className={step === 1 ? "col-span-full grid gap-[6px] text-[13px] font-medium leading-[1.35]" : ""}
+        className={
+          step === 1 ? "col-span-full grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]" : ""
+        }
       >
         Customer S3 state bucket
         <input
@@ -178,7 +187,9 @@ export function TerraformConnectionForm({
         )}
       </label>
       <label
-        className={step === 1 ? "col-span-full grid gap-[6px] text-[13px] font-medium leading-[1.35]" : ""}
+        className={
+          step === 1 ? "col-span-full grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]" : ""
+        }
       >
         State key prefix
         <input
@@ -199,13 +210,13 @@ export function TerraformConnectionForm({
         }
       >
         <button
-          className={step === 1 ? "primary-button h-11 w-[224px]" : "primary-button"}
+          className={step === 1 ? buttonClassName("primary", "h-11 w-[224px]") : buttonClassName("primary")}
           disabled={busy || !roleArn || externalId.length < 16 || !region || !stateBucket || !statePrefix}
         >
           {busy ? "Verifying…" : "Verify AWS connection"}
         </button>
         {step === 1 && (
-          <button className="secondary-button h-11 w-[100px]" type="button" onClick={onCancel}>
+          <button className={buttonClassName("secondary", "h-11 w-[100px]")} type="button" onClick={onCancel}>
             Cancel
           </button>
         )}

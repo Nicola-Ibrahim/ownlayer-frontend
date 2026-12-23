@@ -34,7 +34,7 @@ export function ResourceCard({
 
   return (
     <article className="grid min-w-0 gap-1.5 rounded-lg border border-ownlayer-border bg-ownlayer-background p-3">
-      <div className="grid items-start gap-1.5">
+      <div className="grid min-w-0 items-start gap-1.5">
         <div className="min-w-0">
           <Link href={resourceUrl}>
             <strong className="break-words text-xs font-medium text-ownlayer-text">
@@ -58,7 +58,9 @@ export function ResourceCard({
         {formatRemaining(resource.expires_at, now)}
       </p>
       {operation && (
-        <div className={`operation-line operation-${operation.status}`}>
+        <div
+          className={`operation-${operation.status} mb-[9px] rounded-[5px] border border-ownlayer-border bg-[color-mix(in_srgb,var(--color-border)_50%,var(--color-surface))] px-[11px] py-[9px] text-[11px] text-ownlayer-muted wrap-anywhere`}
+        >
           Operation {operation.action} · {operation.status}
           {operation.error_code ? ` · ${operation.error_code}` : ""} · attempt {operation.attempts} · updates{" "}
           {streamState ?? "not connected"}
@@ -70,7 +72,10 @@ export function ResourceCard({
         </div>
       )}
       {resource.failure_code && (
-        <div className="failure-line" role="status">
+        <div
+          className="mb-[9px] rounded-[5px] border border-ownlayer-border bg-ownlayer-danger-subtle px-[11px] py-[9px] text-[11px] text-ownlayer-danger wrap-anywhere"
+          role="status"
+        >
           Provisioning or cleanup needs attention · {resource.failure_code}. The resource remains tracked.
         </div>
       )}

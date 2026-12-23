@@ -21,11 +21,28 @@ export function statusBadgeVariant(status: string) {
 export function StatusBadge(props: StatusBadgeProps) {
   if (props.variant === "resource") {
     const normalizedStatus = props.status.toLowerCase();
+    const variant = statusBadgeVariant(props.status);
+    const badgeColor = {
+      succeeded: "bg-ownlayer-success-subtle text-ownlayer-success",
+      failed: "bg-ownlayer-danger-subtle text-ownlayer-danger",
+      running: "bg-ownlayer-info-subtle text-ownlayer-info",
+      approval_required: "bg-ownlayer-warning-subtle text-ownlayer-warning",
+      pending: "bg-ownlayer-surface-subtle text-ownlayer-muted",
+    }[variant];
+    const iconClassName =
+      variant === "running"
+        ? "border border-current border-r-transparent bg-transparent motion-reduce:animate-none"
+        : "bg-current";
     return (
       <span
-        className={`status status-${normalizedStatus} ${props.indicator === false ? "status-no-icon" : ""} ${props.className ?? ""}`}
+        className={`status status-${normalizedStatus} inline-flex items-center gap-2 whitespace-nowrap rounded-[5px] border border-transparent px-2 py-1 text-xs font-medium capitalize ${badgeColor} ${props.className ?? ""}`}
       >
-        {props.indicator === false ? null : <span className="status-icon" aria-hidden="true" />}
+        {props.indicator === false ? null : (
+          <span
+            className={`inline-grid h-[6px] w-[6px] flex-[0_0_6px] place-items-center rounded-full ${iconClassName} ${variant === "running" ? "animate-[spin_900ms_linear_infinite]" : ""}`}
+            aria-hidden="true"
+          />
+        )}
         {props.children}
       </span>
     );

@@ -1,5 +1,7 @@
 "use client";
-import "./resource-presentation.css";
+
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import { ConnectionDialog } from "./connection-dialog";
 import { DeleteResourceDialog } from "./delete-resource-dialog";
 import { LeaseDialog } from "./lease-dialog";
@@ -268,8 +270,8 @@ export function ResourceDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="content-wrap resource-route grid max-w-[1050px] gap-4 [container-type:inline-size]">
-      <header className="page-heading mb-0 [&>div>h1]:mb-[7px] [&>div>h1]:[overflow-wrap:anywhere] [&>div>p]:text-[13px] [&>div>p]:leading-[19px] [&>div>p_a]:text-ownlayer-muted [&>div>p_a]:no-underline">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid max-w-[1050px] gap-4 [container-type:inline-size]">
+      <header className="flex items-start justify-between gap-[18px] max-[740px]:flex-wrap [&>div>h1]:mb-[7px] [&>div>h1]:text-[29px] [&>div>h1]:font-semibold [&>div>h1]:leading-[35px] [&>div>p]:m-0 [&>div>p]:max-w-[660px] [&>div>p]:text-[13px] [&>div>p]:text-ownlayer-muted mb-0 [&>div>h1]:mb-[7px] [&>div>h1]:[overflow-wrap:anywhere] [&>div>p]:text-[13px] [&>div>p]:leading-[19px] [&>div>p_a]:text-ownlayer-muted [&>div>p_a]:no-underline">
         <div>
           <h1>{data?.display_name ?? "Resource details"}</h1>
           <p>
@@ -277,36 +279,36 @@ export function ResourceDetail({ id }: { id: string }) {
             {data ? ` / ${data.display_name}` : ""}
           </p>
         </div>
-        <Link className="secondary-button" href={`/dashboard/projects/${projectId}/resources`}>
+        <Link className={buttonClassName("secondary")} href={`/dashboard/projects/${projectId}/resources`}>
           Back to resources
         </Link>
       </header>
       {(error || connectionError) && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error || connectionError}
-          <button className="secondary-button" onClick={() => setAttempt((value) => value + 1)}>
+          <button className={buttonClassName("secondary")} onClick={() => setAttempt((value) => value + 1)}>
             Retry
           </button>
         </p>
       )}
       {notice && (
-        <p className="alert success" role="status">
+        <p className={alertClassName("success")} role="status">
           {notice}
         </p>
       )}
       {loading ? (
         <p role="status">Loading resource…</p>
       ) : error && !data ? (
-        <section className="panel">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
           <p role="alert">{error}</p>
-          <button className="secondary-button" onClick={() => setAttempt((value) => value + 1)}>
+          <button className={buttonClassName("secondary")} onClick={() => setAttempt((value) => value + 1)}>
             Retry
           </button>
         </section>
       ) : (
         data && (
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[1100px]:grid-cols-1">
-            <section className="panel m-0 grid min-w-0 gap-4 p-6 max-[680px]:p-4">
+          <div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[1100px]:grid-cols-1">
+            <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 grid min-w-0 gap-4 p-6 max-[680px]:p-4">
               <div className="flex items-center justify-between gap-4 border-b border-ownlayer-border pb-4 max-[500px]:items-start max-[500px]:flex-col">
                 <div>
                   <h2 className="m-0 break-words text-[17px] leading-[22px]">{data.display_name}</h2>
@@ -322,7 +324,7 @@ export function ResourceDetail({ id }: { id: string }) {
               </div>
               {resourceOption && (
                 <div
-                  className="grid grid-cols-3 gap-2 border-b border-ownlayer-border py-4 max-[420px]:grid-cols-1"
+                  className="grid min-w-0 grid-cols-3 gap-2 border-b border-ownlayer-border py-4 max-[420px]:grid-cols-1"
                   aria-label="Resource capacity"
                 >
                   <div className="grid min-h-14 min-w-0 content-center gap-[5px] rounded-lg border border-ownlayer-border bg-ownlayer-subtle p-[10px]">
@@ -346,11 +348,11 @@ export function ResourceDetail({ id }: { id: string }) {
                 </div>
               )}
               {data.status === "ready" ? (
-                <section className="grid gap-3" aria-labelledby="resource-information-title">
+                <section className="grid min-w-0 gap-3" aria-labelledby="resource-information-title">
                   <h2 className="m-0 text-[15px] leading-[22px]" id="resource-information-title">
                     Resource information
                   </h2>
-                  <dl className="m-0 grid grid-cols-1 gap-0 border-b border-ownlayer-border pb-4 text-xs [&>div]:grid [&>div]:grid-cols-[minmax(0,110px)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:py-[7px] [&_dt]:text-[11px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words">
+                  <dl className="m-0 grid min-w-0 grid-cols-1 gap-0 border-b border-ownlayer-border pb-4 text-xs [&>div]:grid [&>div]:grid-cols-[minmax(0,110px)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:py-[7px] [&_dt]:text-[11px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words">
                     <div>
                       <dt>Environment</dt>
                       <dd>
@@ -375,7 +377,7 @@ export function ResourceDetail({ id }: { id: string }) {
                   </dl>
                 </section>
               ) : (
-                <section className="grid gap-3 pt-4" aria-labelledby="resource-progress-title">
+                <section className="grid min-w-0 gap-3 pt-4" aria-labelledby="resource-progress-title">
                   <header className="flex items-center justify-between gap-3 max-[500px]:items-start max-[500px]:flex-col">
                     <div>
                       <h2 className="m-0 text-[17px] leading-[22px]" id="resource-progress-title">
@@ -390,7 +392,7 @@ export function ResourceDetail({ id }: { id: string }) {
                     </StatusBadge>
                   </header>
                   {operation ? (
-                    <div className="grid gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-subtle p-[14px]">
+                    <div className="grid min-w-0 gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-subtle p-[14px]">
                       <div className="flex items-center justify-between gap-2.5 text-[13px]">
                         <strong>
                           {operation.action === "provision" ? "Provision resource" : operation.action}
@@ -399,7 +401,7 @@ export function ResourceDetail({ id }: { id: string }) {
                           {String(operation.status ?? resourceStatus)}
                         </StatusBadge>
                       </div>
-                      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs [&_dt]:mb-1 [&_dt]:text-[10px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words">
+                      <dl className="m-0 grid min-w-0 grid-cols-2 gap-x-4 gap-y-2.5 text-xs [&_dt]:mb-1 [&_dt]:text-[10px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words">
                         <div>
                           <dt>Operation ID</dt>
                           <dd className="mono">{operation.id.slice(0, 8)}</dd>
@@ -427,7 +429,10 @@ export function ResourceDetail({ id }: { id: string }) {
                   ) : operationLoading ? (
                     <p role="status">Checking for an operation snapshot…</p>
                   ) : operationError ? (
-                    <p className="failure-line" role="alert">
+                    <p
+                      className="mb-[9px] rounded-[5px] border border-ownlayer-border bg-ownlayer-danger-subtle px-[11px] py-[9px] text-[11px] text-ownlayer-danger wrap-anywhere"
+                      role="alert"
+                    >
                       {operationError}
                     </p>
                   ) : (
@@ -439,7 +444,7 @@ export function ResourceDetail({ id }: { id: string }) {
               )}
               {operation && data.status !== "ready" && (
                 <p
-                  className="m-0 grid gap-1 rounded-lg bg-ownlayer-info-subtle p-3 text-xs font-medium text-ownlayer-info"
+                  className="m-0 grid min-w-0 gap-1 rounded-lg bg-ownlayer-info-subtle p-3 text-xs font-medium text-ownlayer-info"
                   role="status"
                 >
                   {terminal.has(operation.status) ? "Operation complete" : "Operation accepted"}
@@ -449,7 +454,10 @@ export function ResourceDetail({ id }: { id: string }) {
                 </p>
               )}
               {data.failure_code && (
-                <p className="failure-line" role="status">
+                <p
+                  className="mb-[9px] rounded-[5px] border border-ownlayer-border bg-ownlayer-danger-subtle px-[11px] py-[9px] text-[11px] text-ownlayer-danger wrap-anywhere"
+                  role="status"
+                >
                   Resource needs attention · {data.failure_code}
                 </p>
               )}
@@ -463,21 +471,21 @@ export function ResourceDetail({ id }: { id: string }) {
                   </h2>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
-                      className="primary-button"
+                      className={buttonClassName("primary")}
                       disabled={busy || connectionLoading || data.status !== "ready"}
                       onClick={() => void revealConnection()}
                     >
                       Connect
                     </button>
                     <button
-                      className="secondary-button"
+                      className={buttonClassName("secondary")}
                       disabled={busy || connectionLoading || data.status !== "ready"}
                       onClick={() => void openRenew()}
                     >
                       Extend lease
                     </button>
                     <button
-                      className="secondary-button delete-action"
+                      className={buttonClassName("secondary", "delete-action")}
                       disabled={busy || data.status === "deleting"}
                       onClick={() => setConfirmingDelete(true)}
                     >
@@ -492,27 +500,30 @@ export function ResourceDetail({ id }: { id: string }) {
               )}
               {operation && !terminal.has(operation.status) && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button className="secondary-button" onClick={refreshOperation}>
+                  <button className={buttonClassName("secondary")} onClick={refreshOperation}>
                     Refresh status
                   </button>
-                  <Link className="secondary-button" href={`/dashboard/projects/${projectId}/resources`}>
+                  <Link
+                    className={buttonClassName("secondary")}
+                    href={`/dashboard/projects/${projectId}/resources`}
+                  >
                     Back to resources
                   </Link>
                 </div>
               )}
               {streamState === "unavailable" && operation && !terminal.has(operation.status) && (
-                <button className="secondary-button" onClick={retryStream}>
+                <button className={buttonClassName("secondary")} onClick={retryStream}>
                   Retry operation updates
                 </button>
               )}
             </section>
             <aside className="grid min-w-0 content-start gap-4">
-              <section className="panel m-0 min-w-0 p-6 max-[680px]:p-4">
+              <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 min-w-0 p-6 max-[680px]:p-4">
                 <h2 className="m-0 text-[17px] leading-[22px]">Lease and lifecycle</h2>
                 <p className="my-2 mb-[14px] text-[11px] leading-4 text-ownlayer-muted">
                   Credentials are requested only when you open the connection dialog.
                 </p>
-                <dl className="m-0 grid grid-cols-1 gap-0 [&>div+div]:border-t [&>div+div]:border-ownlayer-border [&>div+div]:pt-[10px] [&>div+div]:mt-[10px]">
+                <dl className="m-0 grid min-w-0 grid-cols-1 gap-0 [&>div+div]:border-t [&>div+div]:border-ownlayer-border [&>div+div]:pt-[10px] [&>div+div]:mt-[10px]">
                   <div>
                     <dt className="mb-1 text-[10px] text-ownlayer-muted">Status</dt>
                     <dd className="m-0 text-xs">{resourceStatus.replaceAll("_", " ")}</dd>
@@ -531,7 +542,7 @@ export function ResourceDetail({ id }: { id: string }) {
                   </div>
                 </dl>
               </section>
-              <section className="panel m-0 grid content-start justify-items-start gap-3 p-6 max-[680px]:p-4">
+              <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 grid content-start justify-items-start gap-3 p-6 max-[680px]:p-4">
                 <h2 className="m-0 text-[17px] leading-[22px]">Provisioning operation</h2>
                 {operation ? (
                   <>

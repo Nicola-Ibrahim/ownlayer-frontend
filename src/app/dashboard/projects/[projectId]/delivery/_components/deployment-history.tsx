@@ -1,3 +1,5 @@
+import { buttonClassName } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Environment, ManagedDeployment, ManagedDeploymentLogs } from "@/lib/api/contracts";
 import { StatusBadge, statusBadgeVariant } from "@/components/ui/status-badge";
 
@@ -32,8 +34,8 @@ export function DeploymentHistory({
   return (
     <>
       {deployments.length ? (
-        <div className="table-scroll" id="managed-deployments">
-          <table>
+        <div className="w-full max-w-full overflow-x-auto overscroll-x-contain" id="managed-deployments">
+          <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
             <thead>
               <tr>
                 <th>Deployment</th>
@@ -74,7 +76,7 @@ export function DeploymentHistory({
                     <td>
                       <div className="actions">
                         <button
-                          className="secondary-button"
+                          className={buttonClassName("secondary")}
                           type="button"
                           onClick={() => onShowLogs(deployment.id)}
                         >
@@ -82,7 +84,7 @@ export function DeploymentHistory({
                         </button>
                         {environment?.name === "development" && deployment.status === "ready" && (
                           <button
-                            className="secondary-button"
+                            className={buttonClassName("secondary")}
                             type="button"
                             disabled={busy || !canMutate}
                             onClick={() => onPromote(deployment)}
@@ -99,7 +101,7 @@ export function DeploymentHistory({
           </table>
         </div>
       ) : (
-        <p className="empty-state">No Ownlayer managed deployments are recorded for this repository.</p>
+        <EmptyState>No Ownlayer managed deployments are recorded for this repository.</EmptyState>
       )}
       {logs && (
         <section aria-label="Deployment logs">

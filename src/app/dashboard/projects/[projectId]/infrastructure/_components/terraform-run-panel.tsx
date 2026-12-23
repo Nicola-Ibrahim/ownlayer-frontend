@@ -1,3 +1,4 @@
+import { buttonClassName } from "@/components/ui/button";
 import type { TerraformRun, TerraformStack } from "@/lib/api/terraform";
 import { formatTerraformDate, terraformRunLabel } from "./terraform-presentation";
 
@@ -27,7 +28,7 @@ export function TerraformRunPanel({
   if (mode === "review") {
     const digest = run.plan_digest ?? "";
     return (
-      <article className="grid content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
+      <article className="grid min-w-0 content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
         <div>
           <h2 className="mb-1 text-[18px] font-semibold leading-[1.35]">Sanitized plan summary</h2>
           <p className="mb-0 text-[13px] leading-[1.35] text-ownlayer-muted">
@@ -40,7 +41,7 @@ export function TerraformRunPanel({
             ✓ Planned
           </span>
         </div>
-        <ul className="m-0 grid list-none gap-2 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface-subtle p-4">
+        <ul className="m-0 grid min-w-0 list-none gap-2 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface-subtle p-4">
           {(run.plan_summary ?? []).map((line, index) => {
             const createsResource = line.startsWith("Create ");
             return (
@@ -60,7 +61,7 @@ export function TerraformRunPanel({
             );
           })}
         </ul>
-        <label className="grid gap-[6px] text-[13px] font-medium leading-[1.35]">
+        <label className="grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]">
           Plan digest
           <input
             className="h-[42px] w-full rounded-[7px] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 text-[14px] font-normal text-ownlayer-text"
@@ -88,14 +89,14 @@ export function TerraformRunPanel({
         </label>
         <div className="flex flex-wrap gap-3">
           <button
-            className="primary-button h-11 w-[192px]"
+            className={buttonClassName("primary", "h-11 w-[192px]")}
             type="button"
             disabled={busy || !digest || !costAcknowledged}
             onClick={onApprove}
           >
             {busy ? "Applying…" : "Approve and apply"}
           </button>
-          <button className="secondary-button h-11 w-[106px]" type="button" onClick={onBack}>
+          <button className={buttonClassName("secondary", "h-11 w-[106px]")} type="button" onClick={onBack}>
             Back
           </button>
         </div>
@@ -121,7 +122,7 @@ export function TerraformRunPanel({
       : "text-ownlayer-info";
 
   return (
-    <article className="grid content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
+    <article className="grid min-w-0 content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
       <div>
         <h2 className="mb-1 text-[18px] font-semibold leading-[1.35]">Apply operation</h2>
         <p className="mb-0 text-[13px] leading-[1.35] text-ownlayer-muted">
@@ -135,7 +136,7 @@ export function TerraformRunPanel({
           ? `↻ ${terraformRunLabel(run.status)}`
           : terraformRunLabel(run.status)}
       </span>
-      <dl className="m-0 grid gap-2 [&>div]:grid [&>div]:grid-cols-[180px_minmax(0,1fr)] [&>div]:gap-3 [&_dt]:text-[13px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:text-[14px] [&_dd]:font-medium">
+      <dl className="m-0 grid min-w-0 gap-2 [&>div]:grid [&>div]:grid-cols-[180px_minmax(0,1fr)] [&>div]:gap-3 [&_dt]:text-[13px] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:text-[14px] [&_dd]:font-medium">
         <div>
           <dt>Stack</dt>
           <dd>{stack.name}</dd>
@@ -180,14 +181,14 @@ export function TerraformRunPanel({
       </div>
       <div className="flex flex-wrap gap-3">
         <button
-          className="secondary-button h-11 w-[150px]"
+          className={buttonClassName("secondary", "h-11 w-[150px]")}
           type="button"
           onClick={onRefresh}
           disabled={loading}
         >
           Refresh status
         </button>
-        <button className="secondary-button h-11 w-[186px]" type="button" onClick={onBack}>
+        <button className={buttonClassName("secondary", "h-11 w-[186px]")} type="button" onClick={onBack}>
           Back to infrastructure
         </button>
       </div>

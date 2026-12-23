@@ -1,3 +1,4 @@
+import { buttonClassName } from "@/components/ui/button";
 import type { ProjectRepository } from "@/lib/api/contracts";
 import type { CustomerServer } from "@/lib/api/infrastructure";
 import type { ProjectService } from "@/lib/api/services";
@@ -57,13 +58,16 @@ export function HostingArchitectureReview({
   ];
 
   return (
-    <div className="grid grid-cols-[minmax(0,720px)_minmax(280px,352px)] items-start gap-6 max-[1100px]:grid-cols-1">
-      <section className="panel m-0 grid gap-3 p-[18px]" aria-labelledby="architecture-review-title">
-        <div className="grid gap-[14px] rounded-xl border border-ownlayer-border bg-ownlayer-subtle p-[18px]">
+    <div className="grid min-w-0 grid-cols-[minmax(0,720px)_minmax(280px,352px)] items-start gap-6 max-[1100px]:grid-cols-1">
+      <section
+        className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 grid gap-3 p-[18px]"
+        aria-labelledby="architecture-review-title"
+      >
+        <div className="grid min-w-0 gap-[14px] rounded-xl border border-ownlayer-border bg-ownlayer-subtle p-[18px]">
           <h2 className="m-0 text-lg" id="architecture-review-title">
             Customer-owned delivery
           </h2>
-          <div className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-2">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)_20px_minmax(0,1fr)] items-center gap-2">
             <div className="grid min-h-[74px] min-w-0 content-center gap-[5px] rounded-xl border border-ownlayer-border bg-ownlayer-surface p-3">
               <strong>Repository</strong>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-ownlayer-muted">
@@ -92,7 +96,7 @@ export function HostingArchitectureReview({
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid min-w-0 grid-cols-2 gap-3">
           {environments.map((environment) => {
             const server = servers.find((item) => item.server_id === environment.serverId);
             return (
@@ -113,7 +117,7 @@ export function HostingArchitectureReview({
             );
           })}
         </div>
-        <aside className="grid gap-[6px] rounded-lg bg-ownlayer-info-subtle p-[14px] text-[13px]">
+        <aside className="grid min-w-0 gap-[6px] rounded-lg bg-ownlayer-info-subtle p-[14px] text-[13px]">
           <strong className="text-ownlayer-info">Review in GitHub before deployment</strong>
           <p className="m-0 leading-[1.4]">
             Ownlayer creates a configuration pull request. It does not apply the proposed changes
@@ -121,19 +125,19 @@ export function HostingArchitectureReview({
           </p>
         </aside>
         <div className="flex flex-wrap gap-3">
-          <button className="primary-button" onClick={onPublish} disabled={busy || !canManage}>
+          <button className={buttonClassName("primary")} onClick={onPublish} disabled={busy || !canManage}>
             Create configuration PR
           </button>
-          <button className="secondary-button" type="button" onClick={onBack}>
+          <button className={buttonClassName("secondary")} type="button" onClick={onBack}>
             Back
           </button>
         </div>
       </section>
-      <aside className="panel m-0 grid gap-3 p-6">
+      <aside className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 grid gap-3 p-6">
         <h2 className="m-0 text-lg">Configuration summary</h2>
         <p>Selected blueprint details.</p>
         {details.map(([label, value]) => (
-          <div className="grid gap-1 border-t border-ownlayer-border pt-3" key={label}>
+          <div className="grid min-w-0 gap-1 border-t border-ownlayer-border pt-3" key={label}>
             <span className="text-xs text-ownlayer-muted">{label}</span>
             <strong className="break-words text-sm font-medium">{value}</strong>
           </div>

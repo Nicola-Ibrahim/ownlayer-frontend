@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Environment, ManagedDeployment } from "@/lib/api/contracts";
 import type { CustomerServer } from "@/lib/api/infrastructure";
 import type { ProjectService } from "@/lib/api/services";
@@ -17,7 +18,7 @@ export function ProjectEnvironmentList({
   servers: CustomerServer[];
   deployments: ManagedDeployment[];
 }) {
-  if (!environments.length) return <p className="empty-state m-0 p-4">No environments configured yet.</p>;
+  if (!environments.length) return <EmptyState compact>No environments configured yet.</EmptyState>;
 
   return (
     <div className="overflow-hidden rounded-lg border border-ownlayer-border bg-ownlayer-surface">
@@ -36,11 +37,11 @@ export function ProjectEnvironmentList({
 
         return (
           <article
-            className="grid min-h-[86px] grid-cols-[34px_minmax(0,1.15fr)_minmax(0,1.1fr)_auto] items-center gap-[14px] border-b border-ownlayer-border px-4 py-3 last:border-b-0 max-[740px]:min-h-0 max-[740px]:grid-cols-1 max-[740px]:items-start max-[740px]:gap-3 max-[740px]:px-4 max-[740px]:py-4"
+            className="grid min-w-0 min-h-[86px] grid-cols-[34px_minmax(0,1.15fr)_minmax(0,1.1fr)_auto] items-center gap-[14px] border-b border-ownlayer-border px-4 py-3 last:border-b-0 max-[740px]:min-h-0 max-[740px]:grid-cols-1 max-[740px]:items-start max-[740px]:gap-3 max-[740px]:px-4 max-[740px]:py-4"
             key={environment.id}
           >
             <span
-              className="grid h-[34px] w-[34px] flex-none place-items-center rounded-md bg-ownlayer-surface-raised text-ownlayer-muted max-[740px]:h-[18px] max-[740px]:w-full max-[740px]:rounded-lg max-[740px]:bg-ownlayer-surface-hover"
+              className="grid min-w-0 h-[34px] w-[34px] flex-none place-items-center rounded-md bg-ownlayer-surface-raised text-ownlayer-muted max-[740px]:h-[18px] max-[740px]:w-full max-[740px]:rounded-lg max-[740px]:bg-ownlayer-surface-hover"
               aria-hidden="true"
             >
               <span className="nav-icon icon-environment" />

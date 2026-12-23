@@ -1,4 +1,9 @@
 "use client";
+
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
+import { requestFormClassName } from "@/components/ui/form-layout";
+import { EmptyState } from "@/components/ui/empty-state";
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 
 import Link from "next/link";
@@ -187,20 +192,20 @@ export function DeliveryDashboard() {
     { id: "deployments", label: "Deployments" },
   ];
   return (
-    <div className="content-wrap">
-      <header className="page-heading mb-5 max-[640px]:mb-[15px] [&>div>h1]:mb-5 [&>div>p]:text-sm [&>div>p]:leading-[22px]">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10">
+      <header className="flex items-start justify-between gap-[18px] max-[740px]:flex-wrap [&>div>h1]:mb-[7px] [&>div>h1]:text-[29px] [&>div>h1]:font-semibold [&>div>h1]:leading-[35px] [&>div>p]:m-0 [&>div>p]:max-w-[660px] [&>div>p]:text-[13px] [&>div>p]:text-ownlayer-muted mb-5 max-[640px]:mb-[15px] [&>div>h1]:mb-5 [&>div>p]:text-sm [&>div>p]:leading-[22px]">
         <div>
           <h1>Delivery</h1>
           <p>Customer-owned GitHub Actions workflows and immutable release history.</p>
         </div>
       </header>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className="alert success" role="status">
+        <p className={alertClassName("success")} role="status">
           {notice}
         </p>
       )}
@@ -208,14 +213,16 @@ export function DeliveryDashboard() {
       {repositories.length > 0 && (
         <details className="mt-5 border-t border-ownlayer-border pt-0 [&>summary]:cursor-pointer [&>summary]:py-[14px] [&>summary]:text-[13px] [&>summary]:text-ownlayer-muted [&[open]>summary]:mb-3">
           <summary>Provider workflows and deployment history</summary>
-          <section className="panel">
-            <div className="panel-heading">
+          <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
+            <div className="flex items-center justify-between gap-3 mb-[17px]">
               <div>
-                <div className="eyebrow">GITHUB ACTIONS</div>
-                <h2>Repository delivery</h2>
+                <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                  GITHUB ACTIONS
+                </div>
+                <h2 className="m-0">Repository delivery</h2>
               </div>
               <button
-                className="secondary-button"
+                className={buttonClassName("secondary")}
                 onClick={async () => {
                   const rows = await loadRepositories();
                   if (rows.some((item) => item.id === selectedRepositoryId))
@@ -228,7 +235,7 @@ export function DeliveryDashboard() {
             {loadingRepositories ? (
               <p role="status">Loading repositories…</p>
             ) : !repositories.length ? (
-              <p className="empty-state">Connect a repository before viewing delivery data.</p>
+              <EmptyState>Connect a repository before viewing delivery data.</EmptyState>
             ) : (
               <label>
                 Repository
@@ -254,7 +261,7 @@ export function DeliveryDashboard() {
             {repositories.length > 0 && (
               <>
                 <div
-                  className="tabs"
+                  className="my-[18px] flex gap-5 overflow-x-auto border-b border-ownlayer-border"
                   role="tablist"
                   aria-label="Delivery views"
                   onKeyDown={moveTabWithArrowKeys}
@@ -268,7 +275,7 @@ export function DeliveryDashboard() {
                       aria-selected={tab === item.id}
                       aria-controls={`delivery-panel-${item.id}`}
                       tabIndex={tab === item.id ? 0 : -1}
-                      className={tab === item.id ? "active" : ""}
+                      className="shrink-0 border-0 border-b-2 border-b-transparent bg-transparent px-0 pt-2.5 pb-[11px] text-xs whitespace-nowrap text-ownlayer-muted aria-selected:border-b-ownlayer-brand aria-selected:text-ownlayer-text focus-visible:outline-offset-[-2px]"
                       onClick={() => setTab(item.id)}
                     >
                       {item.label}
@@ -287,8 +294,8 @@ export function DeliveryDashboard() {
                   ) : tab === "workflows" ? (
                     <>
                       {workflows.length ? (
-                        <div className="table-scroll">
-                          <table>
+                        <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
+                          <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
                             <thead>
                               <tr>
                                 <th>Workflow</th>
@@ -312,12 +319,12 @@ export function DeliveryDashboard() {
                           </table>
                         </div>
                       ) : (
-                        <p className="empty-state">No workflows were returned for this repository.</p>
+                        <EmptyState>No workflows were returned for this repository.</EmptyState>
                       )}
                       {canDispatch ? (
-                        <div className="workflow-dispatch max-w-[720px] max-[640px]:max-w-none">
+                        <div className="mt-5 max-w-[720px] border-t border-ownlayer-border pt-[17px] max-[640px]:max-w-none [&_h3]:mb-3">
                           <h3>Dispatch workflow</h3>
-                          <form className="request-form" onSubmit={dispatch}>
+                          <form className={requestFormClassName()} onSubmit={dispatch}>
                             <label>
                               Workflow
                               <select
@@ -352,7 +359,7 @@ export function DeliveryDashboard() {
                             <small id="workflow-input-hint">
                               Use up to 20 string values matching workflow input names.
                             </small>
-                            <button className="primary-button" disabled={busy || !workflowId}>
+                            <button className={buttonClassName("primary")} disabled={busy || !workflowId}>
                               Dispatch workflow
                             </button>
                           </form>
@@ -367,8 +374,8 @@ export function DeliveryDashboard() {
                     </>
                   ) : tab === "runs" ? (
                     runs.length ? (
-                      <div className="table-scroll">
-                        <table>
+                      <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
+                        <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
                           <thead>
                             <tr>
                               <th>Workflow</th>
@@ -412,11 +419,11 @@ export function DeliveryDashboard() {
                         </table>
                       </div>
                     ) : (
-                      <p className="empty-state">No workflow runs to show.</p>
+                      <EmptyState>No workflow runs to show.</EmptyState>
                     )
                   ) : deployments.length ? (
-                    <div className="table-scroll">
-                      <table>
+                    <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
+                      <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
                         <thead>
                           <tr>
                             <th>Environment</th>
@@ -456,7 +463,7 @@ export function DeliveryDashboard() {
                       </table>
                     </div>
                   ) : (
-                    <p className="empty-state">No deployments reported for this repository.</p>
+                    <EmptyState>No deployments reported for this repository.</EmptyState>
                   )}
                 </div>
               </>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge, statusBadgeVariant } from "@/components/ui/status-badge";
 
 export type ProjectDeliveryRow = {
@@ -45,18 +46,18 @@ export function ProjectDeliveryActivity({
           View delivery ›
         </Link>
       </header>
-      <div className="panel min-h-[122px] p-0">
+      <div className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none min-h-[122px] p-0">
         {error ? (
           <p role="status">{error}</p>
         ) : loading ? (
           <p role="status">Loading delivery history…</p>
         ) : rows.length ? (
-          <ul className="m-0 grid list-none gap-0 p-0">
+          <ul className="m-0 grid min-w-0 list-none gap-0 p-0">
             {rows.slice(0, 2).map((row) => {
               const external = isGitHubPullRequestUrl(row.href);
               return (
                 <li
-                  className="grid min-h-[60px] grid-cols-[19px_minmax(0,320px)_minmax(100px,1fr)_96px_18px] items-center gap-[14px] border-b border-ownlayer-border px-4 py-[6px] last:border-b-0 max-[740px]:flex max-[740px]:flex-col max-[740px]:items-start max-[740px]:gap-3 max-[740px]:px-4 max-[740px]:py-3"
+                  className="grid min-w-0 min-h-[60px] grid-cols-[19px_minmax(0,320px)_minmax(100px,1fr)_96px_18px] items-center gap-[14px] border-b border-ownlayer-border px-4 py-[6px] last:border-b-0 max-[740px]:flex max-[740px]:flex-col max-[740px]:items-start max-[740px]:gap-3 max-[740px]:px-4 max-[740px]:py-3"
                   key={row.id}
                 >
                   <span className="nav-icon icon-delivery-card text-ownlayer-muted" aria-hidden="true" />
@@ -104,7 +105,7 @@ export function ProjectDeliveryActivity({
             })}
           </ul>
         ) : (
-          <p className="empty-state m-0 p-4">No delivery activity has been recorded yet.</p>
+          <EmptyState compact>No delivery activity has been recorded yet.</EmptyState>
         )}
       </div>
     </section>

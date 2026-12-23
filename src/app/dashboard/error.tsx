@@ -1,4 +1,6 @@
 "use client";
+
+import { buttonClassName } from "@/components/ui/button";
 export default function DashboardError({
   reset,
 }: {
@@ -8,11 +10,11 @@ export default function DashboardError({
   reset: () => void;
 }) {
   return (
-    <div className="content-wrap">
-      <section className="panel">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10">
+      <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
         <h1>Dashboard unavailable</h1>
         <p role="alert">This page could not be loaded.</p>
-        <button className="primary-button" onClick={reset}>
+        <button className={buttonClassName("primary")} onClick={reset}>
           Try again
         </button>
       </section>

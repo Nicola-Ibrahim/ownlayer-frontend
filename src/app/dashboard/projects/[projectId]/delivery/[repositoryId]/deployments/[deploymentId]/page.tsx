@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -46,25 +47,27 @@ export default function DeploymentDetailPage() {
   }, [load, attempt]);
 
   return (
-    <div className="content-wrap">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10">
       <p>
         <Link href={`/dashboard/projects/${projectId}/delivery`}>← Delivery</Link>
       </p>
       {loading ? (
         <p role="status">Loading deployment…</p>
       ) : error ? (
-        <section className="panel">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
           <p role="alert">{error}</p>
-          <button className="secondary-button" onClick={() => setAttempt((value) => value + 1)}>
+          <button className={buttonClassName("secondary")} onClick={() => setAttempt((value) => value + 1)}>
             Retry
           </button>
         </section>
       ) : (
         deployment && (
           <>
-            <header className="page-heading">
+            <header className="mb-6 flex items-start justify-between gap-[18px] max-[740px]:flex-wrap [&>div>h1]:mb-[7px] [&>div>h1]:text-[29px] [&>div>h1]:font-semibold [&>div>h1]:leading-[35px] [&>div>p]:m-0 [&>div>p]:max-w-[660px] [&>div>p]:text-[13px] [&>div>p]:text-ownlayer-muted">
               <div>
-                <div className="eyebrow">DELIVERY / DEPLOYMENT</div>
+                <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                  DELIVERY / DEPLOYMENT
+                </div>
                 <h1>{deployment.environment}</h1>
                 <p>
                   {deployment.ref} · {deployment.commit_sha.slice(0, 8)}
@@ -75,17 +78,24 @@ export default function DeploymentDetailPage() {
                   {deployment.state}
                 </StatusBadge>
                 {deployment.web_url && (
-                  <a className="secondary-button" href={deployment.web_url} target="_blank" rel="noreferrer">
+                  <a
+                    className={buttonClassName("secondary")}
+                    href={deployment.web_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     Open provider ↗
                   </a>
                 )}
               </div>
             </header>
-            <section className="panel">
-              <div className="panel-heading">
+            <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
+              <div className="flex items-center justify-between gap-3 mb-[17px]">
                 <div>
-                  <div className="eyebrow">PROVIDER DEPLOYMENT</div>
-                  <h2>Deployment details</h2>
+                  <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                    PROVIDER DEPLOYMENT
+                  </div>
+                  <h2 className="m-0">Deployment details</h2>
                 </div>
               </div>
               <dl className="detail-facts">

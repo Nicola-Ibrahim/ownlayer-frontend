@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import type { Environment } from "@/lib/api/contracts";
 import Link from "next/link";
@@ -154,8 +155,8 @@ export function EnvironmentManager() {
   );
 
   return (
-    <div className="content-wrap grid content-start gap-5">
-      <header className="grid min-h-[77px] content-start gap-5">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-5">
+      <header className="grid min-w-0 min-h-[77px] content-start gap-5">
         <h1 className="m-0 text-[29px] font-semibold leading-[35px] tracking-[-.04em] max-[740px]:text-[26px] max-[740px]:leading-[44px]">
           Environments
         </h1>
@@ -164,7 +165,7 @@ export function EnvironmentManager() {
         </p>
       </header>
       <section
-        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),340px))] items-start gap-4 max-[1000px]:grid-cols-2 max-[680px]:grid-cols-1"
+        className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),340px))] items-start gap-4 max-[1000px]:grid-cols-2 max-[680px]:grid-cols-1"
         aria-label="Environment targets and active releases"
       >
         {persistent.length ? (
@@ -212,7 +213,7 @@ export function EnvironmentManager() {
         )}
       </section>
       <section
-        className="grid min-h-[186px] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5"
+        className="grid min-w-0 min-h-[186px] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5"
         aria-labelledby="environment-storage-heading"
       >
         <h2 className="m-0 text-[17px] font-semibold" id="environment-storage-heading">
@@ -225,14 +226,14 @@ export function EnvironmentManager() {
           Private network · Backup policy · Restoration procedure
         </p>
         <Link
-          className="primary-button h-11 w-[230px] justify-self-start"
+          className={buttonClassName("primary", "h-11 w-[230px] justify-self-start")}
           href={`/dashboard/projects/${projectId}/delivery`}
         >
           Review production release
         </Link>
       </section>
       <section
-        className="grid gap-[14px] rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5"
+        className="grid min-w-0 gap-[14px] rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5"
         aria-labelledby="environment-previews-heading"
       >
         <header className="flex items-start justify-between gap-5 max-[680px]:flex-col">
@@ -248,10 +249,10 @@ export function EnvironmentManager() {
           <span className="text-[11px] text-ownlayer-muted">{temporary.length} configured</span>
         </header>
         {temporary.length ? (
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             {temporary.map((environment) => (
               <article
-                className="grid grid-cols-[minmax(160px,1fr)_repeat(2,minmax(0,1fr))] items-center gap-4 border-b border-ownlayer-border py-2 text-xs last:border-0 max-[680px]:grid-cols-1 max-[680px]:gap-[5px]"
+                className="grid min-w-0 grid-cols-[minmax(160px,1fr)_repeat(2,minmax(0,1fr))] items-center gap-4 border-b border-ownlayer-border py-2 text-xs last:border-0 max-[680px]:grid-cols-1 max-[680px]:gap-[5px]"
                 key={environment.id}
               >
                 <strong className="font-medium">{environment.name}</strong>
@@ -270,10 +271,10 @@ export function EnvironmentManager() {
             {instanceError}
           </p>
         ) : instances.length ? (
-          <div className="grid gap-2" aria-label="Temporary environment instances">
+          <div className="grid min-w-0 gap-2" aria-label="Temporary environment instances">
             {instances.map((instance) => (
               <article
-                className="grid grid-cols-[minmax(120px,1fr)_repeat(2,minmax(0,1fr))_minmax(120px,auto)] items-center gap-4 border-t border-ownlayer-border py-3 text-xs max-[680px]:grid-cols-1 max-[680px]:gap-1"
+                className="grid min-w-0 grid-cols-[minmax(120px,1fr)_repeat(2,minmax(0,1fr))_minmax(120px,auto)] items-center gap-4 border-t border-ownlayer-border py-3 text-xs max-[680px]:grid-cols-1 max-[680px]:gap-1"
                 key={instance.id}
               >
                 <strong className="font-medium">

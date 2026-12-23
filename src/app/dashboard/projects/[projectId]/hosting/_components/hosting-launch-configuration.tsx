@@ -1,3 +1,5 @@
+import { buttonClassName } from "@/components/ui/button";
+import { requestFormClassName } from "@/components/ui/form-layout";
 import type { FormEvent } from "react";
 import type { ConfigurationPullRequestStatus } from "@/lib/api/hosting";
 import type { ProjectOnboarding } from "@/lib/api/repositories";
@@ -40,14 +42,18 @@ export function HostingLaunchConfiguration({
     <>
       <section
         id="hosting-step-launch"
-        className="panel settings-panel m-0 scroll-mt-6"
+        className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5 m-0 max-w-[860px] scroll-mt-6"
         aria-labelledby="configuration-title"
       >
-        <header className="panel-heading">
+        <header className="flex items-center justify-between gap-3 mb-[17px]">
           <div>
-            <div className="eyebrow">STEP 5 / LAUNCH</div>
-            <h2 id="configuration-title">Configuration pull request</h2>
-            <p>
+            <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+              STEP 5 / LAUNCH
+            </div>
+            <h2 className="m-0" id="configuration-title">
+              Configuration pull request
+            </h2>
+            <p className="m-0 mt-1 text-xs text-ownlayer-muted">
               Ownlayer creates a pull request in your connected repository. Review and merge it in GitHub;
               deployment configuration is not applied automatically.
             </p>
@@ -61,13 +67,13 @@ export function HostingLaunchConfiguration({
           </p>
         )}
         {stage === "blueprint_selected" && (
-          <button className="primary-button" disabled={busy || !canManage} onClick={onPublish}>
+          <button className={buttonClassName("primary")} disabled={busy || !canManage} onClick={onPublish}>
             {busy ? "Publishing…" : "Create configuration pull request"}
           </button>
         )}
         {["configuration_proposed", "configuration_accepted", "delivery_configured"].includes(stage) && (
-          <div className="request-form">
-            <button className="secondary-button" disabled={busy} onClick={onRefreshReview}>
+          <div className={requestFormClassName("max-w-[500px]")}>
+            <button className={buttonClassName("secondary")} disabled={busy} onClick={onRefreshReview}>
               {busy ? "Checking…" : "Refresh GitHub review status"}
             </button>
             {pullRequest && (
@@ -78,7 +84,7 @@ export function HostingLaunchConfiguration({
                   approvals ·{" "}
                   {pullRequest.current_proposal_revision ? "Current proposal" : "Proposal changed"}
                 </p>
-                <dl className="mt-[14px] grid gap-[10px] border-t border-ownlayer-border pt-[14px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-right">
+                <dl className="mt-[14px] grid min-w-0 gap-[10px] border-t border-ownlayer-border pt-[14px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-right">
                   <div>
                     <dt>Branch</dt>
                     <dd className="mono">{pullRequest.head_branch}</dd>
@@ -100,7 +106,7 @@ export function HostingLaunchConfiguration({
             )}
             {stage === "configuration_proposed" && (
               <button
-                className="primary-button"
+                className={buttonClassName("primary")}
                 disabled={
                   busy || !pullRequest?.merged || !pullRequest.current_proposal_revision || !canManage
                 }
@@ -115,14 +121,18 @@ export function HostingLaunchConfiguration({
       {deliveryStep && (
         <section
           id="hosting-delivery-status"
-          className="panel settings-panel m-0 scroll-mt-6"
+          className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5 m-0 max-w-[860px] scroll-mt-6"
           aria-labelledby="delivery-title"
         >
-          <header className="panel-heading">
+          <header className="flex items-center justify-between gap-3 mb-[17px]">
             <div>
-              <div className="eyebrow">STEP 5 / DELIVERY</div>
-              <h2 id="delivery-title">Configure GitHub environments</h2>
-              <p>
+              <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                STEP 5 / DELIVERY
+              </div>
+              <h2 className="m-0" id="delivery-title">
+                Configure GitHub environments
+              </h2>
+              <p className="m-0 mt-1 text-xs text-ownlayer-muted">
                 After the configuration pull request is merged, Ownlayer configures development and production
                 environments. Production delivery requires at least one reviewer.
               </p>
@@ -130,8 +140,10 @@ export function HostingLaunchConfiguration({
           </header>
           {deliveryConfigured ? (
             <>
-              <p className="tag">GitHub delivery environments configured</p>
-              <dl className="mt-[14px] grid gap-[10px] border-t border-ownlayer-border pt-[14px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-right">
+              <p className="inline-flex items-center gap-[5px] rounded-[5px] border border-ownlayer-border px-[7px] py-[3px] text-[10px] whitespace-nowrap text-ownlayer-muted">
+                GitHub delivery environments configured
+              </p>
+              <dl className="mt-[14px] grid min-w-0 gap-[10px] border-t border-ownlayer-border pt-[14px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:text-xs [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-right">
                 <div>
                   <dt>Development server preparation</dt>
                   <dd>
@@ -161,7 +173,7 @@ export function HostingLaunchConfiguration({
               </dl>
             </>
           ) : (
-            <form className="request-form" onSubmit={submitDelivery}>
+            <form className={requestFormClassName("max-w-[500px]")} onSubmit={submitDelivery}>
               <label>
                 Production GitHub reviewer account IDs
                 <input
@@ -175,7 +187,7 @@ export function HostingLaunchConfiguration({
                 Enter GitHub numeric account IDs separated by commas. Reviewer lookup is not available here.
               </span>
               <button
-                className="primary-button"
+                className={buttonClassName("primary")}
                 disabled={busy || !canManage || stage !== "configuration_accepted"}
               >
                 {busy ? "Configuring…" : "Configure delivery environments"}

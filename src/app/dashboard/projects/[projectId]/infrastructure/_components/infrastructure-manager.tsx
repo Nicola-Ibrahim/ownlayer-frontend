@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName, noticeClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isStaleRequest } from "@/lib/api/client";
@@ -141,11 +143,13 @@ export function InfrastructureManager() {
   useEventFollowers(operationFollowers, !!organizationId);
 
   return (
-    <div className={`content-wrap grid content-start gap-5 ${terraformFocused ? "gap-0" : ""}`}>
+    <div
+      className={`mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-5 ${terraformFocused ? "gap-0" : ""}`}
+    >
       <header
         className={`flex min-h-[66px] items-center justify-between gap-4 max-[740px]:grid max-[740px]:gap-3 ${terraformFocused ? "hidden" : ""}`}
       >
-        <div className="grid gap-[6px]">
+        <div className="grid min-w-0 gap-[6px]">
           <h1 className="m-0 text-[30px] font-semibold leading-[1.35] tracking-[-.04em] max-[740px]:text-[26px] max-[740px]:leading-[44px]">
             Customer infrastructure
           </h1>
@@ -155,7 +159,7 @@ export function InfrastructureManager() {
         </div>
         {canManage && (
           <Link
-            className="primary-button min-h-11 min-w-[178px] max-[740px]:w-full"
+            className={buttonClassName("primary", "min-h-11 min-w-[178px] max-[740px]:w-full")}
             href={`/dashboard/projects/${project?.project_id}/infrastructure/register`}
           >
             Register VPS
@@ -163,16 +167,18 @@ export function InfrastructureManager() {
         )}
       </header>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {!canManage && (
-        <p className="notice">Organization administrators can register and configure customer servers.</p>
+        <p className={noticeClassName()}>
+          Organization administrators can register and configure customer servers.
+        </p>
       )}
 
       <div
-        className={`grid grid-cols-[minmax(0,720fr)_minmax(250px,352fr)] items-start gap-6 max-[900px]:grid-cols-1 ${terraformFocused ? "grid-cols-[minmax(0,1fr)]" : ""}`}
+        className={`grid min-w-0 grid-cols-[minmax(0,720fr)_minmax(250px,352fr)] items-start gap-6 max-[900px]:grid-cols-1 ${terraformFocused ? "grid-cols-[minmax(0,1fr)]" : ""}`}
       >
         <section
           className={`grid min-w-0 content-start gap-4 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[680px]:p-4 ${terraformFocused ? "hidden" : ""}`}
@@ -190,7 +196,7 @@ export function InfrastructureManager() {
               Loading organization servers…
             </p>
           ) : servers.length ? (
-            <div className="grid gap-4">
+            <div className="grid min-w-0 gap-4">
               {servers.map((server) => {
                 const operation = operations[server.server_id];
                 const serverStatusClass =
@@ -248,7 +254,10 @@ export function InfrastructureManager() {
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {(server.status === "pending_verification" || server.status === "verified") && (
                         <Link
-                          className={`secondary-button rounded-lg ${server.status === "verified" ? "h-11 w-[192px]" : "h-11 w-[142px]"}`}
+                          className={buttonClassName(
+                            "secondary",
+                            `rounded-lg ${server.status === "verified" ? "h-11 w-[192px]" : "h-11 w-[142px]"}`,
+                          )}
                           href={`/dashboard/projects/${project?.project_id}/infrastructure/${server.server_id}`}
                         >
                           {server.status === "verified" ? "View verified server" : "Verify server"}
@@ -271,7 +280,7 @@ export function InfrastructureManager() {
         >
           <TerraformManager isFocused={terraformFocused} onFocusChange={setTerraformFocused} />
           <section
-            className={`grid min-h-[120px] content-start gap-[10px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[680px]:p-4 ${terraformFocused ? "hidden" : ""}`}
+            className={`grid min-w-0 min-h-[120px] content-start gap-[10px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[680px]:p-4 ${terraformFocused ? "hidden" : ""}`}
             aria-labelledby="infrastructure-handover-heading"
           >
             <h2 className="m-0 text-[18px] font-semibold leading-6" id="infrastructure-handover-heading">

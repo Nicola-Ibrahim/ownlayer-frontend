@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName, noticeClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -49,7 +51,7 @@ export function ServerRegistration() {
   }
 
   return (
-    <div className="content-wrap grid content-start gap-5">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-5">
       <header className="flex min-h-[66px] items-start justify-between">
         <div>
           <h1 className="mb-1 text-[30px] font-semibold leading-[36px] tracking-[-.04em] max-[740px]:mb-0 max-[740px]:text-[26px] max-[740px]:leading-[44px]">
@@ -61,17 +63,19 @@ export function ServerRegistration() {
         </div>
       </header>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {sampleMode && (
-        <p className="notice" role="status">
+        <p className={noticeClassName()} role="status">
           The sample workspace is read only. Server registration is disabled in this preview.
         </p>
       )}
-      {!canManage && <p className="notice">Organization administrators can register customer servers.</p>}
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[900px]:grid-cols-1">
+      {!canManage && (
+        <p className={noticeClassName()}>Organization administrators can register customer servers.</p>
+      )}
+      <div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[900px]:grid-cols-1">
         <section
           className="grid min-w-0 content-start gap-0 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4"
           aria-labelledby="server-identity-heading"
@@ -85,7 +89,7 @@ export function ServerRegistration() {
             </p>
           </header>
           <form
-            className="mt-[18px] grid grid-cols-2 gap-4 max-[600px]:grid-cols-1 max-[600px]:gap-[14px]"
+            className="mt-[18px] grid min-w-0 grid-cols-2 gap-4 max-[600px]:grid-cols-1 max-[600px]:gap-[14px]"
             onSubmit={submit}
           >
             <label className="grid min-w-0 gap-1.5 text-[13px] font-medium leading-[1.35]">
@@ -178,13 +182,13 @@ export function ServerRegistration() {
             </label>
             <div className="col-span-full flex flex-wrap items-center gap-2 border-t border-ownlayer-border pt-4 max-[600px]:col-span-1">
               <button
-                className="primary-button w-[180px] max-[600px]:w-auto"
+                className={buttonClassName("primary", "w-[180px] max-[600px]:w-auto")}
                 disabled={!canManage || sampleMode || busy || !ready}
               >
                 {busy ? "Registering…" : "Register server"}
               </button>
               <Link
-                className="secondary-button w-[106px] max-[600px]:w-auto"
+                className={buttonClassName("secondary", "w-[106px] max-[600px]:w-auto")}
                 href={`/dashboard/projects/${project?.project_id}/infrastructure`}
               >
                 Cancel
@@ -194,7 +198,7 @@ export function ServerRegistration() {
         </section>
         <aside className="grid min-w-0 gap-4">
           <section
-            className="grid content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4"
+            className="grid min-w-0 content-start gap-[14px] rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4"
             aria-labelledby="verification-sequence-heading"
           >
             <h2 className="mb-0 text-[18px] font-semibold leading-[1.35]" id="verification-sequence-heading">
@@ -203,16 +207,16 @@ export function ServerRegistration() {
             <p className="mb-[-14px] border-b border-ownlayer-border pb-3 text-[13px] leading-[1.35] text-ownlayer-muted">
               Registration alone does not grant deployment readiness.
             </p>
-            <ol className="m-0 grid list-none gap-0 p-0">
-              <li className="grid gap-1 border-b border-ownlayer-border py-0 pb-[14px] text-[14px] font-medium leading-[1.35] last:border-0 last:pb-0">
+            <ol className="m-0 grid min-w-0 list-none gap-0 p-0">
+              <li className="grid min-w-0 gap-1 border-b border-ownlayer-border py-0 pb-[14px] text-[14px] font-medium leading-[1.35] last:border-0 last:pb-0">
                 <small className="text-[12px] font-normal text-ownlayer-muted">1 · Register</small>
                 <span>Record server identity</span>
               </li>
-              <li className="grid gap-1 border-b border-ownlayer-border py-[14px] text-[14px] font-medium leading-[1.35] last:border-0 last:pb-0">
+              <li className="grid min-w-0 gap-1 border-b border-ownlayer-border py-[14px] text-[14px] font-medium leading-[1.35] last:border-0 last:pb-0">
                 <small className="text-[12px] font-normal text-ownlayer-muted">2 · Verify</small>
                 <span>Check host fingerprint and prerequisites</span>
               </li>
-              <li className="grid gap-1 border-b border-ownlayer-border py-[14px] text-[14px] font-medium leading-[1.35] last:border-0 last:pb-0">
+              <li className="grid min-w-0 gap-1 border-b border-ownlayer-border py-[14px] text-[14px] font-medium leading-[1.35] last:border-0 last:pb-0">
                 <small className="text-[12px] font-normal text-ownlayer-muted">3 · Configure</small>
                 <span>Prepare runtime after verification</span>
               </li>

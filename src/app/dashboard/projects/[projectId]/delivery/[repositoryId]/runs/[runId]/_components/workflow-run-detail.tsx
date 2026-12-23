@@ -1,6 +1,9 @@
 "use client";
 
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { actOnWorkflowRun, getWorkflowRun, getWorkflowRunLogs } from "@/lib/api/delivery";
@@ -113,20 +116,20 @@ export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: strin
   const cancelable = !!run && activeRunStates.has(run.status);
   const retryable = run?.status === "completed" && run.conclusion !== "success";
   return (
-    <div className="content-wrap">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10">
       <p>
         <Link href={`/dashboard/projects/${projectId}/delivery`}>← Delivery</Link>
       </p>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
-          <button className="secondary-button" onClick={() => void load()}>
+          <button className={buttonClassName("secondary")} onClick={() => void load()}>
             Retry run details
           </button>
         </p>
       )}
       {notice && (
-        <p className="alert success" role="status">
+        <p className={alertClassName("success")} role="status">
           {notice}
         </p>
       )}
@@ -134,9 +137,11 @@ export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: strin
         <p role="status">Loading workflow run…</p>
       ) : (
         <>
-          <header className="page-heading">
+          <header className="mb-6 flex items-start justify-between gap-[18px] max-[740px]:flex-wrap [&>div>h1]:mb-[7px] [&>div>h1]:text-[29px] [&>div>h1]:font-semibold [&>div>h1]:leading-[35px] [&>div>p]:m-0 [&>div>p]:max-w-[660px] [&>div>p]:text-[13px] [&>div>p]:text-ownlayer-muted">
             <div>
-              <div className="eyebrow">WORKFLOW RUN</div>
+              <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                WORKFLOW RUN
+              </div>
               <h1>{run.workflow_name}</h1>
               <p>
                 {run.status}
@@ -146,7 +151,7 @@ export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: strin
             </div>
             <div className="actions">
               <button
-                className="secondary-button"
+                className={buttonClassName("secondary")}
                 onClick={() => {
                   setPollRounds(0);
                   void load();
@@ -155,25 +160,35 @@ export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: strin
                 Refresh
               </button>
               {canCancelRun && cancelable && (
-                <button className="secondary-button" disabled={busy} onClick={() => void action("cancel")}>
+                <button
+                  className={buttonClassName("secondary")}
+                  disabled={busy}
+                  onClick={() => void action("cancel")}
+                >
                   Cancel run
                 </button>
               )}
               {canRetryRun && retryable && (
-                <button className="primary-button" disabled={busy} onClick={() => void action("retry")}>
+                <button
+                  className={buttonClassName("primary")}
+                  disabled={busy}
+                  onClick={() => void action("retry")}
+                >
                   Retry run
                 </button>
               )}
-              <a className="secondary-button" href={run.web_url} target="_blank" rel="noreferrer">
+              <a className={buttonClassName("secondary")} href={run.web_url} target="_blank" rel="noreferrer">
                 Open on GitHub ↗
               </a>
             </div>
           </header>
-          <section className="panel">
-            <div className="panel-heading">
+          <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
+            <div className="flex items-center justify-between gap-3 mb-[17px]">
               <div>
-                <div className="eyebrow">PROVIDER STATUS</div>
-                <h2>Run details</h2>
+                <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                  PROVIDER STATUS
+                </div>
+                <h2 className="m-0">Run details</h2>
               </div>
               <StatusBadge variant="resource" status={statusBadgeVariant(run.conclusion ?? run.status)}>
                 {run.status}
@@ -203,18 +218,20 @@ export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: strin
               </div>
             </dl>
           </section>
-          <section className="panel">
-            <div className="panel-heading">
+          <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
+            <div className="flex items-center justify-between gap-3 mb-[17px]">
               <div>
-                <div className="eyebrow">PROVIDER OUTPUT</div>
-                <h2>Logs</h2>
+                <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                  PROVIDER OUTPUT
+                </div>
+                <h2 className="m-0">Logs</h2>
               </div>
-              <button className="secondary-button" onClick={() => void load()}>
+              <button className={buttonClassName("secondary")} onClick={() => void load()}>
                 Refresh logs
               </button>
             </div>
             {logsError ? (
-              <p className="alert error" role="alert">
+              <p className={alertClassName("error")} role="alert">
                 {logsError}
               </p>
             ) : logs.length ? (
@@ -225,7 +242,7 @@ export function WorkflowRunDetail({ repositoryId, runId }: { repositoryId: strin
                 </details>
               ))
             ) : (
-              <p className="empty-state">No logs are available for this run.</p>
+              <EmptyState>No logs are available for this run.</EmptyState>
             )}
           </section>
         </>

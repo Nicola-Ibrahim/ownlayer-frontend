@@ -1,4 +1,7 @@
 "use client";
+
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/providers/workspace-provider";
@@ -70,19 +73,19 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   }, [closeNavigation, navigationOpen]);
   if (loading)
     return (
-      <main className="center-screen">
+      <main className="grid min-w-0 min-h-screen content-center justify-items-center gap-[18px] p-6 text-center">
         <p role="status">Checking your session…</p>
       </main>
     );
   if (!principal)
     return (
-      <main className="center-screen">
-        <section className="panel">
+      <main className="grid min-w-0 min-h-screen content-center justify-items-center gap-[18px] p-6 text-center">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
           <h1>{error ? "Ownlayer is unavailable" : "Redirecting to sign in"}</h1>
           {error ? (
             <>
               <p role="alert">{error}</p>
-              <button className="primary-button" onClick={() => void refresh()}>
+              <button className={buttonClassName("primary")} onClick={() => void refresh()}>
                 Retry
               </button>
             </>
@@ -121,13 +124,17 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     if (isGlobal) void selectProject(id);
     else router.push(`/dashboard/projects/${id}`);
   };
+  const onboarding = pathname.endsWith("/services/configure");
   return (
     <>
-      <a className="skip-link" href="#workspace-content">
+      <a
+        className="fixed left-2 top-2 z-[100] -translate-y-[160%] border-2 border-ownlayer-accent bg-ownlayer-surface px-[14px] py-2.5 focus:translate-y-0"
+        href="#workspace-content"
+      >
         Skip to main content
       </a>
       <div
-        className={`shell ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${pathname.endsWith("/services/configure") ? "onboarding-shell" : ""}`}
+        className={`shell ${onboarding ? "block min-h-screen" : "flex min-h-screen max-[740px]:block"} ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
       >
         <WorkspaceSidebar
           principal={principal}
@@ -138,6 +145,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           transitioning={transitioning}
           navigationOpen={navigationOpen}
           sidebarCollapsed={sidebarCollapsed}
+          onboarding={onboarding}
           selectedOrganizationId={selectedOrganizationId}
           selectedOrganizationName={selectedOrganization?.name ?? "Workspace"}
           visibleProjects={visibleProjects}
@@ -154,46 +162,56 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           signOut={() => void signOut()}
           scoped={scoped}
         />
-        <main id="workspace-content" className="main-content" tabIndex={-1} inert={navigationOpen}>
-          <WorkspaceTopbar
-            menuButtonRef={menuButtonRef}
-            navigationOpen={navigationOpen}
-            pathname={pathname}
-            project={project}
-            projects={projects}
-            projectRoleLabel={projectRoleLabel}
-            projectOrganizationName={
-              organizations.find((item) => item.organization_id === project?.organization_id)?.name ??
-              "Workspace"
-            }
-            selectedOrganizationId={selectedOrganizationId}
-            transitioning={transitioning}
-            isGlobal={isGlobal}
-            active={active}
-            activeLabel={activeLabel}
-            sampleMode={sampleMode}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            onToggleNavigation={() => setNavigationOpen((open) => !open)}
-            switchProject={switchProject}
-          />
+        <main
+          id="workspace-content"
+          className={`main-content min-w-0 flex-1 ${onboarding ? "min-h-screen w-full" : ""}`}
+          tabIndex={-1}
+          inert={navigationOpen}
+        >
+          {!onboarding && (
+            <WorkspaceTopbar
+              menuButtonRef={menuButtonRef}
+              navigationOpen={navigationOpen}
+              pathname={pathname}
+              project={project}
+              projects={projects}
+              projectRoleLabel={projectRoleLabel}
+              projectOrganizationName={
+                organizations.find((item) => item.organization_id === project?.organization_id)?.name ??
+                "Workspace"
+              }
+              selectedOrganizationId={selectedOrganizationId}
+              transitioning={transitioning}
+              isGlobal={isGlobal}
+              active={active}
+              activeLabel={activeLabel}
+              sampleMode={sampleMode}
+              theme={theme}
+              toggleTheme={toggleTheme}
+              onToggleNavigation={() => setNavigationOpen((open) => !open)}
+              switchProject={switchProject}
+            />
+          )}
           {sampleMode && (
-            <span className="visually-hidden" role="status">
+            <span className="sr-only" role="status">
               Sample workspace is read only. Changes are not sent to your backend.
             </span>
           )}
           {error && (
-            <div className="alert error" role="alert">
+            <div className={alertClassName("error")} role="alert">
               {error}
             </div>
           )}
           {transitioning ? (
-            <p role="status" className="content-wrap">
+            <p
+              role="status"
+              className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10"
+            >
               Switching project…
             </p>
           ) : (
             <div
-              className="page-transition-shell motion-safe:animate-[page-enter_180ms_cubic-bezier(0.2,0.75,0.25,1)]"
+              className={`page-transition-shell motion-safe:animate-[page-enter_180ms_cubic-bezier(0.2,0.75,0.25,1)] ${onboarding ? "min-h-screen" : ""}`}
               key={`${principal.session_id}:${project?.project_id ?? "global"}:${pathname}`}
             >
               {children}

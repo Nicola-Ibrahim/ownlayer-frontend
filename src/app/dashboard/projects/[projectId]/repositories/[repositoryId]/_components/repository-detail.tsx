@@ -1,4 +1,8 @@
 "use client";
+
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 
 import Link from "next/link";
@@ -337,41 +341,44 @@ export function RepositoryDetail({ id }: { id: string }) {
   const visibleRepo = loadedScope === `${projectId}:${id}` ? repo : null;
   const canDispatch = canManageAccess || visibleRepo?.capabilities?.can_dispatch_workflows === true;
   return (
-    <div className="content-wrap @container grid gap-4">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 @container grid gap-4">
       {confirmationDialog}
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className="alert success" role="status">
+        <p className={alertClassName("success")} role="status">
           {notice}
         </p>
       )}
       {!visibleRepo && scopeLoading ? (
         <p role="status">Loading repository…</p>
       ) : !visibleRepo ? (
-        <section className="panel">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
           <p role="alert">{error || "Repository unavailable."}</p>
-          <button className="secondary-button" onClick={() => void load()}>
+          <button className={buttonClassName("secondary")} onClick={() => void load()}>
             Retry
           </button>
         </section>
       ) : (
         <>
-          <header className="page-heading">
+          <header className="mb-6 flex items-start justify-between gap-[18px] max-[740px]:flex-wrap [&>div>h1]:mb-[7px] [&>div>h1]:text-[29px] [&>div>h1]:font-semibold [&>div>h1]:leading-[35px] [&>div>p]:m-0 [&>div>p]:max-w-[660px] [&>div>p]:text-[13px] [&>div>p]:text-ownlayer-muted">
             <div>
               <h1>Inspect connected source</h1>
               <p>Review source preparation and confirm the application runtime.</p>
             </div>
           </header>
-          <nav className="grid grid-cols-3 gap-3 @max-[700px]:hidden" aria-label="Project setup progress">
+          <nav
+            className="grid min-w-0 grid-cols-3 gap-3 @max-[700px]:hidden"
+            aria-label="Project setup progress"
+          >
             <Link
               href={`/dashboard/projects/${projectId}/integrations`}
               className="grid min-h-[62px] min-w-0 grid-cols-[30px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-0.5 rounded-[9px] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-success no-underline"
             >
-              <span className="row-span-2 grid size-[30px] place-items-center rounded-full bg-ownlayer-success-subtle text-sm font-semibold text-ownlayer-success">
+              <span className="row-span-2 grid min-w-0 size-[30px] place-items-center rounded-full bg-ownlayer-success-subtle text-sm font-semibold text-ownlayer-success">
                 ✓
               </span>
               <strong className="text-[13px] font-semibold leading-[18px] text-ownlayer-muted">
@@ -383,7 +390,7 @@ export function RepositoryDetail({ id }: { id: string }) {
               href={`/dashboard/projects/${projectId}/repositories`}
               className="grid min-h-[62px] min-w-0 grid-cols-[30px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-0.5 rounded-[9px] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-ownlayer-success no-underline"
             >
-              <span className="row-span-2 grid size-[30px] place-items-center rounded-full bg-ownlayer-success-subtle text-sm font-semibold text-ownlayer-success">
+              <span className="row-span-2 grid min-w-0 size-[30px] place-items-center rounded-full bg-ownlayer-success-subtle text-sm font-semibold text-ownlayer-success">
                 ✓
               </span>
               <strong className="text-[13px] font-semibold leading-[18px] text-ownlayer-muted">
@@ -395,7 +402,7 @@ export function RepositoryDetail({ id }: { id: string }) {
               className="grid min-h-[62px] min-w-0 grid-cols-[30px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-0.5 rounded-[9px] border border-ownlayer-border bg-ownlayer-info-subtle px-3 py-2 text-ownlayer-text"
               aria-current="step"
             >
-              <span className="row-span-2 grid size-[30px] place-items-center rounded-full bg-ownlayer-brand-subtle text-sm font-semibold text-ownlayer-brand">
+              <span className="row-span-2 grid min-w-0 size-[30px] place-items-center rounded-full bg-ownlayer-brand-subtle text-sm font-semibold text-ownlayer-brand">
                 3
               </span>
               <strong className="text-[13px] font-semibold leading-[18px]">Inspect source</strong>
@@ -406,14 +413,14 @@ export function RepositoryDetail({ id }: { id: string }) {
             className="hidden @max-[700px]:grid gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-3.5"
             aria-label="Inspect source, step 3 of 3"
           >
-            <header className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
+            <header className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
               <strong className="text-xs">Inspect source</strong>
               <small className="text-[10px] text-ownlayer-muted">Step 3 of 3</small>
               <span className="col-start-2 row-span-2 row-start-1 self-center rounded-md bg-ownlayer-success-subtle px-2 py-1 text-[10px] text-ownlayer-success">
                 In progress
               </span>
             </header>
-            <div className="grid grid-cols-3 gap-[5px]" aria-hidden="true">
+            <div className="grid min-w-0 grid-cols-3 gap-[5px]" aria-hidden="true">
               <i className="h-1 rounded-full bg-ownlayer-brand" />
               <i className="h-1 rounded-full bg-ownlayer-brand" />
               <i className="h-1 rounded-full bg-ownlayer-brand" />
@@ -426,29 +433,36 @@ export function RepositoryDetail({ id }: { id: string }) {
             aria-labelledby={tab === "source" ? undefined : `repository-tab-${tab}`}
           >
             {tab === "workflows" && (
-              <section className="panel">
-                <header className="panel-heading">
+              <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
+                <header className="flex items-center justify-between gap-3 mb-[17px]">
                   <div>
-                    <div className="eyebrow">GITHUB ACTIONS</div>
-                    <h2>Repository workflows</h2>
-                    <p>Dispatch runs on the repository’s default branch, or inspect runs in Delivery.</p>
+                    <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                      GITHUB ACTIONS
+                    </div>
+                    <h2 className="m-0">Repository workflows</h2>
+                    <p className="m-0 mt-1 text-xs text-ownlayer-muted">
+                      Dispatch runs on the repository’s default branch, or inspect runs in Delivery.
+                    </p>
                   </div>
-                  <Link className="secondary-button" href={`/dashboard/projects/${projectId}/delivery`}>
+                  <Link
+                    className={buttonClassName("secondary")}
+                    href={`/dashboard/projects/${projectId}/delivery`}
+                  >
                     Open delivery
                   </Link>
                 </header>
                 {loading ? (
                   <p role="status">Loading workflows…</p>
                 ) : workflowError ? (
-                  <p className="alert error" role="alert">
+                  <p className={alertClassName("error")} role="alert">
                     {workflowError}{" "}
-                    <button className="secondary-button" onClick={() => void load()}>
+                    <button className={buttonClassName("secondary")} onClick={() => void load()}>
                       Retry
                     </button>
                   </p>
                 ) : workflows.length ? (
-                  <div className="table-scroll">
-                    <table>
+                  <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
+                    <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
                       <thead>
                         <tr>
                           <th>Workflow</th>
@@ -475,7 +489,7 @@ export function RepositoryDetail({ id }: { id: string }) {
                             <td>
                               {canDispatch ? (
                                 <button
-                                  className="primary-button"
+                                  className={buttonClassName("primary")}
                                   disabled={busy || !!running || workflow.state.toLowerCase() !== "active"}
                                   onClick={() => void dispatch(workflow)}
                                 >
@@ -491,7 +505,7 @@ export function RepositoryDetail({ id }: { id: string }) {
                     </table>
                   </div>
                 ) : (
-                  <p className="empty-state">No workflows are available for this repository.</p>
+                  <EmptyState>No workflows are available for this repository.</EmptyState>
                 )}
               </section>
             )}
@@ -533,7 +547,7 @@ export function RepositoryDetail({ id }: { id: string }) {
           >
             <summary>Repository workflows and access</summary>
             <div
-              className="tabs"
+              className="my-[18px] flex gap-5 overflow-x-auto border-b border-ownlayer-border"
               role="tablist"
               aria-label="Repository tools"
               onKeyDown={moveTabWithArrowKeys}
@@ -547,7 +561,7 @@ export function RepositoryDetail({ id }: { id: string }) {
                   aria-selected={tab === tabId}
                   aria-controls={`repository-panel-${tabId}`}
                   tabIndex={tab === tabId ? 0 : -1}
-                  className={tab === tabId ? "active" : ""}
+                  className="shrink-0 border-0 border-b-2 border-b-transparent bg-transparent px-0 pt-2.5 pb-[11px] text-xs whitespace-nowrap text-ownlayer-muted aria-selected:border-b-ownlayer-brand aria-selected:text-ownlayer-text focus-visible:outline-offset-[-2px]"
                   onClick={() => setTab(tabId)}
                 >
                   {label}

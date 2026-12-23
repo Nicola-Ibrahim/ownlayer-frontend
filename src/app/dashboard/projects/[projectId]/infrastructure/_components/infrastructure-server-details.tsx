@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName, noticeClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { isStaleRequest } from "@/lib/api/client";
@@ -171,9 +173,9 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
   const operationCompleted = operation?.status === "succeeded";
 
   return (
-    <div className="content-wrap grid content-start gap-5">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-5">
       {confirmationDialog}
-      <header className="page-heading mb-0">
+      <header className="flex items-start justify-between gap-[18px] max-[740px]:flex-wrap [&>div>h1]:mb-[7px] [&>div>h1]:text-[29px] [&>div>h1]:font-semibold [&>div>h1]:leading-[35px] [&>div>p]:m-0 [&>div>p]:max-w-[660px] [&>div>p]:text-[13px] [&>div>p]:text-ownlayer-muted mb-0">
         <div>
           <h1>{verified ? "Verified customer server" : "Verify customer server"}</h1>
           <p>
@@ -184,24 +186,24 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
         </div>
       </header>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {loading ? (
         <p role="status">Loading server details…</p>
       ) : !server ? (
-        <section className="panel m-0 grid gap-2">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5 m-0 grid gap-2">
           <h2>Server not found</h2>
           <p>This server is unavailable to the current workspace.</p>
-          <Link className="secondary-button" href={backHref}>
+          <Link className={buttonClassName("secondary")} href={backHref}>
             Back to servers
           </Link>
         </section>
       ) : (
-        <div className="grid grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[900px]:grid-cols-1">
+        <div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[900px]:grid-cols-1">
           <section
-            className="panel m-0 grid min-w-0 content-start gap-0 rounded-[12px] px-6 pb-6 pt-8 max-[600px]:p-4"
+            className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5 m-0 grid min-w-0 content-start gap-0 rounded-[12px] px-6 pb-6 pt-8 max-[600px]:p-4"
             aria-labelledby="server-details-heading"
           >
             <header className="flex items-start justify-between gap-4 border-b border-ownlayer-border pb-6 max-[500px]:flex-col">
@@ -221,8 +223,8 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
             </header>
             {verified ? (
               <>
-                <dl className="my-4 grid grid-cols-2 gap-3 max-[600px]:grid-cols-1">
-                  <div className="grid gap-[7px] rounded-[12px] border border-ownlayer-border p-4">
+                <dl className="my-4 grid min-w-0 grid-cols-2 gap-3 max-[600px]:grid-cols-1">
+                  <div className="grid min-w-0 gap-[7px] rounded-[12px] border border-ownlayer-border p-4">
                     <dt className="text-[12px] font-medium text-ownlayer-muted">System</dt>
                     <dd className="m-0 break-words text-[17px] font-semibold">
                       {server.inspection
@@ -230,7 +232,7 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
                         : "Not reported by the host inspection"}
                     </dd>
                   </div>
-                  <div className="grid gap-[7px] rounded-[12px] border border-ownlayer-border p-4">
+                  <div className="grid min-w-0 gap-[7px] rounded-[12px] border border-ownlayer-border p-4">
                     <dt className="text-[12px] font-medium text-ownlayer-muted">Capacity</dt>
                     <dd className="m-0 break-words text-[17px] font-semibold">
                       {server.inspection
@@ -238,7 +240,7 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
                         : "Not reported by the host inspection"}
                     </dd>
                   </div>
-                  <label className="col-span-full grid gap-[6px] text-[13px] font-medium leading-[1.35] max-[600px]:col-span-auto">
+                  <label className="col-span-full grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35] max-[600px]:col-span-auto">
                     Docker runtime
                     <input
                       className="h-[42px] w-full rounded-[7px] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 text-[14px] font-normal text-ownlayer-text"
@@ -280,12 +282,12 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
               </div>
             )}
             {!canManage && (
-              <p className="notice">Organization administrators can operate customer servers.</p>
+              <p className={noticeClassName()}>Organization administrators can operate customer servers.</p>
             )}
             <div className="flex flex-wrap gap-3">
               {!verified && canManage && (
                 <button
-                  className="primary-button h-11 w-[176px]"
+                  className={buttonClassName("primary", "h-11 w-[176px]")}
                   disabled={sampleMode || busy || operationActive}
                   onClick={() => void beginOperation("verification")}
                 >
@@ -294,7 +296,7 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
               )}
               {verified && canManage && (
                 <button
-                  className="primary-button h-11 w-[240px]"
+                  className={buttonClassName("primary", "h-11 w-[240px]")}
                   disabled={sampleMode || busy || operationActive || operationCompleted}
                   onClick={() => void beginOperation("configuration")}
                 >
@@ -308,7 +310,7 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
                 </button>
               )}
               <Link
-                className={`secondary-button h-11 ${verified ? "w-[158px]" : "w-[150px]"}`}
+                className={buttonClassName("secondary", `h-11 ${verified ? "w-[158px]" : "w-[150px]"}`)}
                 href={backHref}
               >
                 Back to servers
@@ -316,12 +318,12 @@ export function InfrastructureServerDetails({ serverId }: { serverId: string }) 
             </div>
           </section>
           <aside
-            className="panel m-0 min-w-0 rounded-[12px] px-6 pb-6 pt-6 max-[600px]:p-4 [&>h2]:m-0 [&>h2]:text-[18px] [&>h2]:font-semibold [&>h2]:leading-[1.35] [&>p]:m-0 [&>p]:text-[13px] [&>p]:leading-[1.35] [&>p]:text-ownlayer-muted"
+            className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5 m-0 min-w-0 rounded-[12px] px-6 pb-6 pt-6 max-[600px]:p-4 [&>h2]:m-0 [&>h2]:text-[18px] [&>h2]:font-semibold [&>h2]:leading-[1.35] [&>p]:m-0 [&>p]:text-[13px] [&>p]:leading-[1.35] [&>p]:text-ownlayer-muted"
             aria-labelledby="verification-details-heading"
           >
             <h2 id="verification-details-heading">Server verification</h2>
             <p>Review the host fingerprint independently before granting access.</p>
-            <dl className="m-0 grid gap-3 [&>div]:grid [&>div]:gap-1 [&>div]:border-b [&>div]:border-ownlayer-border [&>div]:pb-3 [&_dt]:text-[12px] [&_dt]:leading-[1.35] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words [&_dd]:text-[14px] [&_dd]:font-medium [&_dd]:leading-[1.35]">
+            <dl className="m-0 grid min-w-0 gap-3 [&>div]:grid [&>div]:gap-1 [&>div]:border-b [&>div]:border-ownlayer-border [&>div]:pb-3 [&_dt]:text-[12px] [&_dt]:leading-[1.35] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words [&_dd]:text-[14px] [&_dd]:font-medium [&_dd]:leading-[1.35]">
               <div>
                 <dt>Server</dt>
                 <dd>{server.name}</dd>

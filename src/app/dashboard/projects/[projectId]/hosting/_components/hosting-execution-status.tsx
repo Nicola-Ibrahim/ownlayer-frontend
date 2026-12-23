@@ -1,3 +1,4 @@
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import type { ConfigurationPullRequestStatus, HostingBlueprint } from "@/lib/api/hosting";
 import type { ProjectOnboarding } from "@/lib/api/repositories";
@@ -100,7 +101,7 @@ export function HostingExecutionStatus({
     : "Not reported";
 
   return (
-    <div className="content-wrap grid content-start gap-6">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-6">
       <header className="flex min-h-[66px] items-start justify-between gap-4">
         <div>
           <h1 className="mb-1 text-[30px] font-semibold leading-[36px] tracking-[-.04em]">
@@ -110,19 +111,19 @@ export function HostingExecutionStatus({
             Follow reported server preparation and delivery configuration status.
           </p>
         </div>
-        <button className="secondary-button h-11" onClick={onRefresh} disabled={refreshing}>
+        <button className={buttonClassName("secondary", "h-11")} onClick={onRefresh} disabled={refreshing}>
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </header>
 
-      <ol className="m-0 grid list-none grid-cols-5 gap-3 p-0 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
+      <ol className="m-0 grid min-w-0 list-none grid-cols-5 gap-3 p-0 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
         {steps.map((step) => (
           <li
             className={`flex min-h-[62px] min-w-0 items-center gap-3 rounded-[9px] border border-ownlayer-border px-3 ${step.current ? "bg-ownlayer-info-subtle" : "bg-ownlayer-surface"}`}
             key={step.label}
           >
             <span
-              className={`grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-semibold ${step.complete ? "bg-ownlayer-success-subtle text-ownlayer-success" : step.current ? "bg-ownlayer-success-subtle text-ownlayer-success" : "bg-ownlayer-surface-hover text-ownlayer-muted"}`}
+              className={`grid min-w-0 size-8 shrink-0 place-items-center rounded-full text-[14px] font-semibold ${step.complete ? "bg-ownlayer-success-subtle text-ownlayer-success" : step.current ? "bg-ownlayer-success-subtle text-ownlayer-success" : "bg-ownlayer-surface-hover text-ownlayer-muted"}`}
               aria-hidden="true"
             >
               {step.complete ? "✓" : step.current ? "5" : "·"}
@@ -139,12 +140,12 @@ export function HostingExecutionStatus({
         ))}
       </ol>
 
-      <div className="grid grid-cols-[minmax(0,720fr)_minmax(0,352fr)] items-start gap-6 max-[900px]:grid-cols-1">
+      <div className="grid min-w-0 grid-cols-[minmax(0,720fr)_minmax(0,352fr)] items-start gap-6 max-[900px]:grid-cols-1">
         <section className="grid min-w-0 content-start gap-0 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
           <h2 className="mb-2 text-[18px] font-semibold leading-[1.35]">
             Delivery environment configuration
           </h2>
-          <div className="grid gap-0">
+          <div className="grid min-w-0 gap-0">
             <StatusRow
               title="Configuration pull request"
               description={
@@ -195,23 +196,26 @@ export function HostingExecutionStatus({
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
-              className="primary-button h-11 w-[176px]"
+              className={buttonClassName("primary", "h-11 w-[176px]")}
               href={`/dashboard/projects/${projectId}/delivery`}
             >
               Open delivery
             </Link>
-            <Link className="secondary-button h-11 w-[194px]" href={`/dashboard/projects/${projectId}`}>
+            <Link
+              className={buttonClassName("secondary", "h-11 w-[194px]")}
+              href={`/dashboard/projects/${projectId}`}
+            >
               Return to overview
             </Link>
           </div>
         </section>
 
-        <aside className="grid content-start gap-3 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
+        <aside className="grid min-w-0 content-start gap-3 rounded-[12px] border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
           <h2 className="mb-0 text-[18px] font-semibold leading-[1.35]">Project summary</h2>
           <p className="mb-0 text-[13px] leading-[1.35] text-ownlayer-muted">
             Configuration and server preparation are distinct from a successful deployment.
           </p>
-          <dl className="m-0 grid gap-3 [&>div]:grid [&>div]:gap-1 [&>div]:border-t [&>div]:border-ownlayer-border [&>div]:pt-3 [&_dt]:text-[12px] [&_dt]:leading-[1.35] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words [&_dd]:text-[14px] [&_dd]:font-medium [&_dd]:leading-[1.35]">
+          <dl className="m-0 grid min-w-0 gap-3 [&>div]:grid [&>div]:gap-1 [&>div]:border-t [&>div]:border-ownlayer-border [&>div]:pt-3 [&_dt]:text-[12px] [&_dt]:leading-[1.35] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:break-words [&_dd]:text-[14px] [&_dd]:font-medium [&_dd]:leading-[1.35]">
             <div>
               <dt>Repository</dt>
               <dd>{repository?.slug ?? "Not selected"}</dd>
@@ -246,7 +250,7 @@ function StatusRow({
 }) {
   const safeKind = status;
   return (
-    <article className="grid min-h-[73px] grid-cols-[minmax(0,1fr)_128px] items-center gap-4 border-b border-ownlayer-border py-3 last:border-0">
+    <article className="grid min-w-0 min-h-[73px] grid-cols-[minmax(0,1fr)_128px] items-center gap-4 border-b border-ownlayer-border py-3 last:border-0">
       <div className="grid min-w-0 gap-1">
         <h3 className="mb-0 text-[14px] font-semibold leading-[1.35]">{title}</h3>
         <p className="mb-0 text-[13px] leading-[1.35] text-ownlayer-muted">{description}</p>

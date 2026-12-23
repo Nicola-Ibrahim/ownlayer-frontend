@@ -1,4 +1,7 @@
 "use client";
+
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import { moveTabWithArrowKeys } from "@/components/ui/tab-keyboard";
 
 import { FormEvent, useState } from "react";
@@ -106,7 +109,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
     { id: "members", label: "Members" },
   ];
   return (
-    <div className="content-wrap grid content-start gap-[18px]">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-[18px]">
       {confirmationDialog}
       <header className="flex items-start justify-between">
         <div>
@@ -133,20 +136,20 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
         </div>
       </header>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className="alert success" role="status">
+        <p className={alertClassName("success")} role="status">
           {notice}
         </p>
       )}
       <div
-        className={`grid items-start gap-5 max-[740px]:grid-cols-1 max-[740px]:gap-3 ${activeTab === "members" ? "grid-cols-1" : "grid-cols-[minmax(0,220px)_minmax(0,1fr)]"}`}
+        className={`grid min-w-0 items-start gap-5 max-[740px]:grid-cols-1 max-[740px]:gap-3 ${activeTab === "members" ? "grid-cols-1" : "grid-cols-[minmax(0,220px)_minmax(0,1fr)]"}`}
       >
         <div
-          className={`grid content-start gap-1 ${activeTab === "members" ? "hidden" : ""} max-[740px]:grid-cols-3`}
+          className={`grid min-w-0 content-start gap-1 ${activeTab === "members" ? "hidden" : ""} max-[740px]:grid-cols-3`}
           role="tablist"
           aria-label="Project settings sections"
           onKeyDown={moveTabWithArrowKeys}
@@ -177,8 +180,8 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
           aria-labelledby={`settings-tab-${activeTab}`}
         >
           {activeTab === "general" && (
-            <form className="grid gap-[18px]" onSubmit={save}>
-              <section className="grid w-full max-w-[860px] gap-0 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+            <form className="grid min-w-0 gap-[18px]" onSubmit={save}>
+              <section className="grid min-w-0 w-full max-w-[860px] gap-0 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
                 <header className="mb-[17px] flex items-center justify-between gap-3">
                   <div>
                     <h2 className="mb-0 text-[17px] font-semibold">Project information</h2>
@@ -188,7 +191,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
                   </div>
                 </header>
                 {isAdmin ? (
-                  <div className="mt-5 grid max-w-[500px] gap-7">
+                  <div className="mt-5 grid min-w-0 max-w-[500px] gap-7">
                     <label className="grid min-w-0 gap-1.5 text-xs">
                       Project name
                       <input
@@ -226,7 +229,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
               </section>
               {isAdmin && (
                 <button
-                  className="primary-button w-[208px] min-w-0 justify-self-end"
+                  className={buttonClassName("primary", "w-[208px] min-w-0 justify-self-end")}
                   disabled={busy || name.trim() === project?.name}
                 >
                   {busy ? "Saving…" : "Save changes"}
@@ -235,7 +238,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
             </form>
           )}
           {activeTab === "environments" && (
-            <section className="grid max-w-[860px] gap-4 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
+            <section className="grid min-w-0 max-w-[860px] gap-4 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5">
               <header className="mb-[17px] flex items-center justify-between gap-3">
                 <div>
                   <div className="mb-2 text-[10px] font-semibold tracking-[.08em] text-ownlayer-brand">
@@ -250,7 +253,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
               </header>
               {project?.environments.length ? (
                 <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
-                  <table>
+                  <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
                     <thead>
                       <tr>
                         <th>Environment</th>
@@ -272,7 +275,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
                           {isAdmin && (
                             <td>
                               <button
-                                className="secondary-button"
+                                className={buttonClassName("secondary")}
                                 disabled={busy}
                                 onClick={() =>
                                   void changeEnvironmentLifetime(
@@ -297,7 +300,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
               )}
               {isAdmin && (
                 <form
-                  className="mt-2 grid max-w-[760px] grid-cols-2 gap-4 max-[740px]:grid-cols-1"
+                  className="mt-2 grid min-w-0 max-w-[760px] grid-cols-2 gap-4 max-[740px]:grid-cols-1"
                   onSubmit={createEnvironment}
                 >
                   <h3 className="col-span-full mb-0 text-sm font-semibold">Create an environment</h3>
@@ -342,7 +345,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
                     </label>
                   )}
                   <button
-                    className="primary-button col-span-full w-fit min-w-[208px]"
+                    className={buttonClassName("primary", "col-span-full w-fit min-w-[208px]")}
                     disabled={busy || !environmentName.trim()}
                   >
                     Create environment
@@ -352,7 +355,7 @@ export function ProjectSettings({ initialTab = "general" }: { initialTab?: Setti
             </section>
           )}
           {activeTab === "members" && (
-            <div className="grid gap-[14px]">
+            <div className="grid min-w-0 gap-[14px]">
               <OrganizationAccess canManageProject={isAdmin} />
               {isAdmin && (
                 <details className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">

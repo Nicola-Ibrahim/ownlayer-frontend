@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
@@ -61,7 +63,7 @@ export function RepositoryList() {
   }, [load]);
 
   return (
-    <div className="content-wrap grid content-start gap-5">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-5">
       <header className="flex min-h-[75px] items-start justify-between gap-4 max-[740px]:grid max-[740px]:gap-3">
         <div>
           <h1 className="mb-1 text-[29px] font-semibold leading-[35px] tracking-[-.04em] max-[740px]:mb-0 max-[740px]:text-[26px] max-[740px]:leading-[44px]">
@@ -73,7 +75,7 @@ export function RepositoryList() {
         </div>
         {canManage && (
           <Link
-            className="primary-button min-w-[210px] max-[740px]:!w-full max-[740px]:!min-h-11"
+            className={buttonClassName("primary", "min-w-[210px] max-[740px]:!w-full max-[740px]:!min-h-11")}
             href={`/dashboard/projects/${projectId}/integrations`}
           >
             Connect repository
@@ -81,14 +83,14 @@ export function RepositoryList() {
         )}
       </header>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
-          <button className="secondary-button" onClick={() => void load()}>
+          <button className={buttonClassName("secondary")} onClick={() => void load()}>
             Retry
           </button>
         </p>
       )}
-      <div className="grid gap-4">
+      <div className="grid min-w-0 gap-4">
         <div className="flex min-h-[42px] items-center justify-between gap-4 max-[740px]:items-start max-[740px]:flex-col">
           <input
             className="h-[42px] w-[min(100%,340px)] rounded-lg border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-sm text-ownlayer-text max-[740px]:w-full"
@@ -102,7 +104,7 @@ export function RepositoryList() {
             {repositories.length} connected repositories
           </small>
         </div>
-        <div className="grid grid-cols-[minmax(0,2.045fr)_minmax(300px,1fr)] items-start gap-6 max-[1100px]:grid-cols-1">
+        <div className="grid min-w-0 grid-cols-[minmax(0,2.045fr)_minmax(300px,1fr)] items-start gap-6 max-[1100px]:grid-cols-1">
           <div className="min-w-0">
             <section
               className="grid min-w-0 gap-4 rounded-xl border border-ownlayer-border bg-ownlayer-surface p-6"
@@ -111,10 +113,10 @@ export function RepositoryList() {
               {loading ? (
                 <p role="status">Loading repositories…</p>
               ) : visible.length ? (
-                <div className="grid gap-4">
+                <div className="grid min-w-0 gap-4">
                   {visible.map((repository) => (
                     <article
-                      className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-[10px] rounded-xl border border-ownlayer-border bg-ownlayer-surface-subtle p-4"
+                      className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-[10px] rounded-xl border border-ownlayer-border bg-ownlayer-surface-subtle p-4"
                       key={repository.id}
                     >
                       <div className="grid h-10 min-w-0 content-center gap-1">
@@ -131,7 +133,7 @@ export function RepositoryList() {
                       </span>
                       <div className="col-span-full flex flex-wrap items-center gap-2">
                         <Link
-                          className="secondary-button h-11 w-[158px] justify-center"
+                          className={buttonClassName("secondary", "h-11 w-[158px] justify-center")}
                           href={`/dashboard/projects/${projectId}/repositories/${repository.id}`}
                         >
                           {repository.capabilities?.can_read ? "Inspect source" : "Open repository"}
@@ -159,7 +161,7 @@ export function RepositoryList() {
                 <span className="flex h-8 w-[132px] items-center rounded-md bg-ownlayer-success-subtle px-2 text-xs text-ownlayer-success">
                   ✓ Connected
                 </span>
-                <dl className="grid gap-1 border-y border-ownlayer-border py-[10px]">
+                <dl className="grid min-w-0 gap-1 border-y border-ownlayer-border py-[10px]">
                   <dt className="text-[10px] text-ownlayer-muted">Account</dt>
                   <dd className="m-0 text-sm">
                     {connectors.find((connector) => connector.connected)?.account}
@@ -172,13 +174,13 @@ export function RepositoryList() {
               </p>
             )}
             <Link
-              className="secondary-button h-11 w-[192px] justify-center"
+              className={buttonClassName("secondary", "h-11 w-[192px] justify-center")}
               href={`/dashboard/projects/${projectId}/integrations`}
             >
               Manage connections
             </Link>
             <Link
-              className="secondary-button h-11 w-[180px] justify-center"
+              className={buttonClassName("secondary", "h-11 w-[180px] justify-center")}
               href={`/dashboard/projects/${projectId}/integrations`}
             >
               Import local ZIP

@@ -1,3 +1,4 @@
+import { buttonClassName } from "@/components/ui/button";
 import type { FormEventHandler } from "react";
 
 export function PasswordChangeForm({
@@ -22,14 +23,19 @@ export function PasswordChangeForm({
   onSubmit: FormEventHandler<HTMLFormElement>;
 }) {
   return (
-    <form className="identity-password-form" onSubmit={onSubmit}>
-      <div className="identity-subheading">
+    <form
+      className="mt-[22px] grid min-w-0 gap-[14px] border-t border-ownlayer-border pt-[18px]"
+      onSubmit={onSubmit}
+    >
+      <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3>Change password</h3>
-          <p>Changing it signs out every active session, including this one.</p>
+          <h3 className="mb-1.5 text-[15px]">Change password</h3>
+          <p className="m-0 text-[11px] text-ownlayer-muted">
+            Changing it signs out every active session, including this one.
+          </p>
         </div>
       </div>
-      <label>
+      <label className="grid min-w-0 gap-1.5">
         Current password
         <input
           type="password"
@@ -40,7 +46,7 @@ export function PasswordChangeForm({
           disabled={disabled}
         />
       </label>
-      <label>
+      <label className="grid min-w-0 gap-1.5">
         New password
         <input
           type="password"
@@ -51,9 +57,9 @@ export function PasswordChangeForm({
           required
           disabled={disabled}
         />
-        <small>Use at least 12 characters.</small>
+        <small className="text-[11px] text-ownlayer-muted">Use at least 12 characters.</small>
       </label>
-      <label>
+      <label className="grid min-w-0 gap-1.5">
         Confirm new password
         <input
           type="password"
@@ -65,7 +71,7 @@ export function PasswordChangeForm({
         />
       </label>
       <button
-        className="primary-button"
+        className={buttonClassName("primary", "justify-self-start")}
         type="submit"
         disabled={disabled || !currentPassword || !newPassword || !confirmPassword}
       >

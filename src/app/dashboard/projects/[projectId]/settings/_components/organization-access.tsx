@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import { FormEvent, useEffect, useState } from "react";
 import { useWorkspace } from "@/providers/workspace-provider";
 import {
@@ -80,14 +82,14 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
   }
 
   return (
-    <div className="grid w-full gap-[18px]">
+    <div className="grid min-w-0 w-full gap-[18px]">
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className="alert success" role="status">
+        <p className={alertClassName("success")} role="status">
           {notice}
         </p>
       )}
@@ -111,7 +113,7 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
                 {new Date(invitation.expires_at).toLocaleDateString()}
               </span>
               <button
-                className="primary-button"
+                className={buttonClassName("primary")}
                 disabled={busy}
                 onClick={() => void accept(invitation.invitation_id)}
               >
@@ -125,7 +127,7 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
         className="rounded-lg border border-ownlayer-border bg-ownlayer-surface p-[18px] max-[640px]:p-[14px]"
         aria-labelledby="organization-members-heading"
       >
-        <header className="grid justify-items-start gap-2">
+        <header className="grid min-w-0 justify-items-start gap-2">
           <h2 className="mb-0 text-[17px] font-semibold" id="organization-members-heading">
             Organization members
           </h2>
@@ -139,7 +141,10 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
           </p>
           {canInvite && (
             <button
-              className={`primary-button w-[170px] ${sample ? "disabled:!border-ownlayer-brand disabled:!bg-ownlayer-brand disabled:!text-ownlayer-brand-on" : ""}`}
+              className={buttonClassName(
+                "primary",
+                `w-[170px] ${sample ? "disabled:!border-ownlayer-brand disabled:!bg-ownlayer-brand disabled:!text-ownlayer-brand-on" : ""}`,
+              )}
               disabled={sample}
               onClick={() => setInviteOpen((open) => !open)}
             >
@@ -152,7 +157,7 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
             <summary className="cursor-pointer text-xs text-ownlayer-text">
               View organization members ({members.length})
             </summary>
-            <ul className="mt-3 grid list-none gap-2 p-0">
+            <ul className="mt-3 grid min-w-0 list-none gap-2 p-0">
               {members.map((member) => (
                 <li
                   className="flex min-w-0 items-center justify-between gap-[14px] rounded-md border border-ownlayer-border bg-ownlayer-surface-subtle p-[11px_12px] max-[640px]:flex-col max-[640px]:items-start"
@@ -186,14 +191,14 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
         )}
         {inviteOpen && canInvite && (
           <form
-            className="mt-[18px] grid gap-3 border-t border-ownlayer-border pt-[18px]"
+            className="mt-[18px] grid min-w-0 gap-3 border-t border-ownlayer-border pt-[18px]"
             onSubmit={submitInvite}
           >
             <h3 className="mb-0 text-[13px] font-semibold">Invite an existing Ownlayer account</h3>
             <p className="m-0 text-xs leading-[1.55] text-ownlayer-muted">
               Enter the account ID. The person must already have an active Ownlayer account.
             </p>
-            <label className="grid gap-1.5 text-[11px]">
+            <label className="grid min-w-0 gap-1.5 text-[11px]">
               Account ID
               <input
                 className="min-h-10 w-full max-w-[480px] rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-2 text-[13px] text-ownlayer-text"
@@ -203,7 +208,7 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
                 autoComplete="off"
               />
             </label>
-            <label className="grid gap-1.5 text-[11px]">
+            <label className="grid min-w-0 gap-1.5 text-[11px]">
               Organization role
               <select
                 className="min-h-10 w-full max-w-[480px] rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-2 text-[13px] text-ownlayer-text"
@@ -214,7 +219,10 @@ export function OrganizationAccess({ canManageProject }: { canManageProject: boo
                 <option value="admin">Admin</option>
               </select>
             </label>
-            <button className="primary-button w-fit justify-self-start" disabled={busy || !userId.trim()}>
+            <button
+              className={buttonClassName("primary", "w-fit justify-self-start")}
+              disabled={busy || !userId.trim()}
+            >
               {busy ? "Sending…" : "Send invitation"}
             </button>
           </form>

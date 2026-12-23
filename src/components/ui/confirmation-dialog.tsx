@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useAccessibleDialog } from "@/components/ui/use-accessible-dialog";
 
@@ -60,7 +61,7 @@ function ConfirmationDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/55 p-4"
+      className="fixed inset-0 z-[100] grid min-w-0 place-items-center overflow-y-auto bg-black/55 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
@@ -72,9 +73,9 @@ function ConfirmationDialog({
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
         tabIndex={-1}
-        className="grid w-full max-w-lg gap-5 rounded-xl border border-ownlayer-border bg-ownlayer-surface p-6 text-ownlayer-text shadow-2xl"
+        className="grid min-w-0 w-full max-w-lg gap-5 rounded-xl border border-ownlayer-border bg-ownlayer-surface p-6 text-ownlayer-text shadow-2xl"
       >
-        <div className="grid gap-2">
+        <div className="grid min-w-0 gap-2">
           <h2 id={`${id}-title`} className="m-0 text-lg font-semibold">
             {request.title}
           </h2>
@@ -83,16 +84,12 @@ function ConfirmationDialog({
           </p>
         </div>
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" className="secondary-button" onClick={onCancel}>
+          <button type="button" className={buttonClassName("secondary")} onClick={onCancel}>
             Cancel
           </button>
           <button
             type="button"
-            className={
-              request.tone === "danger"
-                ? "secondary-button border-ownlayer-danger/30 bg-ownlayer-danger-subtle text-ownlayer-danger"
-                : "primary-button"
-            }
+            className={buttonClassName(request.tone === "danger" ? "danger" : "primary")}
             onClick={onConfirm}
           >
             {request.confirmLabel ?? "Continue"}

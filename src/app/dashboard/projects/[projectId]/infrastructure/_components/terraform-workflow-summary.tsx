@@ -1,6 +1,5 @@
 import type { TerraformRun, TerraformStack } from "@/lib/api/terraform";
 import { terraformRunLabel } from "./terraform-presentation";
-import styles from "./terraform-manager.module.css";
 
 type Props = {
   step: number;
@@ -88,8 +87,8 @@ export function TerraformWorkflowSummary({
     };
   } else if (selectedStack) {
     return (
-      <section className={`panel ${styles.summaryCard}`}>
-        <div className="eyebrow">
+      <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5 grid gap-3">
+        <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
           {latestRun?.status === "planned" ? "APPROVAL DETAILS" : "STACK REGISTRATION"}
         </div>
         <h2>{latestRun?.status === "planned" ? "Reviewed plan" : "Registered stack"}</h2>
@@ -107,7 +106,7 @@ export function TerraformWorkflowSummary({
             <dd>{selectedStack.status.replaceAll("_", " ")}</dd>
           </div>
         </dl>
-        <p className={styles.costNotice}>
+        <p className="text-ownlayer-warning">
           AWS charges may apply. Ownlayer does not provide a price estimate.
         </p>
       </section>
@@ -117,14 +116,14 @@ export function TerraformWorkflowSummary({
   if (!summary) return null;
 
   return (
-    <section className="grid content-start gap-3 rounded-xl border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
+    <section className="grid min-w-0 content-start gap-3 rounded-xl border border-ownlayer-border bg-ownlayer-surface p-6 max-[600px]:p-4">
       <h2 className="mb-0 text-lg font-semibold leading-[1.35]">{summary.title}</h2>
       {summary.description && (
         <p className="mb-0 text-[13px] leading-[1.35] text-ownlayer-muted">{summary.description}</p>
       )}
       {step === 1 && <div className="h-px w-full bg-ownlayer-border" />}
       <dl
-        className={`m-0 grid gap-0 [&>div]:grid [&>div]:gap-1 [&>div]:py-[10px] [&_dt]:text-xs [&_dt]:leading-[1.35] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:text-sm [&_dd]:font-medium [&_dd]:leading-[1.35] ${summary.rowDividers === "bottom" ? "[&>div]:border-b [&>div]:border-ownlayer-border [&>div:last-child]:border-0" : "[&>div]:border-t [&>div]:border-ownlayer-border"}`}
+        className={`m-0 grid min-w-0 gap-0 [&>div]:grid [&>div]:gap-1 [&>div]:py-[10px] [&_dt]:text-xs [&_dt]:leading-[1.35] [&_dt]:text-ownlayer-muted [&_dd]:m-0 [&_dd]:text-sm [&_dd]:font-medium [&_dd]:leading-[1.35] ${summary.rowDividers === "bottom" ? "[&>div]:border-b [&>div]:border-ownlayer-border [&>div:last-child]:border-0" : "[&>div]:border-t [&>div]:border-ownlayer-border"}`}
       >
         {summary.rows.map(([label, value]) => (
           <div key={label}>

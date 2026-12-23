@@ -408,13 +408,18 @@ export default function IdentityAdministration({
     }
   }
   return (
-    <section className="panel identity-panel" aria-labelledby="identity-heading">
+    <section
+      className="mt-0 min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface p-5 shadow-none"
+      aria-labelledby="identity-heading"
+    >
       {confirmationDialog}
       {section !== "members" && (
-        <div className="panel-heading">
+        <div className="flex items-center justify-between gap-3 mb-[17px]">
           <div>
-            <div className="eyebrow">ACCOUNT & ACCESS</div>
-            <h2 id="identity-heading">
+            <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+              ACCOUNT & ACCESS
+            </div>
+            <h2 className="m-0" id="identity-heading">
               {section === "sessions"
                 ? "Active sessions"
                 : section === "password"
@@ -426,21 +431,23 @@ export default function IdentityAdministration({
       )}
       {(error || notice) && (
         <div
-          className={`identity-message ${error ? "identity-error" : "identity-success"}`}
+          className={`rounded-md p-3 text-xs ${error ? "bg-ownlayer-danger-subtle text-ownlayer-danger" : "bg-ownlayer-success-subtle text-ownlayer-success"}`}
           role={error ? "alert" : "status"}
         >
           {error || notice}
         </div>
       )}
-      <div className="identity-columns">
+      <div className="grid min-w-0 grid-cols-1 gap-[18px]">
         {(section === "all" || section === "account" || section === "sessions") && (
-          <div className="identity-column">
+          <div className="min-w-0">
             {(section === "all" || section === "account") && (
-              <section className="identity-subheading" aria-label="Account identity">
+              <section className="mb-4 flex items-start justify-between gap-3" aria-label="Account identity">
                 <div>
-                  <h3>{principal.user_name}</h3>
-                  <p>Internal account · {principal.user_id}</p>
-                  <p>
+                  <h3 className="mb-1.5 text-[15px]">{principal.user_name}</h3>
+                  <p className="m-0 text-[11px] text-ownlayer-muted">
+                    Internal account · {principal.user_id}
+                  </p>
+                  <p className="m-0 text-[11px] text-ownlayer-muted">
                     {project
                       ? `${project.name} · ${currentRole ?? "Project access unavailable"}`
                       : "No project selected"}
@@ -481,7 +488,7 @@ export default function IdentityAdministration({
         )}
 
         {section === "password" && (
-          <div className="identity-column">
+          <div className="min-w-0">
             <PasswordChangeForm
               currentPassword={currentPassword}
               newPassword={newPassword}
@@ -497,7 +504,7 @@ export default function IdentityAdministration({
         )}
 
         {(section === "all" || section === "members") && (
-          <div className="identity-column">
+          <div className="min-w-0">
             <ProjectMembershipManagement
               project={project}
               currentRole={currentRole}

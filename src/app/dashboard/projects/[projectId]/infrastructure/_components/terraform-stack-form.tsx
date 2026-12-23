@@ -1,10 +1,10 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { createTerraformStack } from "@/lib/api/terraform";
 import type { TerraformStack, VerifiedAwsConnection } from "@/lib/api/terraform";
 import { terraformFormClassName } from "./terraform-presentation";
-import styles from "./terraform-manager.module.css";
 
 export function TerraformStackForm({
   organizationId,
@@ -74,7 +74,11 @@ export function TerraformStackForm({
       onSubmit={submit}
     >
       <div>
-        {step !== 2 && <div className="eyebrow">2 / REGISTER STACK</div>}
+        {step !== 2 && (
+          <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+            2 / REGISTER STACK
+          </div>
+        )}
         <h3 className={step === 2 ? "mb-0 text-[18px] font-semibold leading-[1.35]" : ""}>
           {step === 2 ? "Versioned blueprint" : "Prepare a fixed blueprint"}
         </h3>
@@ -91,7 +95,7 @@ export function TerraformStackForm({
           className={
             step === 2
               ? "col-span-full m-0 inline-flex h-8 w-[144px] items-center rounded-[6px] bg-ownlayer-success-subtle px-2 text-[12px] font-medium text-ownlayer-success"
-              : styles.verifiedConnection
+              : "rounded-md border border-ownlayer-success/30 bg-ownlayer-success/10 p-[9px]"
           }
           role="status"
         >
@@ -101,7 +105,9 @@ export function TerraformStackForm({
         </p>
       )}
       <label
-        className={step === 2 ? "col-span-full grid gap-[6px] text-[13px] font-medium leading-[1.35]" : ""}
+        className={
+          step === 2 ? "col-span-full grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]" : ""
+        }
       >
         Stack name
         <input
@@ -120,7 +126,9 @@ export function TerraformStackForm({
         />
       </label>
       <label
-        className={step === 2 ? "col-span-full grid gap-[6px] text-[13px] font-medium leading-[1.35]" : ""}
+        className={
+          step === 2 ? "col-span-full grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]" : ""
+        }
       >
         SSH public key
         <textarea
@@ -142,7 +150,9 @@ export function TerraformStackForm({
         )}
       </label>
       <div
-        className={step === 2 ? "col-span-full grid grid-cols-2 gap-4 max-[600px]:grid-cols-1" : "contents"}
+        className={
+          step === 2 ? "col-span-full grid min-w-0 grid-cols-2 gap-4 max-[600px]:grid-cols-1" : "contents"
+        }
       >
         <label className={step === 2 ? "grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]" : ""}>
           SSH management CIDR
@@ -174,7 +184,9 @@ export function TerraformStackForm({
       </div>
       <div
         className={
-          step === 2 ? "col-span-full grid grid-cols-2 gap-4 max-[600px]:grid-cols-1" : styles.formRow
+          step === 2
+            ? "col-span-full grid grid-cols-2 gap-4 max-[600px]:grid-cols-1"
+            : "grid grid-cols-2 gap-2.5 max-[560px]:grid-cols-1"
         }
       >
         <label className={step === 2 ? "grid min-w-0 gap-[6px] text-[13px] font-medium leading-[1.35]" : ""}>
@@ -213,13 +225,13 @@ export function TerraformStackForm({
       </div>
       <div className={step === 2 ? "col-span-full flex flex-wrap gap-3" : "contents"}>
         <button
-          className={step === 2 ? "primary-button h-11 w-[242px]" : "primary-button"}
+          className={step === 2 ? buttonClassName("primary", "h-11 w-[242px]") : buttonClassName("primary")}
           disabled={busy || !connection || !stackName || !sshPublicKey || !managementCidr}
         >
           {busy ? "Registering…" : "Register Terraform stack"}
         </button>
         {step === 2 && (
-          <button className="secondary-button h-11 w-[104px]" type="button" onClick={onBack}>
+          <button className={buttonClassName("secondary", "h-11 w-[104px]")} type="button" onClick={onBack}>
             Back
           </button>
         )}

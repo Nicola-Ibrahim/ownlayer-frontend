@@ -1,6 +1,9 @@
 "use client";
 
+import { alertClassName, noticeClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isStaleRequest } from "@/lib/api/client";
 import {
@@ -28,6 +31,7 @@ import { isSampleWorkspaceEnabled } from "@/lib/sample/session";
 import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { BuildHistory } from "./build-history";
 import { DeploymentHistory } from "./deployment-history";
+import { BuildRequestForm, DeploymentRequestForm, type BuildArchitecture } from "./delivery-request-forms";
 import { useEventFollowers, type EventFollower } from "./use-event-followers";
 
 const activeBuildStatuses = new Set(["queued", "running"]);
@@ -53,7 +57,7 @@ export function ManagedDelivery({
   const [onboardingStage, setOnboardingStage] = useState("draft");
   const [serviceId, setServiceId] = useState("");
   const [sourceRef, setSourceRef] = useState("");
-  const [architecture, setArchitecture] = useState<"linux_amd64" | "linux_arm64">("linux_amd64");
+  const [architecture, setArchitecture] = useState<BuildArchitecture>("linux_amd64");
   const [environmentId, setEnvironmentId] = useState("");
   const [buildLogs, setBuildLogs] = useState<BuildLogs | null>(null);
   const [deploymentLogs, setDeploymentLogs] = useState<ManagedDeploymentLogs | null>(null);
@@ -385,7 +389,7 @@ export function ManagedDelivery({
 
   if (loading)
     return (
-      <section className="panel">
+      <section className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5">
         <p role="status">Loading managed delivery…</p>
       </section>
     );
@@ -396,7 +400,7 @@ export function ManagedDelivery({
       <div className="flex min-h-[142px] flex-wrap items-start gap-4 max-[680px]:grid max-[680px]:min-h-0 max-[680px]:gap-3">
         {releaseDeployment && (
           <article
-            className="grid h-[142px] w-[min(340px,100%)] content-start gap-1 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
+            className="grid min-w-0 h-[142px] w-[min(340px,100%)] content-start gap-1 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
             aria-label="Latest release"
           >
             <h2 className="m-0 text-[17px] font-semibold leading-[22px] tracking-[-0.02em] text-ownlayer-text">
@@ -423,7 +427,7 @@ export function ManagedDelivery({
         )}
         {!releaseDeployment && releaseBuild && (
           <article
-            className="grid h-[142px] w-[min(340px,100%)] content-start gap-1 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
+            className="grid min-w-0 h-[142px] w-[min(340px,100%)] content-start gap-1 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4"
             aria-label="Latest build"
           >
             <h2 className="m-0 text-[17px] font-semibold leading-[22px] tracking-[-0.02em] text-ownlayer-text">
@@ -461,7 +465,7 @@ export function ManagedDelivery({
       </div>
 
       <section
-        className="grid min-h-[350px] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5 max-[680px]:p-4"
+        className="grid min-w-0 min-h-[350px] content-start gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-5 max-[680px]:p-4"
         aria-labelledby="delivery-output-title"
       >
         <h2
@@ -477,7 +481,7 @@ export function ManagedDelivery({
         outputDeployment &&
         summaryLogs.deploymentId === outputDeployment.id &&
         summaryLogs.content ? (
-          <pre className="grid w-full max-w-[620px] content-start gap-2 overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-[18px] text-ownlayer-text">
+          <pre className="grid min-w-0 w-full max-w-[620px] content-start gap-2 overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-[18px] text-ownlayer-text">
             {summaryLogs.content
               .split(/\r?\n/)
               .filter(Boolean)
@@ -485,7 +489,7 @@ export function ManagedDelivery({
                 const match = line.match(/^(\d{2}:\d{2}:\d{2})\s+(.+)$/);
                 return (
                   <span
-                    className="grid min-h-9 grid-cols-[84px_minmax(0,1fr)] gap-3 bg-ownlayer-surface-subtle p-2"
+                    className="grid min-w-0 min-h-9 grid-cols-[84px_minmax(0,1fr)] gap-3 bg-ownlayer-surface-subtle p-2"
                     key={`${index}-${line}`}
                   >
                     {match ? (
@@ -536,83 +540,59 @@ export function ManagedDelivery({
         ref={controlsRef}
       >
         <summary>Build, workflow and deployment controls</summary>
-        <section className="panel settings-panel" aria-labelledby="managed-delivery-title">
-          <header className="panel-heading">
+        <section
+          className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none p-5 max-w-[860px]"
+          aria-labelledby="managed-delivery-title"
+        >
+          <header className="flex items-center justify-between gap-3 mb-[17px]">
             <div>
-              <div className="eyebrow">OWNLAYER DELIVERY</div>
-              <h2 id="managed-delivery-title">Builds and customer deployments</h2>
-              <p>
+              <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+                OWNLAYER DELIVERY
+              </div>
+              <h2 className="m-0" id="managed-delivery-title">
+                Builds and customer deployments
+              </h2>
+              <p className="m-0 mt-1 text-xs text-ownlayer-muted">
                 Build immutable artifacts and request delivery to configured persistent environments. GitHub
                 protected environments may require reviewer approval.
               </p>
             </div>
-            <button className="secondary-button" onClick={() => void refresh()}>
+            <button className={buttonClassName("secondary")} onClick={() => void refresh()}>
               Refresh
             </button>
           </header>
           {error && (
-            <p className="alert error" role="alert">
+            <p className={alertClassName("error")} role="alert">
               {error}
             </p>
           )}
           {notice && (
-            <p className="alert success" role="status">
+            <p className={alertClassName("success")} role="status">
               {notice}
             </p>
           )}
           {!canMutate && (
-            <p className="notice">
+            <p className={noticeClassName()}>
               Build and deployment changes are limited to project admins and developers. Your access is
               checked when you request each action.
             </p>
           )}
           {!repositoryServices.length ? (
-            <p className="empty-state">Register a service for this repository before creating a build.</p>
+            <EmptyState>Register a service for this repository before creating a build.</EmptyState>
           ) : (
-            <form className="request-form" onSubmit={createBuild}>
-              <label>
-                Service
-                <select value={serviceId} onChange={(event) => setServiceId(event.target.value)} required>
-                  <option value="">Select service</option>
-                  {repositoryServices.map((service) => (
-                    <option key={service.service_id} value={service.service_id}>
-                      {service.specification.service_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Source branch or revision
-                <input
-                  required
-                  value={sourceRef}
-                  onChange={(event) => setSourceRef(event.target.value)}
-                  placeholder="main"
-                />
-              </label>
-              <label>
-                Build architecture
-                <select
-                  value={architecture}
-                  onChange={(event) => setArchitecture(event.target.value as typeof architecture)}
-                >
-                  <option value="linux_amd64">Linux amd64</option>
-                  <option value="linux_arm64">Linux arm64</option>
-                </select>
-              </label>
-              {selectedService && (
-                <p className="field-hint">
-                  Uses {selectedService.specification.dockerfile} with build context{" "}
-                  {selectedService.specification.build_context} from the registered service configuration.
-                </p>
-              )}
-              <button
-                className="primary-button"
-                disabled={busy || !canMutate || !selectedService || !sourceRef.trim()}
-              >
-                Queue build
-              </button>
-            </form>
+            <BuildRequestForm
+              services={repositoryServices}
+              serviceId={serviceId}
+              onServiceChange={setServiceId}
+              sourceRef={sourceRef}
+              onSourceRefChange={setSourceRef}
+              architecture={architecture}
+              onArchitectureChange={setArchitecture}
+              selectedService={selectedService}
+              busy={busy}
+              canMutate={canMutate}
+              onSubmit={createBuild}
+            />
           )}
           <BuildHistory
             builds={builds}
@@ -626,45 +606,27 @@ export function ManagedDelivery({
           <hr />
           <h3>Persistent environment delivery</h3>
           {onboardingStage !== "delivery_configured" && (
-            <p className="notice">
+            <p className={noticeClassName()}>
               Configure the approved GitHub delivery workflow in{" "}
               <Link href={`/dashboard/projects/${projectId}/hosting`}>Hosting setup</Link> before deploying.
               Delivery stays disabled until this prerequisite is complete.
             </p>
           )}
           {!environments.length ? (
-            <p className="empty-state">
+            <EmptyState>
               Create persistent development and production environments before deploying.
-            </p>
+            </EmptyState>
           ) : (
-            <div className="request-form">
-              <label>
-                Target environment
-                <select value={environmentId} onChange={(event) => setEnvironmentId(event.target.value)}>
-                  <option value="">Select configured environment</option>
-                  {environments.map((environment) => (
-                    <option value={environment.id} key={environment.id}>
-                      {environment.name}
-                      {environment.domain ? ` · ${environment.domain}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="field-hint">
-                {selectedEnvironment?.customer_server_id
-                  ? `Assigned customer server ${selectedEnvironment.customer_server_id.slice(0, 8)}.`
-                  : "This environment has no customer server assigned yet."}
-              </p>
-              <button
-                className="primary-button"
-                disabled={busy || !canDeploy || !selectedBuild}
-                onClick={() => selectedBuild && void deploy(selectedBuild)}
-              >
-                {busy
-                  ? "Submitting…"
-                  : `Deploy latest successful build${selectedEnvironment?.name === "production" ? " to production" : " to development"}`}
-              </button>
-            </div>
+            <DeploymentRequestForm
+              environments={environments}
+              environmentId={environmentId}
+              onEnvironmentChange={setEnvironmentId}
+              selectedEnvironment={selectedEnvironment}
+              selectedBuild={selectedBuild}
+              busy={busy}
+              canDeploy={canDeploy}
+              onDeploy={(build) => void deploy(build)}
+            />
           )}
           <DeploymentHistory
             deployments={managedDeployments}

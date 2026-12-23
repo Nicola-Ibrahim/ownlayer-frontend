@@ -1,3 +1,4 @@
+import { buttonClassName } from "@/components/ui/button";
 import type { BrowserSession } from "@/lib/api/identity";
 
 function formatSessionDate(value: string) {
@@ -32,22 +33,27 @@ export function SessionManagement({
 }) {
   return (
     <>
-      <div className="identity-subheading">
+      <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3>Active sessions</h3>
-          <p>Review devices that can access your account.</p>
+          <h3 className="mb-1.5 text-[15px]">Active sessions</h3>
+          <p className="m-0 text-[11px] text-ownlayer-muted">Review devices that can access your account.</p>
         </div>
-        <button className="secondary-button" type="button" onClick={onRefresh} disabled={disabled}>
+        <button
+          className={buttonClassName("secondary")}
+          type="button"
+          onClick={onRefresh}
+          disabled={disabled}
+        >
           Refresh
         </button>
       </div>
       {loading ? (
-        <p className="identity-muted">Loading sessions…</p>
+        <p className="text-[11px] text-ownlayer-muted">Loading sessions…</p>
       ) : sessions.length === 0 ? (
-        <p className="identity-muted">No active sessions were returned.</p>
+        <p className="text-[11px] text-ownlayer-muted">No active sessions were returned.</p>
       ) : (
-        <div className="table-scroll">
-          <table>
+        <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
+          <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
             <thead>
               <tr>
                 <th>Session</th>
@@ -68,7 +74,7 @@ export function SessionManagement({
                     <td>{formatSessionDate(session.absolute_expires_at)}</td>
                     <td>
                       <button
-                        className="identity-danger-button"
+                        className="rounded border border-ownlayer-danger/35 bg-ownlayer-danger/10 px-2.5 py-2 text-[10px] text-ownlayer-danger hover:bg-ownlayer-danger/15"
                         type="button"
                         onClick={() => onRevoke(session)}
                         disabled={disabled}
@@ -84,12 +90,12 @@ export function SessionManagement({
         </div>
       )}
       {cursor && (
-        <button className="secondary-button" type="button" onClick={onLoadMore}>
+        <button className={buttonClassName("secondary")} type="button" onClick={onLoadMore}>
           Load more sessions
         </button>
       )}
       <button
-        className="identity-danger-button identity-revoke-all"
+        className="mt-[14px] w-fit rounded border border-ownlayer-danger/35 bg-ownlayer-danger/10 px-2.5 py-2 text-[10px] text-ownlayer-danger hover:bg-ownlayer-danger/15"
         type="button"
         onClick={onRevokeAll}
         disabled={disabled || sessions.length === 0}

@@ -1,3 +1,4 @@
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import type { CustomerServer } from "@/lib/api/infrastructure";
 
@@ -21,7 +22,7 @@ export function HostingPrerequisites({
   onSampleFrame: (frame: HostingSampleFrame) => void;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[760px]:grid-cols-1 max-[760px]:gap-4">
+    <div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(250px,0.98fr)] items-start gap-6 max-[760px]:grid-cols-1 max-[760px]:gap-4">
       <section
         className="m-0 rounded-lg border border-ownlayer-border bg-ownlayer-surface p-6 max-[760px]:p-4 [&>h2]:m-0 [&>h2]:text-[17px] [&>h2]:font-semibold [&>p]:mt-3 [&>p]:text-[13px] [&>p]:leading-[19px] [&>p]:text-ownlayer-muted [&>ol]:mt-2 [&>ol]:grid [&>ol]:list-none [&>ol]:p-0 [&>button]:min-h-11 [&>button]:min-w-[208px] max-[760px]:[&>button]:w-full"
         aria-labelledby="preflight-heading"
@@ -39,7 +40,7 @@ export function HostingPrerequisites({
               </p>
             </div>
             <Link
-              className="primary-button min-h-11 min-w-[158px] max-[760px]:w-full"
+              className={buttonClassName("primary", "min-h-11 min-w-[158px] max-[760px]:w-full")}
               href={`/dashboard/projects/${projectId}/integrations`}
             >
               Connect GitHub
@@ -53,7 +54,7 @@ export function HostingPrerequisites({
               </p>
             </div>
             <Link
-              className="secondary-button min-h-11 min-w-[158px] max-[760px]:w-full"
+              className={buttonClassName("secondary", "min-h-11 min-w-[158px] max-[760px]:w-full")}
               href={`/dashboard/projects/${projectId}/services`}
             >
               Open services
@@ -67,34 +68,34 @@ export function HostingPrerequisites({
               </p>
             </div>
             <Link
-              className="secondary-button min-h-11 min-w-[158px] max-[760px]:w-full"
+              className={buttonClassName("secondary", "min-h-11 min-w-[158px] max-[760px]:w-full")}
               href={`/dashboard/projects/${projectId}/infrastructure`}
             >
               Infrastructure
             </Link>
           </li>
         </ol>
-        <div className="my-[14px] grid gap-1.5 rounded-md bg-ownlayer-surface-raised px-[14px] py-3 text-xs">
+        <div className="my-[14px] grid min-w-0 gap-1.5 rounded-md bg-ownlayer-surface-raised px-[14px] py-3 text-xs">
           <strong className="text-ownlayer-brand">Before hosting setup</strong>
           <p className="m-0 leading-[18px] text-ownlayer-muted">
             A completed source inspection, service and two verified customer servers are required.
           </p>
         </div>
-        <button className="primary-button" type="button" onClick={onContinue}>
+        <button className={buttonClassName("primary")} type="button" onClick={onContinue}>
           Continue to blueprint
         </button>
         {sampleMode && (
           <div className="mt-3 flex flex-wrap gap-2 border-t border-ownlayer-border pt-3">
             <span className="w-full text-xs text-ownlayer-muted">Preview later workflow frames</span>
             <button
-              className="secondary-button"
+              className={buttonClassName("secondary")}
               type="button"
               onClick={() => onSampleFrame("configuration-approval")}
             >
               Configuration approval
             </button>
             <button
-              className="secondary-button"
+              className={buttonClassName("secondary")}
               type="button"
               onClick={() => onSampleFrame("production-approval")}
             >

@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName, noticeClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { listProjectServices } from "@/lib/api/services";
@@ -96,9 +98,15 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
   };
   const projectRole = getProjectRole(projectId, principal);
   return (
-    <div className={screen === "configure" ? "min-h-screen pb-12" : "content-wrap grid content-start gap-5"}>
+    <div
+      className={
+        screen === "configure"
+          ? "min-h-screen pb-12"
+          : "mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid content-start gap-5"
+      }
+    >
       {screen === "configure" && (
-        <header className="grid min-h-[76px] grid-cols-[220px_minmax(0,1fr)_auto] items-center gap-6 border-b border-ownlayer-border bg-ownlayer-surface-subtle px-6 text-[13px] text-ownlayer-muted max-[680px]:min-h-16 max-[680px]:grid-cols-[1fr_auto] max-[680px]:gap-2 max-[680px]:px-4 max-[680px]:py-2">
+        <header className="grid min-w-0 min-h-[76px] grid-cols-[220px_minmax(0,1fr)_auto] items-center gap-6 border-b border-ownlayer-border bg-ownlayer-surface-subtle px-6 text-[13px] text-ownlayer-muted max-[680px]:min-h-16 max-[680px]:grid-cols-[1fr_auto] max-[680px]:gap-2 max-[680px]:px-4 max-[680px]:py-2">
           <Link
             className="text-[26px] font-semibold tracking-[-.045em] text-ownlayer-brand"
             href="/dashboard/projects"
@@ -110,7 +118,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
             {project?.name ?? "Project"} / Service setup
           </span>
           <Link
-            className="secondary-button min-h-9 min-w-[148px] max-[680px]:col-start-2"
+            className={buttonClassName("secondary", "min-h-9 min-w-[148px] max-[680px]:col-start-2")}
             href={`/dashboard/projects/${projectId}`}
           >
             Save and exit
@@ -130,13 +138,13 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
         </header>
       )}
       {screen === "overview" && error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {screen === "overview" && (
         <section
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),340px))] items-start gap-4 max-[680px]:grid-cols-1"
+          className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),340px))] items-start gap-4 max-[680px]:grid-cols-1"
           aria-label="Service overview"
         >
           {loading ? (
@@ -237,13 +245,13 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
       )}
       {screen === "overview" && configuredService && (
         <section
-          className="panel m-0 grid min-h-[250px] content-start gap-4 rounded-lg p-5"
+          className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 grid min-h-[250px] content-start gap-4 rounded-lg p-5"
           aria-labelledby="service-runtime-heading"
         >
           <header>
             <div>
               {services.length > 1 && (
-                <label className="mb-3 grid max-w-[360px] gap-1.5 text-xs">
+                <label className="mb-3 grid min-w-0 max-w-[360px] gap-1.5 text-xs">
                   Service configuration
                   <select
                     className="min-h-10 rounded-md border border-ownlayer-border bg-ownlayer-surface px-3 text-ownlayer-text"
@@ -269,7 +277,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
               </p>
             </div>
           </header>
-          <div className="grid max-w-[960px] grid-cols-3 gap-[14px] max-[680px]:grid-cols-1">
+          <div className="grid min-w-0 max-w-[960px] grid-cols-3 gap-[14px] max-[680px]:grid-cols-1">
             <div className="grid min-w-0 gap-1.5 text-xs font-medium">
               <span>Dockerfile</span>
               <output className="block min-h-10 overflow-hidden text-ellipsis rounded-md border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-sm leading-[22px] text-ownlayer-text">
@@ -298,23 +306,26 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
               </small>
             </div>
           </div>
-          <Link className="primary-button min-h-11 w-[224px] max-[680px]:w-full" href={configurationRoute}>
+          <Link
+            className={buttonClassName("primary", "min-h-11 w-[224px] max-[680px]:w-full")}
+            href={configurationRoute}
+          >
             Review service settings
           </Link>
         </section>
       )}
       {screen === "configure" && loading ? (
-        <p className="notice" role="status">
+        <p className={noticeClassName()} role="status">
           Loading service access…
         </p>
       ) : screen === "configure" && configuredService ? (
-        <div className="mx-auto grid w-[min(1360px,calc(100%_-_80px))] grid-cols-[250px_minmax(0,1fr)_244px] items-start gap-8 max-[1050px]:grid-cols-[220px_minmax(0,1fr)] max-[1050px]:[&>aside]:col-start-2 max-[680px]:w-[calc(100%_-_32px)] max-[680px]:grid-cols-1 max-[680px]:gap-4">
+        <div className="mx-auto grid min-w-0 w-[min(1360px,calc(100%_-_80px))] grid-cols-[250px_minmax(0,1fr)_244px] items-start gap-8 max-[1050px]:grid-cols-[220px_minmax(0,1fr)] max-[1050px]:[&>aside]:col-start-2 max-[680px]:w-[calc(100%_-_32px)] max-[680px]:grid-cols-1 max-[680px]:gap-4">
           <nav
             className="min-h-[760px] rounded-lg border border-ownlayer-border bg-ownlayer-surface-subtle p-4 max-[680px]:min-h-0"
             aria-label="Project setup steps"
           >
             <p className="mb-6 text-[11px] font-semibold tracking-[.08em] text-ownlayer-brand">STEP 2 OF 5</p>
-            <ol className="m-0 grid list-none gap-2 p-0 max-[680px]:grid-cols-2">
+            <ol className="m-0 grid min-w-0 list-none gap-2 p-0 max-[680px]:grid-cols-2">
               <li className="py-2 text-[13px] text-ownlayer-muted">
                 <Link
                   className="hover:text-ownlayer-text"
@@ -344,7 +355,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
             </ol>
           </nav>
           <section
-            className="grid content-start gap-5 border-0 bg-transparent p-0"
+            className="grid min-w-0 content-start gap-5 border-0 bg-transparent p-0"
             aria-label="Saved service configuration"
           >
             <header>
@@ -352,7 +363,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
                 Configure your service
               </h1>
               {services.length > 1 && (
-                <label className="mt-3 grid max-w-[360px] gap-1.5 text-xs">
+                <label className="mt-3 grid min-w-0 max-w-[360px] gap-1.5 text-xs">
                   Service to review
                   <select
                     className="min-h-10 rounded-md border border-ownlayer-border bg-ownlayer-surface px-3 text-ownlayer-text"
@@ -371,7 +382,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
                 Set the Docker build and application runtime. Values are managed by your project.
               </p>
             </header>
-            <div className="grid grid-cols-2 gap-[14px] max-[680px]:grid-cols-1">
+            <div className="grid min-w-0 grid-cols-2 gap-[14px] max-[680px]:grid-cols-1">
               <div className="grid min-w-0 gap-1.5 text-xs font-medium">
                 <span>Dockerfile</span>
                 <output className="block min-h-10 overflow-hidden text-ellipsis rounded-md border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-[13px] text-ownlayer-text">
@@ -399,7 +410,7 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
             </div>
             {configuredService.specification.dependencies.map((dependency) => (
               <article
-                className="grid gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface px-5 py-5"
+                className="grid min-w-0 gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface px-5 py-5"
                 key={`${dependency.kind}-${dependency.version}`}
               >
                 <strong className="text-[15px] font-semibold">
@@ -410,22 +421,25 @@ export function ServiceManager({ screen = "overview" }: { screen?: "overview" | 
                 </p>
               </article>
             ))}
-            <article className="grid gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface px-5 py-5">
+            <article className="grid min-w-0 gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface px-5 py-5">
               <strong className="text-[15px] font-semibold">GitHub Actions</strong>
               <p className="m-0 text-[13px] text-ownlayer-muted">
                 Build once, deploy development, approve production promotion.
               </p>
             </article>
             <div className="mt-1 flex flex-wrap gap-3">
-              <Link className="secondary-button" href={`/dashboard/projects/${projectId}/services`}>
+              <Link
+                className={buttonClassName("secondary")}
+                href={`/dashboard/projects/${projectId}/services`}
+              >
                 Back
               </Link>
-              <Link className="primary-button" href={`/dashboard/projects/${projectId}/hosting`}>
+              <Link className={buttonClassName("primary")} href={`/dashboard/projects/${projectId}/hosting`}>
                 Connect infrastructure
               </Link>
             </div>
           </section>
-          <aside className="panel m-0 grid min-h-[310px] content-start gap-3 p-5 max-[1050px]:col-start-2 max-[680px]:col-start-1">
+          <aside className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 grid min-h-[310px] content-start gap-3 p-5 max-[1050px]:col-start-2 max-[680px]:col-start-1">
             <strong className="text-[17px]">{project?.name ?? "Project"}</strong>
             <p className="m-0 text-[13px] text-ownlayer-muted">
               Customer-owned /{" "}

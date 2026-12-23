@@ -1,8 +1,8 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import type { TerraformRun, TerraformStack } from "@/lib/api/terraform";
 import { formatTerraformDate, isActiveTerraformRun, terraformRunLabel } from "./terraform-presentation";
-import styles from "./terraform-manager.module.css";
 
 type Props = {
   stacks: TerraformStack[];
@@ -40,11 +40,11 @@ export function TerraformStackList({
   if (stacks.length <= 1) return null;
 
   return (
-    <div className={styles.stackList}>
-      <div className={styles.stackListHeading}>
+    <div className="grid min-w-0 gap-3 border-t border-ownlayer-border pt-[15px]">
+      <div className="flex items-center justify-between gap-3 max-[560px]:items-start max-[560px]:flex-col">
         <h3>Registered infrastructure stacks</h3>
         {hasConnection && !addingStack && (
-          <button className="secondary-button" type="button" onClick={onAddStack}>
+          <button className={buttonClassName("secondary")} type="button" onClick={onAddStack}>
             Register another stack
           </button>
         )}
@@ -55,22 +55,25 @@ export function TerraformStackList({
         otherStacks.map((stack) => {
           const runs = runsByStack[stack.stack_id] ?? [];
           return (
-            <article className={styles.stack} key={stack.stack_id}>
-              <div className={styles.stackHeading}>
+            <article
+              className="grid min-w-0 gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface-subtle p-3.5"
+              key={stack.stack_id}
+            >
+              <div className="flex items-start justify-between gap-3.5 max-[560px]:flex-col">
                 <div>
                   <h4>{stack.name}</h4>
                   <p>
                     {stack.blueprint} · version {stack.blueprint_version}
                   </p>
                   <p>
-                    State: <span className={styles.status}>{stack.status}</span> · Updated{" "}
+                    State: <span className="font-mono text-ownlayer-info">{stack.status}</span> · Updated{" "}
                     {formatTerraformDate(stack.updated_at)}
                   </p>
                 </div>
                 {canManage && stack.status !== "disconnected" && (
-                  <div className={styles.actions}>
+                  <div className="flex flex-wrap justify-end gap-2 max-[560px]:justify-start">
                     <button
-                      className="secondary-button"
+                      className={buttonClassName("secondary")}
                       type="button"
                       onClick={() => onCreatePlan(stack)}
                       disabled={busy || stack.status === "applying" || runs.some(isActiveTerraformRun)}
@@ -78,7 +81,7 @@ export function TerraformStackList({
                       Request plan
                     </button>
                     <button
-                      className="secondary-button"
+                      className={buttonClassName("secondary")}
                       type="button"
                       onClick={() => onDisconnectStack(stack)}
                       disabled={busy || stack.status === "applying" || runs.some(isActiveTerraformRun)}
@@ -91,32 +94,32 @@ export function TerraformStackList({
               {runs.length === 0 ? (
                 <p className="identity-muted">No Terraform plan runs have been recorded.</p>
               ) : (
-                <div className={styles.runs}>
+                <div className="grid min-w-0 gap-[9px]">
                   {runs.map((run) => (
                     <section
-                      className={styles.run}
+                      className="grid min-w-0 gap-2 rounded-md border border-ownlayer-border bg-ownlayer-surface p-3"
                       key={run.run_id}
                       aria-label={`Terraform run ${run.run_id}`}
                     >
-                      <div className={styles.runHeading}>
+                      <div className="flex items-start justify-between gap-3.5">
                         <strong>{terraformRunLabel(run.status)}</strong>
                         <time dateTime={run.updated_at}>{formatTerraformDate(run.updated_at)}</time>
                       </div>
                       {run.error_code && <p role="status">Result: {run.error_code.replaceAll("_", " ")}</p>}
                       {run.plan_summary && (
-                        <ul className={styles.planSummary}>
+                        <ul className="m-0 grid min-w-0 gap-1.5 wrap-anywhere pl-[18px] font-mono text-[10px] text-ownlayer-muted">
                           {run.plan_summary.map((line, index) => (
                             <li key={`${run.run_id}-${index}`}>{line}</li>
                           ))}
                         </ul>
                       )}
                       {run.plan_digest && (
-                        <p className={styles.digest}>
+                        <p className="m-0 wrap-anywhere">
                           Plan digest <code>{run.plan_digest}</code>
                         </p>
                       )}
                       {canManage && run.status === "planned" && run.plan_digest && (
-                        <div className={styles.approval}>
+                        <div className="grid min-w-0 gap-2.5 border-t border-ownlayer-border pt-2.5">
                           <label>
                             <input
                               type="checkbox"
@@ -128,7 +131,7 @@ export function TerraformStackList({
                             I acknowledge that AWS charges will apply. No price estimate is available.
                           </label>
                           <button
-                            className="primary-button"
+                            className={buttonClassName("primary")}
                             type="button"
                             disabled={busy || !costAcknowledgements[run.run_id]}
                             onClick={() => onApprovePlan(stack, run)}

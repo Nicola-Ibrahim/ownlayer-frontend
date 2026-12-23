@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
 import { getProfile, updateProfile, type Profile } from "@/lib/api/identity";
@@ -56,32 +57,39 @@ export default function AccountProfile({ userName }: { userName: string }) {
   }
 
   return (
-    <section className="panel account-card" aria-labelledby="account-profile-heading">
-      <div className="panel-heading">
+    <section
+      className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 min-w-0 p-5"
+      aria-labelledby="account-profile-heading"
+    >
+      <div className="flex items-center justify-between gap-3 mb-[17px]">
         <div>
-          <div className="eyebrow">YOUR ACCOUNT</div>
-          <h2 id="account-profile-heading">Profile</h2>
+          <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+            YOUR ACCOUNT
+          </div>
+          <h2 className="m-0" id="account-profile-heading">
+            Profile
+          </h2>
         </div>
       </div>
       {(error || notice) && (
         <p
-          className={`identity-message ${error ? "identity-error" : "identity-success"}`}
+          className={`mb-3 rounded-md p-3 text-xs ${error ? "bg-ownlayer-danger-subtle text-ownlayer-danger" : "bg-ownlayer-success-subtle text-ownlayer-success"}`}
           role={error ? "alert" : "status"}
         >
           {error || notice}
         </p>
       )}
       {loading ? (
-        <p className="identity-muted" role="status">
+        <p className="text-[11px] text-ownlayer-muted" role="status">
           Loading profile…
         </p>
       ) : (
-        <form className="account-profile-form" onSubmit={saveProfile}>
-          <label>
+        <form className="grid min-w-0 gap-3" onSubmit={saveProfile}>
+          <label className="grid min-w-0 gap-1.5 text-[11px]">
             Username
             <input value={profile?.username ?? userName} readOnly />
           </label>
-          <label>
+          <label className="grid min-w-0 gap-1.5 text-[11px]">
             Display name
             <input
               value={displayName}
@@ -91,7 +99,7 @@ export default function AccountProfile({ userName }: { userName: string }) {
               disabled={busy}
             />
           </label>
-          <button className="primary-button" disabled={busy || !profile}>
+          <button className={buttonClassName("primary", "justify-self-start")} disabled={busy || !profile}>
             {busy ? "Saving…" : "Save profile"}
           </button>
         </form>

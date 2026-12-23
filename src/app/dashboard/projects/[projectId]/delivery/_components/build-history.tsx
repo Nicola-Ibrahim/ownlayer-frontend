@@ -1,3 +1,5 @@
+import { buttonClassName } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { Build, BuildLogs } from "@/lib/api/contracts";
 import { StatusBadge, statusBadgeVariant } from "@/components/ui/status-badge";
 
@@ -21,8 +23,8 @@ export function BuildHistory({
   return (
     <>
       {builds.length ? (
-        <div className="table-scroll">
-          <table>
+        <div className="w-full max-w-full overflow-x-auto overscroll-x-contain">
+          <table className="w-full border-collapse text-left whitespace-nowrap [&_th]:border-b [&_th]:border-ownlayer-border [&_th]:bg-ownlayer-surface [&_th]:px-[13px] [&_th]:py-[11px] [&_th]:text-[11px] [&_th]:font-[550] [&_th]:text-ownlayer-muted [&_td]:border-b [&_td]:border-ownlayer-border [&_td]:px-[13px] [&_td]:py-[11px] [&_td]:text-xs [&_tbody_tr:hover_td]:bg-ownlayer-surface-hover/65">
             <thead>
               <tr>
                 <th>Build</th>
@@ -53,12 +55,16 @@ export function BuildHistory({
                   <td className="mono">{build.artifact_digest ?? "—"}</td>
                   <td>
                     <div className="actions">
-                      <button className="secondary-button" type="button" onClick={() => onShowLogs(build.id)}>
+                      <button
+                        className={buttonClassName("secondary")}
+                        type="button"
+                        onClick={() => onShowLogs(build.id)}
+                      >
                         Logs
                       </button>
                       {(build.status === "failed" || build.status === "cancelled") && canMutate && (
                         <button
-                          className="secondary-button"
+                          className={buttonClassName("secondary")}
                           type="button"
                           disabled={busy}
                           onClick={() => onRetry(build)}
@@ -68,7 +74,7 @@ export function BuildHistory({
                       )}
                       {(build.status === "queued" || build.status === "running") && canMutate && (
                         <button
-                          className="secondary-button"
+                          className={buttonClassName("secondary")}
                           type="button"
                           disabled={busy}
                           onClick={() => onCancel(build)}
@@ -84,9 +90,9 @@ export function BuildHistory({
           </table>
         </div>
       ) : (
-        <p className="empty-state">
+        <EmptyState>
           No builds yet. Queue a build to create an immutable artifact from a resolved source revision.
-        </p>
+        </EmptyState>
       )}
       {logs && (
         <section aria-label="Build logs">

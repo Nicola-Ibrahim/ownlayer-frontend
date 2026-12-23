@@ -1,5 +1,7 @@
 "use client";
 
+import { alertClassName, noticeClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createProjectService } from "@/lib/api/services";
@@ -97,13 +99,13 @@ export function ServiceConfigurationForm({
   }
 
   return (
-    <div className="mx-auto grid w-[min(1360px,calc(100%_-_80px))] grid-cols-[250px_minmax(0,1fr)_244px] items-start gap-8 max-[1050px]:grid-cols-[220px_minmax(0,1fr)] max-[1050px]:[&>aside]:col-start-2 max-[680px]:w-[calc(100%_-_32px)] max-[680px]:grid-cols-1 max-[680px]:gap-4">
+    <div className="mx-auto grid min-w-0 w-[min(1360px,calc(100%_-_80px))] grid-cols-[250px_minmax(0,1fr)_244px] items-start gap-8 max-[1050px]:grid-cols-[220px_minmax(0,1fr)] max-[1050px]:[&>aside]:col-start-2 max-[680px]:w-[calc(100%_-_32px)] max-[680px]:grid-cols-1 max-[680px]:gap-4">
       <nav
         className="min-h-[760px] rounded-lg border border-ownlayer-border bg-ownlayer-surface-subtle p-4 max-[680px]:min-h-0"
         aria-label="Project setup steps"
       >
         <p className="mb-6 text-[11px] font-semibold tracking-[.08em] text-ownlayer-brand">STEP 2 OF 5</p>
-        <ol className="m-0 grid list-none gap-2 p-0 max-[680px]:grid-cols-2">
+        <ol className="m-0 grid min-w-0 list-none gap-2 p-0 max-[680px]:grid-cols-2">
           <li className="py-2 text-[13px] text-ownlayer-muted">
             <Link className="hover:text-ownlayer-text" href={`/dashboard/projects/${projectId}/integrations`}>
               ✓ &nbsp; Source code
@@ -130,7 +132,7 @@ export function ServiceConfigurationForm({
         </ol>
       </nav>
       <section
-        className="grid content-start gap-5 border-0 bg-transparent p-0"
+        className="grid min-w-0 content-start gap-5 border-0 bg-transparent p-0"
         id="service-configuration"
         aria-label="Configure runtime"
       >
@@ -143,22 +145,24 @@ export function ServiceConfigurationForm({
           </p>
         </header>
         {error && (
-          <p className="alert error" role="alert">
+          <p className={alertClassName("error")} role="alert">
             {error}
           </p>
         )}
         {notice && (
-          <p className="alert success" role="status">
+          <p className={alertClassName("success")} role="status">
             {notice}
           </p>
         )}
         {!repositories.length ? (
-          <p className="notice">Connect a repository before creating a service.</p>
+          <p className={noticeClassName()}>Connect a repository before creating a service.</p>
         ) : !eligibleRepositories.length ? (
-          <p className="notice">A project administrator or repository editor can configure a service.</p>
+          <p className={noticeClassName()}>
+            A project administrator or repository editor can configure a service.
+          </p>
         ) : (
-          <form className="grid gap-[14px]" onSubmit={submit}>
-            <div className="grid max-w-[790px] grid-cols-2 gap-4 max-[680px]:grid-cols-1">
+          <form className="grid min-w-0 gap-[14px]" onSubmit={submit}>
+            <div className="grid min-w-0 max-w-[790px] grid-cols-2 gap-4 max-[680px]:grid-cols-1">
               <label className="grid min-w-0 gap-1.5 text-xs font-medium">
                 Dockerfile
                 <input
@@ -206,7 +210,7 @@ export function ServiceConfigurationForm({
               <summary className="cursor-pointer text-xs text-ownlayer-muted">
                 Service and deployment options
               </summary>
-              <div className="mt-[14px] grid grid-cols-3 gap-[14px] max-[680px]:grid-cols-1">
+              <div className="mt-[14px] grid min-w-0 grid-cols-3 gap-[14px] max-[680px]:grid-cols-1">
                 <label className="grid min-w-0 gap-1.5 text-xs font-medium">
                   Connected repository
                   <select
@@ -296,7 +300,7 @@ export function ServiceConfigurationForm({
             </details>
             {reviewing && (
               <div
-                className="grid gap-[5px] rounded-md border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-[10px] text-xs"
+                className="grid min-w-0 gap-[5px] rounded-md border border-ownlayer-border bg-ownlayer-surface-subtle px-3 py-[10px] text-xs"
                 role="status"
               >
                 <strong className="font-semibold">Review service settings</strong>
@@ -308,7 +312,7 @@ export function ServiceConfigurationForm({
             <div className="flex flex-wrap items-center gap-2">
               {reviewing && (
                 <button
-                  className="secondary-button"
+                  className={buttonClassName("secondary")}
                   type="button"
                   disabled={busy}
                   onClick={() => setReviewing(false)}
@@ -316,14 +320,17 @@ export function ServiceConfigurationForm({
                   Back to editing
                 </button>
               )}
-              <button className="primary-button" disabled={busy || !repositoryId || !serviceName.trim()}>
+              <button
+                className={buttonClassName("primary")}
+                disabled={busy || !repositoryId || !serviceName.trim()}
+              >
                 {busy ? "Saving…" : reviewing ? "Save service configuration" : "Review service settings"}
               </button>
             </div>
           </form>
         )}
       </section>
-      <aside className="panel m-0 grid min-h-[310px] content-start gap-3 p-5 max-[1050px]:col-start-2 max-[680px]:col-start-1">
+      <aside className="min-w-0 rounded-[var(--radius-md)] border border-ownlayer-border bg-ownlayer-surface shadow-none m-0 grid min-h-[310px] content-start gap-3 p-5 max-[1050px]:col-start-2 max-[680px]:col-start-1">
         <strong className="text-[17px]">{projectName}</strong>
         <p className="m-0 text-[13px] text-ownlayer-muted">Customer-owned / {organizationName}</p>
         <p className="m-0 text-[13px] text-ownlayer-muted">Runtime configuration</p>

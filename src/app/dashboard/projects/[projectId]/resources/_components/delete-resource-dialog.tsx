@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import type { RefObject } from "react";
 import type { Resource } from "@/lib/api/contracts";
 
@@ -17,10 +18,10 @@ export function DeleteResourceDialog({
   onConfirm: () => void;
 }) {
   return (
-    <div className="modal-backdrop">
+    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-5">
       <section
         ref={dialogRef}
-        className="modal grid gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface text-ownlayer-text"
+        className="relative max-h-[90vh] w-full max-w-[570px] overflow-auto rounded-lg border border-ownlayer-border bg-ownlayer-surface p-7 text-ownlayer-text shadow-[var(--shadow)] max-[740px]:px-5 max-[740px]:py-[26px] max-[520px]:p-5"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="resource-delete-title"
@@ -29,10 +30,16 @@ export function DeleteResourceDialog({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="eyebrow">RESOURCE LIFECYCLE</div>
+            <div className="mb-[7px] text-[10px] font-[650] tracking-[0.11em] text-ownlayer-brand uppercase">
+              RESOURCE LIFECYCLE
+            </div>
             <h2 id="resource-delete-title">Delete temporary resource?</h2>
           </div>
-          <button className="modal-close" onClick={onCancel} aria-label="Close deletion confirmation">
+          <button
+            className="grid min-w-0 size-[34px] place-items-center rounded-md bg-ownlayer-surface-hover text-xl text-ownlayer-muted"
+            onClick={onCancel}
+            aria-label="Close deletion confirmation"
+          >
             ×
           </button>
         </div>
@@ -49,11 +56,11 @@ export function DeleteResourceDialog({
           volume, and data will be removed.
         </p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <button className="secondary-button" type="button" onClick={onCancel} disabled={busy}>
+          <button className={buttonClassName("secondary")} type="button" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
           <button
-            className="secondary-button delete-action border-ownlayer-danger/25 bg-ownlayer-danger-subtle text-ownlayer-danger"
+            className={buttonClassName("danger", "delete-action")}
             type="button"
             onClick={onConfirm}
             disabled={busy}

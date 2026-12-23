@@ -1,6 +1,9 @@
 "use client";
 
+import { alertClassName } from "@/components/ui/callout";
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { apiGeneration, isApiGenerationCurrent, isStaleRequest } from "@/lib/api/client";
@@ -15,7 +18,6 @@ import { listRepositories } from "@/lib/api/repositories";
 import { useWorkspace } from "@/providers/workspace-provider";
 import type { AvailableRepository, ProjectConnector, ProjectRepository } from "@/lib/api/contracts";
 import { SourceImport } from "./source-import";
-import styles from "./integration-manager.module.css";
 import { useConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { hasProjectAdminAccess } from "@/lib/project-access";
 
@@ -174,7 +176,7 @@ export function IntegrationManager() {
   }
 
   return (
-    <div className="content-wrap @container grid content-start gap-5">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 @container grid content-start gap-5">
       {confirmationDialog}
       <header
         className={`flex min-h-[75px] items-start justify-between gap-4 max-[740px]:grid max-[740px]:gap-3 ${archiveReviewMode ? "hidden" : ""}`}
@@ -187,7 +189,10 @@ export function IntegrationManager() {
         </div>
         {canManage && (
           <button
-            className="secondary-button min-h-11 w-[198px] whitespace-nowrap px-4 max-[740px]:w-full"
+            className={buttonClassName(
+              "secondary",
+              "min-h-11 w-[198px] whitespace-nowrap px-4 max-[740px]:w-full",
+            )}
             onClick={() => void connectGithub()}
             disabled={authorizationBusy}
           >
@@ -196,21 +201,21 @@ export function IntegrationManager() {
         )}
       </header>
       {error && (
-        <p className="alert error" role="alert">
+        <p className={alertClassName("error")} role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className="alert success" role="status">
+        <p className={alertClassName("success")} role="status">
           {notice}
         </p>
       )}
 
       <div
-        className={`grid grid-cols-[minmax(0,1.72fr)_minmax(250px,0.88fr)] items-start gap-4 max-[1100px]:grid-cols-1 ${archiveReviewMode ? styles.archiveWorkflowGrid : ""}`}
+        className={`grid min-w-0 grid-cols-[minmax(0,1.72fr)_minmax(250px,0.88fr)] items-start gap-4 max-[1100px]:grid-cols-1 ${archiveReviewMode ? "grid-cols-[minmax(0,2.045fr)_minmax(250px,1fr)] gap-6 max-[640px]:grid-cols-1 [&_.provider-card]:hidden [&_.access-note]:hidden [&_.side-column]:contents" : ""}`}
       >
         <section
-          className={`grid min-w-0 gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface !p-4 ${styles.providerCard}`}
+          className="provider-card grid min-w-0 gap-3 rounded-lg border border-ownlayer-border bg-ownlayer-surface !p-4"
           aria-labelledby="connections-heading"
         >
           <header className="flex items-center justify-between gap-3">
@@ -244,7 +249,7 @@ export function IntegrationManager() {
                 {canManage && connector.connected && (
                   <div className="col-span-full flex flex-wrap gap-2">
                     <button
-                      className="primary-button min-h-11 w-[198px]"
+                      className={buttonClassName("primary", "min-h-11 w-[198px]")}
                       disabled={discoveryLoading === connector.id}
                       onClick={() => void discover(connector)}
                       aria-expanded={selected === connector.id}
@@ -252,7 +257,7 @@ export function IntegrationManager() {
                       {discoveryLoading === connector.id ? "Loading repositories…" : "Discover repositories"}
                     </button>
                     <button
-                      className="secondary-button min-h-11 w-[143px] border-ownlayer-danger/25 bg-ownlayer-danger-subtle text-ownlayer-danger"
+                      className={buttonClassName("danger", "min-h-11 w-[143px]")}
                       disabled={busy}
                       onClick={() => void removeConnector(connector)}
                     >
@@ -266,7 +271,7 @@ export function IntegrationManager() {
                       <p role="status">Loading repositories from GitHub…</p>
                     ) : available[connector.id]?.length ? (
                       <>
-                        <label className="grid max-w-[310px] gap-1.5 text-xs">
+                        <label className="grid min-w-0 max-w-[310px] gap-1.5 text-xs">
                           Search available repositories
                           <input
                             className="min-h-10 w-full rounded-[var(--radius-sm)] border border-ownlayer-border bg-ownlayer-surface px-3 py-2 text-[13px] text-ownlayer-text"
@@ -294,7 +299,7 @@ export function IntegrationManager() {
                                 </small>
                               </span>
                               <button
-                                className="secondary-button min-w-[154px] justify-center"
+                                className={buttonClassName("secondary", "min-w-[154px] justify-center")}
                                 disabled={busy}
                                 onClick={() => void connectRepository(connector, repository)}
                               >
@@ -306,19 +311,19 @@ export function IntegrationManager() {
                           `${repository.slug} ${repository.default_branch}`
                             .toLowerCase()
                             .includes(repositorySearch.toLowerCase()),
-                        ) && <p className="empty-state">No repositories match this search.</p>}
+                        ) && <EmptyState>No repositories match this search.</EmptyState>}
                       </>
                     ) : discoveryLoaded[connector.id] ? (
-                      <p className="empty-state">No additional repositories are available.</p>
+                      <EmptyState>No additional repositories are available.</EmptyState>
                     ) : null}
                   </div>
                 )}
               </div>
             ))
           ) : (
-            <div className="empty-state">No GitHub account is connected to this project yet.</div>
+            <EmptyState as="div">No GitHub account is connected to this project yet.</EmptyState>
           )}
-          <div className="mt-3 grid gap-3 border-t border-ownlayer-border pt-[14px]">
+          <div className="mt-3 grid min-w-0 gap-3 border-t border-ownlayer-border pt-[14px]">
             <header className="flex items-center justify-between gap-3">
               <h3 className="mb-0 text-[17px] font-semibold" id="repositories-heading">
                 Connected project repositories
@@ -333,7 +338,7 @@ export function IntegrationManager() {
                   key={repository.id}
                 >
                   <span
-                    className="grid size-6 shrink-0 place-items-center rounded-full border border-ownlayer-border bg-ownlayer-brand-subtle text-ownlayer-success"
+                    className="grid min-w-0 size-6 shrink-0 place-items-center rounded-full border border-ownlayer-border bg-ownlayer-brand-subtle text-ownlayer-success"
                     aria-hidden="true"
                   >
                     ✓
@@ -352,13 +357,13 @@ export function IntegrationManager() {
                 </div>
               ))
             ) : (
-              <div className="empty-state">
+              <EmptyState as="div">
                 Connect GitHub, then choose a repository to add it to this project.
-              </div>
+              </EmptyState>
             )}
             {!!connectedRepositories.length && (
               <Link
-                className="secondary-button mt-[10px] w-fit"
+                className={buttonClassName("secondary", "mt-[10px] w-fit")}
                 href={`/dashboard/projects/${encodeURIComponent(projectId)}/repositories`}
               >
                 View connected repositories
@@ -366,7 +371,7 @@ export function IntegrationManager() {
             )}
           </div>
         </section>
-        <aside className={`grid min-w-0 content-start gap-[14px] ${styles.sideColumn}`}>
+        <aside className="side-column grid min-w-0 content-start gap-[14px]">
           <SourceImport
             projectId={projectId}
             connectors={connectors}
@@ -374,9 +379,7 @@ export function IntegrationManager() {
             onPublished={load}
             onWorkflowModeChange={setArchiveReviewMode}
           />
-          <section
-            className={`rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4 ${styles.accessNote}`}
-          >
+          <section className="access-note rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
             <div className="rounded-lg bg-ownlayer-info-subtle p-[14px]">
               <strong className="text-xs text-ownlayer-info">Repository-level access</strong>
               <p className="mt-1.5 text-xs leading-[1.5] text-ownlayer-text">

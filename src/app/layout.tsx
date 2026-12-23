@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import localFont from "next/font/local";
 import "./globals.css";
-import "@/components/ui/application-presentation.css";
 import "@/components/layout/workspace-shell.css";
 import { ThemeProvider } from "@/providers/theme-provider";
 

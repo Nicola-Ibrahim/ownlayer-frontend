@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClassName } from "@/components/ui/button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ManagedDeployment, ProjectRepository, WorkflowRun } from "@/lib/api/contracts";
@@ -178,7 +179,7 @@ export function ProjectOverview() {
   const firstAssignedVerifiedServer = servers.find((server) => verifiedAssignedServers.has(server.server_id));
 
   return (
-    <div className="content-wrap grid gap-5">
+    <div className="mx-auto w-full max-w-[1450px] min-w-0 px-8 pt-8 pb-16 max-[1050px]:px-6 max-[1050px]:pt-7 max-[1050px]:pb-[52px] max-[740px]:px-4 max-[740px]:pt-4 max-[740px]:pb-10 grid gap-5">
       <header className="flex min-h-[75px] items-start justify-between gap-4 max-[740px]:grid max-[740px]:gap-[10px]">
         <div>
           <h1 className="mb-[5px] text-ownlayer-text text-[29px] font-semibold leading-[35px] tracking-[-.04em] max-[740px]:mb-0 max-[740px]:text-[26px] max-[740px]:leading-[44px]">
@@ -189,7 +190,7 @@ export function ProjectOverview() {
           </p>
         </div>
         <Link
-          className="primary-button w-[208px] max-[740px]:!w-full max-[740px]:!min-h-11"
+          className={buttonClassName("primary", "w-[208px] max-[740px]:!w-full max-[740px]:!min-h-11")}
           href={`/dashboard/projects/${projectId}/delivery`}
         >
           Manage deployment
@@ -197,7 +198,7 @@ export function ProjectOverview() {
       </header>
 
       <section
-        className="grid grid-cols-4 gap-4 max-[1050px]:grid-cols-2 max-[740px]:gap-[10px]"
+        className="grid min-w-0 grid-cols-4 gap-4 max-[1050px]:grid-cols-2 max-[740px]:gap-[10px]"
         aria-label="Project summary"
       >
         <article className="grid min-h-[124px] min-w-0 content-start gap-[6px] rounded-lg border border-ownlayer-border bg-ownlayer-surface p-4">
@@ -249,7 +250,7 @@ export function ProjectOverview() {
         </article>
       </section>
 
-      <div className="mt-2 grid grid-cols-[minmax(0,1.586fr)_minmax(230px,1fr)] items-start gap-5 max-[1050px]:grid-cols-[minmax(0,1.2fr)_minmax(220px,.8fr)] max-[740px]:grid-cols-1 max-[740px]:gap-4">
+      <div className="mt-2 grid min-w-0 grid-cols-[minmax(0,1.586fr)_minmax(230px,1fr)] items-start gap-5 max-[1050px]:grid-cols-[minmax(0,1.2fr)_minmax(220px,.8fr)] max-[740px]:grid-cols-1 max-[740px]:gap-4">
         <section className="min-w-0" aria-label="Project environments">
           <header className="mb-[22px] flex items-center justify-between gap-3 max-[740px]:mb-[10px]">
             <h2 className="m-0 text-sm font-semibold">Environments</h2>
